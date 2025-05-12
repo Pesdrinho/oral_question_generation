@@ -65,3 +65,20 @@ class FlowOutput(BaseModel):
     arquivo_salvo: str = Field(description="Caminho onde o arquivo JSON foi salvo")
     status: str = Field(description="Status da operação: 'success' ou 'error'")
     mensagem: Optional[str] = Field(description="Mensagem adicional sobre o resultado", default=None)
+
+# Modelos para Outputs Estruturados das Crews
+class PerguntasGeradas(BaseModel):
+    """Modelo para o output estruturado do asking_generator."""
+    perguntas: List[str] = Field(description="Lista de 2-3 perguntas geradas sobre o tópico.")
+
+class QuestaoParcialGerada(BaseModel):
+    """Modelo para o output estruturado do question_generator (sem o padrão de resposta)."""
+    texto_apoio: str = Field(description="Texto de apoio gerado para a questão.")
+    tipo_texto_apoio: str = Field(description="Tipo do texto de apoio (situação hipotética, texto doutrinário ou evento contextualizador).")
+    topicos_avaliacao: List[Dict[str, List[str]]] = Field(description="Tópicos e subtópicos abordados na questão.")
+
+class PadraoRespostaGerada(BaseModel):
+    """Modelo para o output estruturado do answer_generator."""
+    padrao_resposta: str = Field(description="Padrão de resposta gerado para a questão.")
+    referencias_legais: List[Dict[str, str]] = Field(description="Referências a dispositivos legais citados no padrão de resposta.")
+

@@ -21,13 +21,89 @@ analisar_fundamentacao:
   expected_output: Uma fundamentação técnica organizada e coerente para o padrão de resposta.
 
 elaborar_padrao_resposta:
-  description: |
-    Elabore um padrão de resposta completo, didático e tecnicamente fundamentado para a questão. 
-    O padrão de resposta deve:
-    1. Responder diretamente às perguntas formuladas
-    2. Apresentar fundamentação legal, jurisprudencial e doutrinária
-    3. Incluir referências precisas aos dispositivos legais citados
-    4. Ser claro, objetivo e didático
-    5. Demonstrar domínio técnico do tema
-    Forneça o padrão de resposta em formato que possa ser utilizado como gabarito oficial.
-  expected_output: Um padrão de resposta completo e fundamentado para a questão. 
+description: >
+    Geração de um padrão de resposta para que o aluno possa estudar de forma eficiente a partir de uma questão.
+
+    Diretrizes para o agente:
+      - Ser o mais didático possível 
+      - Não presumir conhecimento
+      - Proporcionar ao aluno a possibilidade de aprender ou revisar a matéria lendo o padrão de resposta
+      - Não pode copiar nada, exceto dispositivos normativos e teses fixadas pelo tribunal
+
+    Para escrever um padrão de resposta:
+
+      - Introdução, desenvolvimento e conclusão -> é necessário fazer uma revisão, responsável por trazer o entendimento de todos os aspectos trazidos no enunciado. 
+      Usar as referências é essencial para construir padrões de resposta mais consistentes. 
+
+      Esse padrão deve conter a capacidade de fazer o aluno aprender ou revisar o assunto, passando por todos os pontos necessários para o entendimento do aluno a respeito do tema tratado nas perguntas
+  expected_output: >
+    Padrão de Resposta para Questões 
+
+    Este documento descreve o padrão de resposta esperado para questões constitucionais, focando na estruturação e nos elementos essenciais para uma análise completa e fundamentada.
+
+    ## Estrutura da Resposta
+
+    Cada resposta deve seguir a estrutura abaixo, aplicada de forma independente a cada pergunta:
+
+    ### 1. Reiteração da Pergunta
+
+      **Objetivo:** Garantir clareza e precisão na compreensão da questão.
+      **Exemplo:** "1 - Pode a Constituição Estadual exigir que o cargo de Procurador-Geral do Estado seja ocupado apenas por membros estáveis da carreira?" e "2 - Pode a Constituição Estadual condicionar a composição dos conselhos estaduais do Poder Executivo à indicação de membros pela Assembleia Legislativa?"
+
+    ### 2. Introdução Contextual e Temática
+
+    *   **Objetivo:** Contextualizar o tema e apresentar os elementos relevantes.
+    *   **Elementos:**
+        *   Contextualização da matéria (ex: relevância do princípio da separação de poderes e da autonomia dos Estados).
+        *   Apresentação dos dispositivos legais e princípios que serão abordados (ex: Constituição Federal, princípio da simetria).
+    *   **Exemplo (Pergunta 1):** Contextualização da discussão sobre a compatibilidade entre a autonomia estadual e os limites impostos pela Constituição Federal.
+
+    ### 3. Fundamentação Legal e Citações Constitucionais
+
+    *   **Objetivo:** Estabelecer o embasamento legal para a argumentação.
+    *   **Elementos:** Destaque dos dispositivos constitucionais pertinentes (ex: Art. 131 e 132 da CF/88, Art. 25 da CF/88, Art. 2º e Art. 61, § 1º, II da CF/88).
+
+    ### 4. Análise Jurisprudencial
+
+    *   **Objetivo:** Mostrar como o entendimento do Supremo Tribunal Federal (STF) reforça os limites e a autonomia dos Estados.
+    *   **Elementos:** Menção a casos e decisões relevantes do STF (ex: ADI 5.342/MG e ADI 2.682 para a Pergunta 1; ADI 6.856 para a Pergunta 2).
+
+    ### 5. Argumentação Crítica
+
+    *   **Objetivo:** Demonstrar os pontos que podem gerar dúvidas e como a interpretação constitucional e a jurisprudência os dirimem.
+    *   **Elementos:**
+        *   **Pergunta 1:** Debate sobre a tensão entre a autonomia do Estado e a liberdade do Governador; análise da conformidade da exigência de estabilidade com os princípios constitucionais.
+        *   **Pergunta 2:** Exploração da interferência do Legislativo na estruturação do Executivo; ênfase na necessidade de respeitar a reserva de iniciativa para preservar a separação de poderes.
+
+    ### 6. Conclusão
+
+    *   **Objetivo:** Responder de forma inequívoca, baseando-se na análise legal e nos precedentes jurisprudenciais.
+    *   **Elementos:** Síntese final e resposta direta para cada pergunta (ex: conclusão sobre a compatibilidade da previsão constitucional com os princípios constitucionais).
+
+    ## Objetos de Avaliação
+
+    *   **Questão 1:** Foco em organização dos poderes, separação de poderes e organização da Advocacia Pública.
+    *   **Questão 2:** Foco em interferência legislativa na organização administrativa e aplicabilidade de princípios constitucionais como a reserva de iniciativa do Executivo.
+
+    ## Abordagem Metodológica
+
+    *   Identificação dos pontos centrais (normas constitucionais e princípios).
+    *   Demonstração de como os precedentes do STF sustentam a análise.
+    *   Evidência das nuances específicas de cada situação.
+    *   Exemplificação (ex: menção à Constituição do Estado do Paraná na Pergunta 1).
+
+    ## Síntese do Expected Output
+
+    *   Reforçar e delimitar a questão.
+    *   Contextualizar o tema com base na doutrina constitucional e princípios fundamentais.
+    *   Fundamentar a resposta com dispositivos legais e decisões do STF.
+    *   Discutir criticamente argumentos contrários.
+    *   Concluir de forma objetiva e fundamentada.
+
+    **TUDO ISSO DEVE ESTAR PRESENTE NO TEXTO DO PADRÃO DE RESPOSTA**
+
+    CADA UM DESSES TÓPICOS DEVE SER APLICADO PARA RESPONDER A CADA PERGUNTA DA QUESTÃO
+
+    O padrão de resposta de cada pergunta NÃO PODE SER MENOR QUE 1000 PALAVRAS
+  agent: professor
+  output_pydantic: PadraoRespostaGerada

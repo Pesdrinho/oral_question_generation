@@ -9,4 +9,6 @@ formatar_questao:
     4. As referências legais sejam extraídas do padrão de resposta
     5. A estrutura final esteja em conformidade com o modelo QuestaoJuridica
     Forneça o resultado em formato JSON válido, pronto para ser processado.
-  expected_output: Uma questão jurídica completa no formato JSON seguindo o modelo Pydantic QuestaoJuridica. 
+  expected_output: Uma questão jurídica completa no formato JSON seguindo o modelo Pydantic QuestaoJuridica.
+  agent: formatador
+  output_pydantic: QuestaoJuridica

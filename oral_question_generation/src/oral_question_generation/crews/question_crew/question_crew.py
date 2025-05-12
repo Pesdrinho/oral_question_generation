@@ -3,12 +3,20 @@ from crewai.project import CrewBase, agent, crew, task
 import os
 from crewai_tools import PDFSearchTool, SerperDevTool
 from ...llms import deepseek_chat, gemini_pro, gemini_flash, gpt4o_mini
+from ...models import PerguntasGeradas, QuestaoParcialGerada, PerguntasGeradas
 
+# Ferramentas (instanciadas uma vez para reutilização)
+serper_tool = SerperDevTool()
+
+# TODO: Definir os caminhos corretos para os PDFs ou tornar configurável
+# pdf_search_jurisprudencias_tool = PDFSearchTool(pdf='src/oral_question_generation/utils/sources/jurisprudencia_selecionada.pdf')
+# pdf_search_questoes_tool = PDFSearchTool(pdf='src/oral_question_generation/utils/sources/questoes_cespe.pdf')
 
 @CrewBase
 class QuestionCrew:
     """
-    Crew responsável pela geração da questão jurídica, sem o padrão de resposta.
+    Crew responsável pela geração dos elementos iniciais de uma questão jurídica (perguntas, texto de apoio, tipo de texto e tópicos de avaliação),
+    de forma estruturada utilizando modelos Pydantic.
     
     Este crew utiliza três agentes especializados:
     1. Professor: Elabora uma questão jurídica de alta qualidade
@@ -74,18 +82,8 @@ class QuestionCrew:
         """
         return Task(
             config=self.tasks_config['elaborar_questao'],
-            agent=self.professor()
-        )
-    
-    @task
-    def aprimorar_questao(self) -> Task:
-        """
-        Tarefa de aprimoramento da questão para torná-la mais desafiadora e relevante.
-        """
-        return Task(
-            config=self.tasks_config['aprimorar_questao'],
-            agent=self.especialista(),
-            context=[self.elaborar_questao()]
+            agent=self.professor(),
+            output_pydantic=QuestaoParcialGerada
         )
     
     @task
@@ -96,7 +94,19 @@ class QuestionCrew:
         return Task(
             config=self.tasks_config['revisar_questao'],
             agent=self.revisor(),
-            context=[self.aprimorar_questao()]
+            context=[self.elaborar_questao()]
+        )
+    
+    @task
+    def aprimorar_questao(self) -> Task:
+        """
+        Tarefa de aprimoramento da questão para torná-la mais desafiadora e relevante.
+        """
+        return Task(
+            config=self.tasks_config['aprimorar_questao'],
+            agent=self.especialista(),
+            context=[self.elaborar_questao()],
+            output_pydantic=QuestaoParcialGerada
         )
     
     # ===================================================================================================== #

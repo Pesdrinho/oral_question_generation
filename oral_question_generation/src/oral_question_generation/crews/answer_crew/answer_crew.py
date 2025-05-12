@@ -3,7 +3,7 @@ from crewai.project import CrewBase, agent, crew, task
 import os
 from crewai_tools import SerperDevTool
 from ...llms import deepseek_chat, gemini_pro, gemini_flash, gpt4o_mini
-
+from ...models import PadraoRespostaGerada
 
 @CrewBase
 class AnswerCrew:
@@ -100,7 +100,8 @@ class AnswerCrew:
         return Task(
             config=self.tasks_config['elaborar_padrao_resposta'],
             agent=self.professor(),
-            context=[self.analisar_fundamentacao()]
+            context=[self.analisar_fundamentacao()],
+            output_pydantic=PadraoRespostaGerada
         )
     
     # ===================================================================================================== #
