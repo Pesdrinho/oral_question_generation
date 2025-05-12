@@ -1,0 +1,33 @@
+elaborar_questao:
+  description: |
+    Elabore uma questão jurídica de qualidade para prova oral sobre a disciplina indicada no contexto. 
+    A questão deve incluir:
+    1. Um texto de apoio (situação hipotética, texto doutrinário ou evento contextualizado)
+    2. De 1 a 3 perguntas relacionadas ao caso
+    3. Tópicos de avaliação relevantes
+    4. Quesitos fixos detalhados para avaliação (argumentação, raciocínio, comunicação, linguagem e linguagem jurídica)
+    5. Quesitos específicos para cada pergunta, com critérios de avaliação
+    NÃO inclua o padrão de resposta nem as referências legais.
+  expected_output: Uma questão jurídica completa sem o padrão de resposta.
+
+aprimorar_questao:
+  description: |
+    Analise a questão elaborada e sugira melhorias para torná-la mais desafiadora e relevante. 
+    Considere aspectos como:
+    1. Atualidade do tema
+    2. Relevância para a prática jurídica
+    3. Clareza das perguntas
+    4. Potencial para avaliar o conhecimento jurídico do candidato
+    Forneça uma versão aprimorada da questão.
+  expected_output: Uma versão aprimorada da questão jurídica.
+
+revisar_questao:
+  description: |
+    Revise cuidadosamente a questão aprimorada, garantindo:
+    1. Precisão técnica dos conceitos jurídicos
+    2. Ausência de ambiguidades
+    3. Clareza na formulação das perguntas
+    4. Adequação dos critérios de avaliação
+    Forneça a versão final da questão, estruturada e pronta para uso, 
+    sem incluir o padrão de resposta nem referências legais.
+  expected_output: A versão final da questão revisada e pronta para uso. 

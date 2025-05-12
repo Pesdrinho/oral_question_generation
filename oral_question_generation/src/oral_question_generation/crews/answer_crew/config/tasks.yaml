@@ -1,0 +1,33 @@
+pesquisar_informacoes:
+  description: |
+    Pesquise informações atualizadas e relevantes sobre a questão jurídica fornecida no contexto.
+    Busque especificamente:
+    1. Dispositivos legais aplicáveis
+    2. Entendimentos jurisprudenciais atuais (STF, STJ, TST etc.)
+    3. Posições doutrinárias relevantes
+    4. Teorias e conceitos jurídicos aplicáveis
+    Forneça informações detalhadas e atualizadas que possam fundamentar um padrão de resposta.
+  expected_output: Um relatório detalhado com informações relevantes para fundamentar o padrão de resposta.
+
+analisar_fundamentacao:
+  description: |
+    Com base nas informações pesquisadas, analise e elabore uma fundamentação técnica sólida para o padrão de resposta. 
+    Inclua:
+    1. Análise dos dispositivos legais aplicáveis
+    2. Interpretação dos entendimentos jurisprudenciais
+    3. Síntese das posições doutrinárias
+    4. Aplicação de teorias e conceitos ao caso concreto
+    Estruture a fundamentação de forma lógica e coerente.
+  expected_output: Uma fundamentação técnica organizada e coerente para o padrão de resposta.
+
+elaborar_padrao_resposta:
+  description: |
+    Elabore um padrão de resposta completo, didático e tecnicamente fundamentado para a questão. 
+    O padrão de resposta deve:
+    1. Responder diretamente às perguntas formuladas
+    2. Apresentar fundamentação legal, jurisprudencial e doutrinária
+    3. Incluir referências precisas aos dispositivos legais citados
+    4. Ser claro, objetivo e didático
+    5. Demonstrar domínio técnico do tema
+    Forneça o padrão de resposta em formato que possa ser utilizado como gabarito oficial.
+  expected_output: Um padrão de resposta completo e fundamentado para a questão. 
