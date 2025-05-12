@@ -14,7 +14,7 @@ class QuesitosFixos(BaseModel):
     argumentacao: QuesitoCriterio = Field(description="Critérios para avaliação da capacidade de argumentação")
     raciocinio: QuesitoCriterio = Field(description="Critérios para avaliação da articulação do raciocínio")
     comunicacao: QuesitoCriterio = Field(description="Critérios para avaliação da capacidade de comunicação oral")
-    linguagem: QuesitoCriterio = Field(description="Critérios para avaliação do uso correto do vernáculo")
+    vernaculo: QuesitoCriterio = Field(description="Critérios para avaliação do uso correto do vernáculo")
     linguagem_juridica: QuesitoCriterio = Field(description="Critérios para avaliação da precisão da linguagem jurídica")
 
 class QuesitoPergunta(BaseModel):

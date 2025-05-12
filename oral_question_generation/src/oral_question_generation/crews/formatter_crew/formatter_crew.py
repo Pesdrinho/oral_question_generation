@@ -49,7 +49,7 @@ class FormatterCrew:
         
         # Gerar nome de arquivo com timestamp
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        output_file = os.path.join("outputs", f"questao_{self.inputs.get('disciplina', 'direito').lower().replace(' ', '_')}_{timestamp}.json")
+        output_file = os.path.join("outputs", f"questao_oral_{timestamp}.json")
         
         return Task(
             config=self.tasks_config['formatar_questao'],

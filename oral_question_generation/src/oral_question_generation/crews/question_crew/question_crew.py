@@ -2,7 +2,7 @@ from crewai import Agent, Crew, Process, Task
 from crewai.project import CrewBase, agent, crew, task
 import os
 from crewai_tools import PDFSearchTool, SerperDevTool
-from ...llms import deepseek_chat, gemini_pro, gemini_flash
+from ...llms import deepseek_chat, gemini_pro, gemini_flash, gpt4o_mini
 
 
 @CrewBase
@@ -32,7 +32,7 @@ class QuestionCrew:
         """
         return Agent(
             config=self.agents_config['professor'],
-            llm=gemini_flash,
+            llm=gpt4o_mini,
             verbose=True,
             allow_delegation=False,
         )
@@ -58,7 +58,7 @@ class QuestionCrew:
         """
         return Agent(
             config=self.agents_config['revisor'],
-            llm=gemini_flash,
+            llm=gpt4o_mini,
             verbose=True,
             allow_delegation=False,
         )
