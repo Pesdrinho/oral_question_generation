@@ -1,0 +1,12 @@
+formatar_questao:
+  description: |
+    Formate a questão jurídica completa no formato JSON padronizado, combinando a questão parcial e o padrão de resposta fornecidos no contexto.
+
+    Utilize o modelo Pydantic QuestaoJuridica para estruturar os dados, garantindo que:
+    1. Todos os campos obrigatórios estejam preenchidos
+    2. O ID da matéria esteja corretamente associado
+    3. O padrão de resposta esteja integrado
+    4. As referências legais sejam extraídas do padrão de resposta
+    5. A estrutura final esteja em conformidade com o modelo QuestaoJuridica
+    Forneça o resultado em formato JSON válido, pronto para ser processado.
+  expected_output: Uma questão jurídica completa no formato JSON seguindo o modelo Pydantic QuestaoJuridica. 
