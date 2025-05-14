@@ -44,14 +44,6 @@ class QuestaoJuridica(BaseModel):
         default_factory=list
     )
 
-class QuestionState(BaseModel):
-    """Estado do fluxo de geração de questões."""
-    id_materia: str = ""
-    disciplina: str = ""
-    questao_parcial: Dict = {}
-    padrao_resposta: str = ""
-    questao_completa: Optional[QuestaoJuridica] = None 
-
 # Adicionar novos modelos para entrada e saída do fluxo
 class FlowInput(BaseModel):
     """Modelo para entrada de dados no fluxo de geração de questões."""
@@ -66,19 +58,13 @@ class FlowOutput(BaseModel):
     status: str = Field(description="Status da operação: 'success' ou 'error'")
     mensagem: Optional[str] = Field(description="Mensagem adicional sobre o resultado", default=None)
 
-# Modelos para Outputs Estruturados das Crews
-class PerguntasGeradas(BaseModel):
-    """Modelo para o output estruturado do asking_generator."""
-    perguntas: List[str] = Field(description="Lista de 2-3 perguntas geradas sobre o tópico.")
-
-class QuestaoParcialGerada(BaseModel):
-    """Modelo para o output estruturado do question_generator (sem o padrão de resposta)."""
-    texto_apoio: str = Field(description="Texto de apoio gerado para a questão.")
-    tipo_texto_apoio: str = Field(description="Tipo do texto de apoio (situação hipotética, texto doutrinário ou evento contextualizador).")
-    topicos_avaliacao: List[Dict[str, List[str]]] = Field(description="Tópicos e subtópicos abordados na questão.")
-
-class PadraoRespostaGerada(BaseModel):
-    """Modelo para o output estruturado do answer_generator."""
-    padrao_resposta: str = Field(description="Padrão de resposta gerado para a questão.")
-    referencias_legais: List[Dict[str, str]] = Field(description="Referências a dispositivos legais citados no padrão de resposta.")
+class QuestionState(BaseModel):
+    """Estado simplificado do fluxo de geração de questões."""
+    id_materia: str = ""
+    disciplina: str = ""
+    # Armazenar outputs intermediários como strings brutas
+    questao_parcial_raw: str = "" 
+    padrao_resposta_raw: str = ""
+    # Manter o objeto final completo
+    questao_completa: Optional[QuestaoJuridica] = None 
 

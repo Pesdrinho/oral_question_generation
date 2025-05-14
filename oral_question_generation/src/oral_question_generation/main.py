@@ -19,7 +19,7 @@ from .crews.formatter_crew.formatter_crew import FormatterCrew
 
 
 class QuestaoFlow(Flow[QuestionState]):
-    """Fluxo de geração de questões jurídicas para concursos."""
+    """Fluxo simplificado de geração de questões jurídicas para concursos."""
 
     @start()
     def identificar_materia(self):
@@ -85,55 +85,70 @@ class QuestaoFlow(Flow[QuestionState]):
 
     @listen(identificar_materia)
     def gerar_questao(self):
-        """Gera a questão jurídica sem o padrão de resposta."""
+        """Gera a questão jurídica (texto bruto) sem o padrão de resposta."""
         print(f"Gerando questão de {self.state.disciplina}...")
-        
-        # Criar instância do QuestionCrew
         question_crew = QuestionCrew()
         
-        # Configurar uma tarefa inicial para adicionar o contexto da disciplina
-        disciplina_context = f"Disciplina da questão: {self.state.disciplina}"
-        
-        # Executar o crew com os inputs corretos
+        # Executar a QuestionCrew passando a disciplina
         result = question_crew.crew().kickoff(inputs={
-            "disciplina": self.state.disciplina,
-            "contexto_inicial": disciplina_context
-        })
-        
-        print("Questão gerada com sucesso!")
-        self.state.questao_parcial = result.raw
-
-    @listen(gerar_questao)
-    def gerar_padrao_resposta(self):
-        """Gera o padrão de resposta para a questão."""
-        print("Gerando padrão de resposta...")
-        
-        # Passar a questão como input para AnswerCrew
-        result = AnswerCrew().crew().kickoff(inputs={"questao": self.state.questao_parcial})
-        
-        print("Padrão de resposta gerado com sucesso!")
-        self.state.padrao_resposta = result.raw
-
-    @listen(gerar_padrao_resposta)
-    def formatar_questao_completa(self):
-        """Formata a questão completa no padrão JSON."""
-        print("Formatando questão completa...")
-        
-        # Passar todos os parâmetros necessários como inputs para FormatterCrew
-        result = FormatterCrew().crew().kickoff(inputs={
-            "questao_parcial": self.state.questao_parcial,
-            "padrao_resposta": self.state.padrao_resposta,
-            "id_materia": self.state.id_materia,
             "disciplina": self.state.disciplina
         })
         
-        print("Questão formatada com sucesso!")
-        # Transformar de string JSON para objeto Python 
+        print("Texto bruto da questão gerado com sucesso!")
+        # Armazenar diretamente o resultado bruto como string
+        self.state.questao_parcial_raw = result.raw 
+
+    @listen(gerar_questao)
+    def gerar_padrao_resposta(self):
+        """Gera o padrão de resposta (texto bruto) para a questão."""
+        print("Gerando padrão de resposta...")
+        
+        if not self.state.questao_parcial_raw:
+            print("Erro: Texto da questão parcial não encontrado no estado. Abortando.")
+            self.state.padrao_resposta_raw = "" # Garante que o campo exista
+            return
+
+        # Passar a disciplina e o texto bruto da questão para AnswerCrew
+        result = AnswerCrew().crew().kickoff(inputs={
+            "disciplina": self.state.disciplina,
+            "questao_parcial_raw": self.state.questao_parcial_raw
+        })
+        
+        print("Texto bruto do padrão de resposta gerado com sucesso!")
+        # Armazenar diretamente o resultado bruto como string
+        self.state.padrao_resposta_raw = result.raw
+
+    @listen(gerar_padrao_resposta)
+    def formatar_questao_completa(self):
+        """Formata a questão completa no padrão JSON final."""
+        print("Formatando questão completa...")
+
+        if not self.state.questao_parcial_raw or not self.state.padrao_resposta_raw:
+             print("Erro: Dados brutos (questão parcial ou padrão de resposta) não encontrados. Abortando formatação.")
+             self.state.questao_completa = None
+             return
+
+        # Passar os dados brutos e metadados para a FormatterCrew
+        input_formatter_crew = {
+            "id_materia": self.state.id_materia,
+            "disciplina": self.state.disciplina,
+            "questao_parcial_raw": self.state.questao_parcial_raw, 
+            "padrao_resposta_raw": self.state.padrao_resposta_raw 
+        }
+        
+        result = FormatterCrew().crew().kickoff(inputs=input_formatter_crew)
+
+        print("Tentando formatar output final...")
+        # A FormatterCrew É responsável por gerar o JSON no formato QuestaoJuridica
         try:
-            questao_json = json.loads(result.raw)
-            self.state.questao_completa = QuestaoJuridica(**questao_json)
+            # Tenta carregar o JSON retornado pela FormatterCrew
+            questao_json = json.loads(result.raw) 
+            # Valida com o modelo Pydantic final
+            self.state.questao_completa = QuestaoJuridica(**questao_json) 
+            print("Output da FormatterCrew analisado e validado como QuestaoJuridica.")
         except Exception as e:
-            print(f"Erro ao processar JSON: {e}")
+            print(f"Erro ao processar ou validar JSON final da FormatterCrew: {e}")
+            print(f"Output bruto recebido: {result.raw}")
             self.state.questao_completa = None
 
     @listen(formatar_questao_completa)

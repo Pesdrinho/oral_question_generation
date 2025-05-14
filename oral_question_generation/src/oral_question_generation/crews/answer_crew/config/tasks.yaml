@@ -21,7 +21,7 @@ analisar_fundamentacao:
   expected_output: Uma fundamentação técnica organizada e coerente para o padrão de resposta.
 
 elaborar_padrao_resposta:
-description: >
+  description: >
     Geração de um padrão de resposta para que o aluno possa estudar de forma eficiente a partir de uma questão.
 
     Diretrizes para o agente:
@@ -36,8 +36,10 @@ description: >
       Usar as referências é essencial para construir padrões de resposta mais consistentes. 
 
       Esse padrão deve conter a capacidade de fazer o aluno aprender ou revisar o assunto, passando por todos os pontos necessários para o entendimento do aluno a respeito do tema tratado nas perguntas
+
+      O padrão de resposta de cada pergunta NÃO PODE SER MENOR QUE 1000 PALAVRAS e deve ser escrito em português brasileiro.
   expected_output: >
-    Padrão de Resposta para Questões 
+    Padrão de Resposta para Questões
 
     Este documento descreve o padrão de resposta esperado para questões constitucionais, focando na estruturação e nos elementos essenciais para uma análise completa e fundamentada.
 
@@ -105,5 +107,3 @@ description: >
     CADA UM DESSES TÓPICOS DEVE SER APLICADO PARA RESPONDER A CADA PERGUNTA DA QUESTÃO
 
     O padrão de resposta de cada pergunta NÃO PODE SER MENOR QUE 1000 PALAVRAS
-  agent: professor
-  output_pydantic: PadraoRespostaGerada

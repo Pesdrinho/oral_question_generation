@@ -3,10 +3,6 @@ from crewai.project import CrewBase, agent, crew, task
 import os
 from crewai_tools import PDFSearchTool, SerperDevTool
 from ...llms import deepseek_chat, gemini_pro, gemini_flash, gpt4o_mini
-from ...models import PerguntasGeradas, QuestaoParcialGerada, PerguntasGeradas
-
-# Ferramentas (instanciadas uma vez para reutilização)
-serper_tool = SerperDevTool()
 
 # TODO: Definir os caminhos corretos para os PDFs ou tornar configurável
 # pdf_search_jurisprudencias_tool = PDFSearchTool(pdf='src/oral_question_generation/utils/sources/jurisprudencia_selecionada.pdf')
@@ -23,7 +19,8 @@ class QuestionCrew:
     2. Especialista: Aprimora a questão para torná-la mais desafiadora e relevante
     3. Revisor: Revisa tecnicamente a questão garantindo precisão e clareza
     """
-    
+    search_tool = SerperDevTool()
+
     # Configurações dos agentes e tarefas via YAML
     agents_config = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'config/agents.yaml')
     tasks_config = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'config/tasks.yaml')
@@ -41,75 +38,72 @@ class QuestionCrew:
         return Agent(
             config=self.agents_config['professor'],
             llm=gpt4o_mini,
+            tools=[self.search_tool],
             verbose=True,
             allow_delegation=False,
         )
     
-    @agent
-    def especialista(self) -> Agent:
-        """
-        Agente responsável por aprimorar a questão elaborada.
-        Atua como um Especialista em Concursos Jurídicos.
-        """
-        return Agent(
-            config=self.agents_config['especialista'],
-            llm=deepseek_chat,
-            verbose=True,
-            allow_delegation=False,
-        )
+    # @agent
+    # def especialista(self) -> Agent:
+    #     """
+    #     Agente responsável por aprimorar a questão elaborada.
+    #     Atua como um Especialista em Concursos Jurídicos.
+    #     """
+    #     return Agent(
+    #         config=self.agents_config['especialista'],
+    #         llm=deepseek_chat,
+    #         verbose=True,
+    #         allow_delegation=False,
+    #     )
     
-    @agent
-    def revisor(self) -> Agent:
-        """
-        Agente responsável por revisar a questão aprimorada.
-        Atua como um Revisor Técnico-Jurídico.
-        """
-        return Agent(
-            config=self.agents_config['revisor'],
-            llm=gpt4o_mini,
-            verbose=True,
-            allow_delegation=False,
-        )
+    # @agent
+    # def revisor(self) -> Agent:
+    #     """
+    #     Agente responsável por revisar a questão aprimorada.
+    #     Atua como um Revisor Técnico-Jurídico.
+    #     """
+    #     return Agent(
+    #         config=self.agents_config['revisor'],
+    #         llm=gpt4o_mini,
+    #         verbose=True,
+    #         allow_delegation=False,
+    #     )
     
     # ===================================================================================================== #
     #                                         DEFINIÇÃO DAS TAREFAS                                        #
     # ===================================================================================================== #
     
     @task
-    def elaborar_questao(self) -> Task:
+    def gerar_texto_apoio(self) -> Task:
+        """
+        Tarefa de geração do texto de apoio para a questão.
+        """
+        return Task(
+            config=self.tasks_config['gerar_texto_apoio'],
+            agent=self.professor()
+        )
+    
+
+    @task
+    def gerar_perguntas_iniciais(self) -> Task:
         """
         Tarefa de elaboração da questão jurídica para prova oral.
         """
         return Task(
-            config=self.tasks_config['elaborar_questao'],
-            agent=self.professor(),
-            output_pydantic=QuestaoParcialGerada
+            config=self.tasks_config['gerar_perguntas_iniciais'],
+            agent=self.professor()
         )
     
-    @task
-    def revisar_questao(self) -> Task:
-        """
-        Tarefa de revisão técnica da questão para garantir precisão e clareza.
-        """
-        return Task(
-            config=self.tasks_config['revisar_questao'],
-            agent=self.revisor(),
-            context=[self.elaborar_questao()]
-        )
-    
-    @task
-    def aprimorar_questao(self) -> Task:
-        """
-        Tarefa de aprimoramento da questão para torná-la mais desafiadora e relevante.
-        """
-        return Task(
-            config=self.tasks_config['aprimorar_questao'],
-            agent=self.especialista(),
-            context=[self.elaborar_questao()],
-            output_pydantic=QuestaoParcialGerada
-        )
-    
-    # ===================================================================================================== #
+    # @task
+    # def revisar_questao(self) -> Task:
+    #     """
+    #     Tarefa de revisão técnica da questão para garantir precisão e clareza.
+    #     """
+    #     return Task(
+    #         config=self.tasks_config['revisar_questao'],
+    #         agent=self.revisor()
+    #     )
+    # # ===================================================================================================== #
     #                                       CONFIGURAÇÃO DO CREW                                           #
     # ===================================================================================================== #
     

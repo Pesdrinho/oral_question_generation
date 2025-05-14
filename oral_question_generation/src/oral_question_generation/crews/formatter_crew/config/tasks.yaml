@@ -1,14 +1,57 @@
 formatar_questao:
   description: |
-    Formate a questão jurídica completa no formato JSON padronizado, combinando a questão parcial e o padrão de resposta fornecidos no contexto.
+    Sua tarefa é transformar os textos brutos da questão parcial e do padrão de resposta em um objeto JSON final,
+    estritamente formatado de acordo com o modelo Pydantic `QuestaoJuridica`.
 
-    Utilize o modelo Pydantic QuestaoJuridica para estruturar os dados, garantindo que:
-    1. Todos os campos obrigatórios estejam preenchidos
-    2. O ID da matéria esteja corretamente associado
-    3. O padrão de resposta esteja integrado
-    4. As referências legais sejam extraídas do padrão de resposta
-    5. A estrutura final esteja em conformidade com o modelo QuestaoJuridica
-    Forneça o resultado em formato JSON válido, pronto para ser processado.
-  expected_output: Uma questão jurídica completa no formato JSON seguindo o modelo Pydantic QuestaoJuridica.
-  agent: formatador
-  output_pydantic: QuestaoJuridica
+    Dados recebidos:
+    - ID da Matéria: '{id_materia}'
+    - Disciplina: '{disciplina}'
+    - Texto bruto da Questão Parcial (contém texto de apoio, tipo, perguntas, tópicos):
+      ---
+      {questao_parcial_raw}
+      ---
+    - Texto bruto do Padrão de Resposta:
+      ---
+      {padrao_resposta_raw}
+      ---
+
+    Instruções para o agente formatador:
+    1. Analise o `questao_parcial_raw` para extrair:
+        - `texto_apoio`
+        - `tipo_texto_apoio`
+        - `perguntas` (lista de strings)
+        - `topicos_avaliacao` (lista de dicionários, ex: `[{"Tópico": ["Subtópico"]}]`)
+           Se os tópicos não estiverem claramente delimitados, faça o melhor para inferi-los ou deixe uma lista vazia.
+    2. Analise o `padrao_resposta_raw` para extrair:
+        - O texto principal do `padrao_resposta`.
+        - `referencias_legais` (lista de dicionários, ex: `[{"dispositivo": "Art. 5", "norma": "CF/88"}]`).
+           Se não houver referências explícitas, deixe uma lista vazia.
+    3. Preencha TODOS os campos obrigatórios do modelo `QuestaoJuridica`.
+       Para campos não diretamente extraíveis (ex: `quesitos_fixos`, `quesitos_especificos`, `status`, etc.),
+       utilize valores padrão sensatos ou deixe-os com seus defaults definidos no modelo Pydantic, se aplicável.
+       **É crucial que o output seja um JSON que valide contra o modelo `QuestaoJuridica`.**
+  expected_output: >
+    Um objeto JSON ÚNICO, formatado de acordo com o modelo Pydantic `QuestaoJuridica`.
+    NÃO inclua nenhum texto explicativo antes ou depois do JSON.
+    Exemplo da estrutura JSON esperada (alguns campos podem ter defaults ou serem listas vazias):
+    ```json
+    {
+      "id_materia": "{id_materia}",
+      "disciplina": "{disciplina}",
+      "texto_apoio": "Texto extraído de questao_parcial_raw",
+      "tipo_texto_apoio": "Tipo extraído de questao_parcial_raw",
+      "perguntas": ["Pergunta 1 extraída", "Pergunta 2 extraída"],
+      "topicos_avaliacao": [{"Tópico Extraído": ["Subtópico"]}],
+      "padrao_resposta": "Texto principal extraído de padrao_resposta_raw",
+      "referencias_legais": [{"dispositivo": "Art. X", "norma": "Lei Y"}],
+      "quesitos_fixos": {
+          "argumentacao": {"conceito_0": "Não argumenta.", "conceito_1": "Argumenta de maneira precária.", "conceito_2": "Argumenta de maneira satisfatória.", "conceito_3": "Apresenta excelente argumentação."},
+          "raciocinio": {"conceito_0": "Não articula.", "conceito_1": "Articula de maneira precária.", "conceito_2": "Articula de maneira satisfatória.", "conceito_3": "Apresenta excelente articulação."},
+          "comunicacao": {"conceito_0": "Não se comunica.", "conceito_1": "Comunica-se de maneira precária.", "conceito_2": "Comunica-se de maneira satisfatória.", "conceito_3": "Apresenta excelente comunicação."},
+          "vernaculo": {"conceito_0": "Erro grosseiro.", "conceito_1": "Deslizes esporádicos.", "conceito_2": "Bom domínio.", "conceito_3": null},
+          "linguagem_juridica": {"conceito_0": "Não utiliza.", "conceito_1": "Utiliza com imprecisões.", "conceito_2": "Utiliza com precisão.", "conceito_3": null}
+       },
+      "quesitos_especificos": [] 
+      // ... outros campos de QuestaoJuridica com valores default ou extraídos
+    }
+    ```

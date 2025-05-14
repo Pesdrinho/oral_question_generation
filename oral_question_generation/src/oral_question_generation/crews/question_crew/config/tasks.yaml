@@ -1,46 +1,56 @@
 # ===================================================================================================== #
-#                                      ASKING GENERATION                                               #
+#                                QUESTION CREW - LOCAL TASKS                                          #
 # ===================================================================================================== #
 
-elaborar_questao:
+gerar_texto_apoio:
   description: >
-    Utilizando conhecimento jurídico consolidado (via pdf_search_jurisprudencias) e informações atuais da web (via web_search), 
-    gerar **exatamente 2 ou 3 perguntas** relevantes e contextualizadas sobre o tópico {topic}. 
-    As perguntas devem ser o núcleo de uma futura questão de concurso e refletir tanto a jurisprudência quanto potenciais debates ou notícias recentes.
+    Com base na disciplina de '{disciplina}', gere um texto de apoio para uma questão de concurso oral.
+    O texto de apoio deve ser escrito em português brasileiro.
+
+    Esse texto deve ser uma situação hipotética, um texto doutrinário ou um evento contextualizador.
+
+    O objetivo desse texto é contextualizar a questão, ou seja, fornecer um cenário que vai inspirar perguntas sobre a disciplina.
+
+    Considere utilizar ferramentas de busca como web_search e pdf_search_jurisprudencias para garantir relevância e atualidade.
   expected_output: >
-    Um objeto JSON formatado de acordo com o modelo Pydantic `PerguntasGeradas`. 
-    Exemplo: 
-    ```json
-    {
-      "perguntas": [
-        "Pergunta gerada 1 sobre o tópico {topic}?",
-        "Pergunta gerada 2 sobre o tópico {topic}, considerando aspectos recentes?",
-        "Pergunta gerada 3, explorando uma controvérsia atual em {topic}?" 
-      ]
-    }
-    ```
-    A saída DEVE ser APENAS o objeto JSON, sem nenhum texto adicional antes ou depois.
-  agent: professor
-  output_pydantic: PerguntasGeradas
+    Um texto/string contendo os elementos da questão parcial (texto de apoio e tipo).
+    Exemplo de formato livre:
+    """
+    **Texto de Apoio:** [Texto gerado aqui]
+    **Tipo:** [Tipo gerado aqui]
+    """
 
-aprimorar_questao:
-  description: |
-    Analise a questão elaborada e sugira melhorias para torná-la mais desafiadora e relevante. 
-    Considere aspectos como:
-    1. Atualidade do tema
-    2. Relevância para a prática jurídica
-    3. Clareza das perguntas
-    4. Potencial para avaliar o conhecimento jurídico do candidato
-    Forneça uma versão aprimorada da questão.
-  expected_output: Uma versão aprimorada da questão jurídica.
+    **TEXTO DE APOIO**
 
-revisar_questao:
-  description: |
-    Revise cuidadosamente a questão aprimorada, garantindo:
-    1. Precisão técnica dos conceitos jurídicos
-    2. Ausência de ambiguidades
-    3. Clareza na formulação das perguntas
-    4. Adequação dos critérios de avaliação
-    Forneça a versão final da questão, estruturada e pronta para uso, 
-    sem incluir o padrão de resposta nem referências legais.
-  expected_output: A versão final da questão revisada e pronta para uso. 
+    Essa parte da questão pode aparecer de diferentes formas, sendo que TODAS possuem RELAÇÃO DIRETA 
+    com a questão que será apresentada a seguir, sendo elas:
+
+    - Situação hipotética
+    - Texto doutrinário
+    - Evento contextualizador
+
+gerar_perguntas_iniciais:
+  description: >
+    Com base no texto de apoio, gere 3 perguntas iniciais claras e concisas que servirão como núcleo para uma questão de concurso oral.
+    As perguntas devem explorar aspectos relevantes e atuais da disciplina.
+
+    Aqui é NECESSÁRIO que sejam apresentadas três perguntas que abordem algum tópico ou sub tópico 
+    dentro da base de conhecimento (categorização em tópicos e sub tópicos da base) da disciplina de {disciplina}.
+
+    As perguntas devem ser escritas em português brasileiro.
+  expected_output: >
+    Um texto/string contendo as perguntas iniciais.
+    Exemplo de formato livre:
+    """
+    **Perguntas:**
+    1. [Pergunta 1 sobre {disciplina}]
+    2. [Pergunta 2 sobre {disciplina}]
+    """
+
+# revisar_questao:
+#   description: >
+#     Revise a questão para garantir precisão técnica e clareza.
+#     Considere utilizar ferramentas de busca como web_search e pdf_search_jurisprudencias para garantir relevância e atualidade.
+#   expected_output: >
+#     Um texto/string contendo a questão revisada, apresentando um feedback sobre a questão e as perguntas.
+

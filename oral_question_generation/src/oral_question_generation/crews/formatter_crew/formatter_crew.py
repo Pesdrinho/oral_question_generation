@@ -3,7 +3,7 @@ from crewai.project import CrewBase, agent, crew, task
 import os
 from ...llms import deepseek_chat, gemini_pro, gemini_flash
 from datetime import datetime
-
+from ...models import QuestaoJuridica
 
 @CrewBase
 class FormatterCrew:
@@ -54,6 +54,7 @@ class FormatterCrew:
         return Task(
             config=self.tasks_config['formatar_questao'],
             agent=self.formatador(),
+            output_pydantic=QuestaoJuridica,
             output_file=output_file
         )
     
