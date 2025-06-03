@@ -1,51 +1,122 @@
 # ===================================================================================================== #
-#                                QUESTION CREW - LOCAL TASKS                                          #
+#                                QUESTION CREW - TASKS                                                  #
 # ===================================================================================================== #
 
 gerar_texto_apoio:
-  description: >
-    Com base na disciplina de '{disciplina}', gere um texto de apoio para uma questão de concurso oral.
-    O texto de apoio deve ser escrito em português brasileiro.
+  description: |
+    Com base na disciplina de '{disciplina}', você deve gerar um texto de apoio envolvente e contextualizado 
+    para uma questão de concurso oral jurídico.
 
-    Esse texto deve ser uma situação hipotética, um texto doutrinário ou um evento contextualizador.
+    **INSTRUÇÕES ESPECÍFICAS:**
+    
+    1. **Tipo de Texto:** Escolha um dos seguintes tipos:
+       - Situação hipotética (caso prático fictício)
+       - Caso concreto (baseado em situação real)
+       - Evento contextualizador (fato histórico ou atual relevante)
+    
+    2. **Características do Texto:**
+       - Entre 200-400 palavras
+       - Linguagem técnica apropriada ao nível do concurso
+       - Contexto que permita explorar múltiplos aspectos da disciplina
+       - Situação que demande análise jurídica aprofundada
+    
+    3. **Utilize suas ferramentas de pesquisa** para garantir:
+       - Atualidade da legislação mencionada
+       - Precisão de referências jurisprudenciais
+       - Relevância dos temas abordados
+    
+    4. **Foco na Disciplina:** O texto deve estar diretamente relacionado aos principais 
+       tópicos e institutos de {disciplina}.
 
-    O objetivo desse texto é contextualizar a questão, ou seja, fornecer um cenário que vai inspirar perguntas sobre a disciplina.
+    **IMPORTANTE:** Este texto será usado como base para formular perguntas específicas, 
+    então certifique-se de que contenha elementos suficientes para explorar diferentes 
+    aspectos da matéria.
 
-    Considere utilizar ferramentas de busca como web_search e pdf_search_jurisprudencias para garantir relevância e atualidade.
-  expected_output: >
-    Um texto/string contendo os elementos da questão parcial (texto de apoio e tipo).
-    Exemplo de formato livre:
-    """
-    **Texto de Apoio:** [Texto gerado aqui]
-    **Tipo:** [Tipo gerado aqui]
-    """
+  expected_output: |
+    Um texto de apoio estruturado no seguinte formato:
 
     **TEXTO DE APOIO**
+    [Texto narrativo contextualizado aqui - entre 200-400 palavras]
 
-    Essa parte da questão pode aparecer de diferentes formas, sendo que TODAS possuem RELAÇÃO DIRETA 
-    com a questão que será apresentada a seguir, sendo elas:
+    **TIPO:** [Situação hipotética/Caso concreto/Evento contextualizador]
 
-    - Situação hipotética
-    - Texto doutrinário
-    - Evento contextualizador
+    **ELEMENTOS JURÍDICOS PRESENTES:**
+    - [Instituto jurídico 1]
+    - [Instituto jurídico 2]
+    - [Instituto jurídico 3]
 
-gerar_perguntas_iniciais:
-  description: >
-    Com base no texto de apoio, gere 3 perguntas iniciais claras e concisas que servirão como núcleo para uma questão de concurso oral.
-    As perguntas devem explorar aspectos relevantes e atuais da disciplina.
+gerar_perguntas_estruturadas:
+  description: |
+    Com base no texto de apoio fornecido pelo contexto da tarefa anterior, você deve elaborar 
+    uma estrutura completa de questão seguindo rigorosamente o modelo QuestionCrewOutput.
 
-    Aqui é NECESSÁRIO que sejam apresentadas três perguntas que abordem algum tópico ou sub tópico 
-    dentro da base de conhecimento (categorização em tópicos e sub tópicos da base) da disciplina de {disciplina}.
+    **INSTRUÇÕES DETALHADAS:**
 
-    As perguntas devem ser escritas em português brasileiro.
-  expected_output: >
-    Um texto/string contendo as perguntas iniciais.
-    Exemplo de formato livre:
-    """
-    **Perguntas:**
-    1. [Pergunta 1 sobre {disciplina}]
-    2. [Pergunta 2 sobre {disciplina}]
-    """
+    1. **Análise do Contexto:**
+       - Analise cuidadosamente o texto de apoio gerado
+       - Identifique os principais institutos jurídicos presentes
+       - Determine os tópicos e subtópicos que podem ser explorados
+
+    2. **Elaboração das Perguntas (3 perguntas):**
+       - Perguntas claras, específicas e tecnicamente precisas
+       - Graduação de dificuldade (do mais básico ao mais complexo)
+       - Explorem diferentes aspectos do texto de apoio
+       - Permitam respostas elaboradas e argumentativas
+
+    3. **Tópicos de Avaliação:**
+       - Estruture os tópicos de forma hierárquica
+       - Cada tópico principal deve ter subtópicos específicos
+       - Indique o nível de relevância (alta/média/baixa)
+
+    4. **Modelo de Saída OBRIGATÓRIO:**
+       Seu output DEVE seguir exatamente a estrutura QuestionCrewOutput:
+       ```json
+       {
+         "id_materia": "string - código identificador da matéria",
+         "disciplina": "string - disciplina jurídica exata",
+         "texto_apoio": "string - texto completo da tarefa anterior",
+         "tipo_texto_apoio": "string - tipo do texto",
+         "perguntas": ["lista de strings com as perguntas"],
+         "topicos_avaliacao": [
+           {
+             "topico_principal": "string",
+             "subtopicos": ["lista de strings"],
+             "relevancia": "alta/média/baixa"
+           }
+         ]
+       }
+       ```
+
+    **CRITÉRIOS DE QUALIDADE:**
+    - Coerência entre texto de apoio e perguntas
+    - Exploração adequada da disciplina jurídica
+    - Clareza e precisão técnica das perguntas
+    - Estruturação lógica dos tópicos de avaliação
+
+  expected_output: |
+    Um objeto JSON válido seguindo exatamente o modelo QuestionCrewOutput.
+    
+    IMPORTANTE: Retorne APENAS o JSON, sem texto adicional, comentários ou formatação markdown.
+    
+    Exemplo de estrutura (adapte o conteúdo à disciplina específica):
+    {
+      "id_materia": "{id_materia}",
+      "disciplina": "{disciplina}",
+      "texto_apoio": "Texto completo gerado na tarefa anterior...",
+      "tipo_texto_apoio": "Situação hipotética",
+      "perguntas": [
+        "Pergunta 1 explorando conceito fundamental...",
+        "Pergunta 2 sobre aplicação prática...",
+        "Pergunta 3 sobre aspectos controvertidos..."
+      ],
+      "topicos_avaliacao": [
+        {
+          "topico_principal": "Conceitos Fundamentais",
+          "subtopicos": ["Definições", "Elementos", "Características"],
+          "relevancia": "alta"
+        }
+      ]
+    }
 
 # revisar_questao:
 #   description: >

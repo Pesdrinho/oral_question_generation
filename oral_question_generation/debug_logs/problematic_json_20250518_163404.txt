@@ -1,0 +1,4 @@
+{
+  "id_materia": "CONST",
+  "disciplina": "Direito Constitucional",
+  "texto_apoio": "Em um cenário recente, o Congresso Nacional promulgou a Emenda Constitucional nº 131, em 3 de outubro de 2023, que altera o artigo 12 da Constituição Federal. Esta emenda suprime a perda da nacionalidade brasileira em razão da mera aquisição de outra nacionalidade, uma mudança significativa que visa proteger os direitos dos cidadãos brasileiros que optam por se naturalizar em outros países. Essa alteração gerou um intenso debate sobre a dualidade da nacionalidade e os direitos políticos dos cidadãos. A questão que se coloca é: até que ponto a proteção da nacionalidade deve prevalecer sobre as}

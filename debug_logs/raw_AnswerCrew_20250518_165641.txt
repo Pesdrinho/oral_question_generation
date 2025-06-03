@@ -1,0 +1,7 @@
+```json
+{
+  "question_output": {},
+  "perguntas_com_respostas": [
+    {
+      "pergunta": "1 - Pode a Constituição Estadual exigir que o cargo de Procurador-Geral do Estado seja ocupado apenas por membros estáveis da carreira?",
+      "padrao_resposta": "1. Reiteração da Pergunta\n\nA questão proposta busca esclarecer se a Constituição Estadual pode restringir o cargo de Procurador-Geral do Estado àqueles que já possuem estabilidade na carreira. Essa indagação é relevante para entender os limites da autonomia dos Estados e a relação entre as normas estaduais e federais.\n\n2. Introdução Contextual e Temática\n\nA autonomia dos Estados, garantida pelo artigo

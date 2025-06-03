@@ -1,109 +1,222 @@
-pesquisar_informacoes:
+# ===================================================================================================== #
+#                                ANSWER CREW - TASKS REFATORADAS                                       #
+# ===================================================================================================== #
+
+pesquisar_fundamentos:
   description: |
-    Pesquise informações atualizadas e relevantes sobre a questão jurídica fornecida no contexto.
-    Busque especificamente:
-    1. Dispositivos legais aplicáveis
-    2. Entendimentos jurisprudenciais atuais (STF, STJ, TST etc.)
-    3. Posições doutrinárias relevantes
-    4. Teorias e conceitos jurídicos aplicáveis
-    Forneça informações detalhadas e atualizadas que possam fundamentar um padrão de resposta.
-  expected_output: Um relatório detalhado com informações relevantes para fundamentar o padrão de resposta.
+    Com base nas informações da questão jurídica ({disciplina}), realize uma pesquisa abrangente 
+    para coletar fundamentos jurídicos atualizados que sustentem padrões de resposta precisos.
 
-analisar_fundamentacao:
+    **ESCOPO DA PESQUISA:**
+
+    1. **Legislação Aplicável:**
+       - Dispositivos constitucionais pertinentes
+       - Leis ordinárias e complementares relevantes
+       - Atos normativos administrativos aplicáveis
+       - Tratados internacionais, se aplicável
+
+    2. **Jurisprudência Atualizada:**
+       - Decisões recentes do STF, STJ, TST
+       - Precedentes vinculantes e súmulas
+       - Teses fixadas em recursos repetitivos
+       - Entendimentos consolidados
+
+    3. **Doutrina Especializada:**
+       - Posicionamentos de juristas renomados
+       - Debates e controvérsias acadêmicas
+       - Tendências doutrinárias contemporâneas
+       - Análises críticas da legislação
+
+    4. **Contexto Prático:**
+       - Aplicação prática dos institutos jurídicos
+       - Casos concretos relevantes
+       - Impactos sociais e econômicos
+       - Evolução histórica dos entendimentos
+
+    **INSTRUÇÕES DE PESQUISA:**
+    - Utilize suas ferramentas de busca web e vetorial
+    - Priorize fontes oficiais e reconhecidas
+    - Foque em informações dos últimos 5 anos
+    - Organize os achados por relevância e aplicabilidade
+    - Identifique controvérsias e pontos de divergência
+
+    **ORGANIZAÇÃO DO OUTPUT:**
+    Estruture suas descobertas de forma clara e sistemática para facilitar
+    a análise posterior pelos outros agentes da crew.
+
+  expected_output: |
+    Um relatório estruturado de pesquisa contendo:
+
+    **FUNDAMENTOS NORMATIVOS**
+    - [Lista de dispositivos legais aplicáveis com citações precisas]
+
+    **JURISPRUDÊNCIA RELEVANTE**
+    - [Decisões importantes com identificação do tribunal, data e ementa]
+
+    **POSICIONAMENTOS DOUTRINÁRIOS**
+    - [Síntese dos principais entendimentos acadêmicos]
+
+    **CONTROVÉRSIAS IDENTIFICADAS**
+    - [Pontos de divergência e debates em curso]
+
+    **APLICAÇÃO PRÁTICA**
+    - [Exemplos de aplicação dos institutos na prática]
+
+    **FONTES CONSULTADAS**
+    - [Lista completa das fontes pesquisadas]
+
+analisar_jurisprudencia:
   description: |
-    Com base nas informações pesquisadas, analise e elabore uma fundamentação técnica sólida para o padrão de resposta. 
-    Inclua:
-    1. Análise dos dispositivos legais aplicáveis
-    2. Interpretação dos entendimentos jurisprudenciais
-    3. Síntese das posições doutrinárias
-    4. Aplicação de teorias e conceitos ao caso concreto
-    Estruture a fundamentação de forma lógica e coerente.
-  expected_output: Uma fundamentação técnica organizada e coerente para o padrão de resposta.
+    Com base nos fundamentos coletados na pesquisa, realize uma análise crítica e sistemática
+    das informações jurídicas para preparar a fundamentação técnica dos padrões de resposta.
 
-elaborar_padrao_resposta:
-  description: >
-    Geração de um padrão de resposta para que o aluno possa estudar de forma eficiente a partir de uma questão.
+    **ANÁLISE REQUERIDA:**
 
-    Diretrizes para o agente:
-      - Ser o mais didático possível 
-      - Não presumir conhecimento
-      - Proporcionar ao aluno a possibilidade de aprender ou revisar a matéria lendo o padrão de resposta
-      - Não pode copiar nada, exceto dispositivos normativos e teses fixadas pelo tribunal
+    1. **Correlação Normativa:**
+       - Relacione dispositivos legais com os temas da questão
+       - Identifique hierarquia e aplicabilidade das normas
+       - Analise possíveis conflitos normativos
 
-    Para escrever um padrão de resposta:
+    2. **Síntese Jurisprudencial:**
+       - Identifique tendências e evoluções de entendimento
+       - Classifique precedentes por relevância e atualidade
+       - Analise ratio decidendi das decisões importantes
 
-      - Introdução, desenvolvimento e conclusão -> é necessário fazer uma revisão, responsável por trazer o entendimento de todos os aspectos trazidos no enunciado. 
-      Usar as referências é essencial para construir padrões de resposta mais consistentes. 
+    3. **Avaliação Doutrinária:**
+       - Compare diferentes correntes de pensamento
+       - Identifique consensos e divergências
+       - Avalie solidez dos argumentos apresentados
 
-      Esse padrão deve conter a capacidade de fazer o aluno aprender ou revisar o assunto, passando por todos os pontos necessários para o entendimento do aluno a respeito do tema tratado nas perguntas
+    4. **Integração Sistemática:**
+       - Conecte teoria e prática jurídica
+       - Identifique implicações práticas dos entendimentos
+       - Prepare argumentos estruturados para as respostas
 
-      O padrão de resposta de cada pergunta NÃO PODE SER MENOR QUE 1000 PALAVRAS e deve ser escrito em português brasileiro.
-  expected_output: >
-    Padrão de Resposta para Questões
+    **CRITÉRIOS DE ANÁLISE:**
+    - Precisão técnica e atualidade
+    - Relevância para o nível de concurso público
+    - Aplicabilidade aos temas específicos da questão
+    - Potencial pedagógico para candidatos
 
-    Este documento descreve o padrão de resposta esperado para questões constitucionais, focando na estruturação e nos elementos essenciais para uma análise completa e fundamentada.
+    **OBJETIVO:**
+    Preparar uma fundamentação sólida que permita ao redator elaborar
+    padrões de resposta tecnicamente precisos e didaticamente eficazes.
 
-    ## Estrutura da Resposta
+  expected_output: |
+    Uma análise estruturada contendo:
 
-    Cada resposta deve seguir a estrutura abaixo, aplicada de forma independente a cada pergunta:
+    **SÍNTESE NORMATIVA**
+    - [Dispositivos aplicáveis organizados por relevância]
+    - [Interpretações consolidadas e controvérsias]
 
-    ### 1. Reiteração da Pergunta
+    **ANÁLISE JURISPRUDENCIAL**
+    - [Precedentes classificados por importância]
+    - [Evolução dos entendimentos ao longo do tempo]
+    - [Teses fixadas e orientações vinculantes]
 
-      **Objetivo:** Garantir clareza e precisão na compreensão da questão.
-      **Exemplo:** "1 - Pode a Constituição Estadual exigir que o cargo de Procurador-Geral do Estado seja ocupado apenas por membros estáveis da carreira?" e "2 - Pode a Constituição Estadual condicionar a composição dos conselhos estaduais do Poder Executivo à indicação de membros pela Assembleia Legislativa?"
+    **AVALIAÇÃO DOUTRINÁRIA**
+    - [Correntes principais e suas características]
+    - [Pontos de convergência e divergência]
+    - [Argumentos mais sólidos para cada posição]
 
-    ### 2. Introdução Contextual e Temática
+    **RECOMENDAÇÕES PARA RESPOSTA**
+    - [Estrutura argumentativa sugerida]
+    - [Pontos críticos a serem abordados]
+    - [Nível de profundidade adequado]
 
-    *   **Objetivo:** Contextualizar o tema e apresentar os elementos relevantes.
-    *   **Elementos:**
-        *   Contextualização da matéria (ex: relevância do princípio da separação de poderes e da autonomia dos Estados).
-        *   Apresentação dos dispositivos legais e princípios que serão abordados (ex: Constituição Federal, princípio da simetria).
-    *   **Exemplo (Pergunta 1):** Contextualização da discussão sobre a compatibilidade entre a autonomia estadual e os limites impostos pela Constituição Federal.
+elaborar_respostas_estruturadas:
+  description: |
+    Elabore padrões de resposta completos e estruturados seguindo rigorosamente 
+    o modelo AnswerCrewOutput, com base na pesquisa e análise realizadas anteriormente.
 
-    ### 3. Fundamentação Legal e Citações Constitucionais
+    **INFORMAÇÕES DISPONÍVEIS:**
+    - Dados da questão jurídica em {disciplina}
+    - Pesquisa de fundamentos jurídicos
+    - Análise doutrinária e jurisprudencial
 
-    *   **Objetivo:** Estabelecer o embasamento legal para a argumentação.
-    *   **Elementos:** Destaque dos dispositivos constitucionais pertinentes (ex: Art. 131 e 132 da CF/88, Art. 25 da CF/88, Art. 2º e Art. 61, § 1º, II da CF/88).
+    **ESTRUTURA OBRIGATÓRIA PARA CADA RESPOSTA:**
 
-    ### 4. Análise Jurisprudencial
+    1. **Reiteração da Pergunta** (50-100 palavras)
+       - Reproduza claramente a pergunta formulada
+       - Contextualize a relevância da questão
 
-    *   **Objetivo:** Mostrar como o entendimento do Supremo Tribunal Federal (STF) reforça os limites e a autonomia dos Estados.
-    *   **Elementos:** Menção a casos e decisões relevantes do STF (ex: ADI 5.342/MG e ADI 2.682 para a Pergunta 1; ADI 6.856 para a Pergunta 2).
+    2. **Introdução Contextual** (200-300 palavras)
+       - Situe o tema no contexto da disciplina jurídica
+       - Apresente os principais institutos envolvidos
+       - Destaque a importância prática e teórica
 
-    ### 5. Argumentação Crítica
+    3. **Fundamentação Legal** (300-500 palavras)
+       - Cite dispositivos constitucionais e legais pertinentes
+       - Explique o conteúdo e alcance das normas
+       - Estabeleça conexões sistemáticas
 
-    *   **Objetivo:** Demonstrar os pontos que podem gerar dúvidas e como a interpretação constitucional e a jurisprudência os dirimem.
-    *   **Elementos:**
-        *   **Pergunta 1:** Debate sobre a tensão entre a autonomia do Estado e a liberdade do Governador; análise da conformidade da exigência de estabilidade com os princípios constitucionais.
-        *   **Pergunta 2:** Exploração da interferência do Legislativo na estruturação do Executivo; ênfase na necessidade de respeitar a reserva de iniciativa para preservar a separação de poderes.
+    4. **Análise Jurisprudencial** (300-500 palavras)
+       - Apresente decisões relevantes dos tribunais superiores
+       - Explique a ratio decidendi dos precedentes
+       - Demonstre a evolução dos entendimentos
 
-    ### 6. Conclusão
+    5. **Argumentação Crítica** (300-400 palavras)
+       - Analise controvérsias e pontos sensíveis
+       - Apresente diferentes perspectivas
+       - Avalie solidez dos argumentos
 
-    *   **Objetivo:** Responder de forma inequívoca, baseando-se na análise legal e nos precedentes jurisprudenciais.
-    *   **Elementos:** Síntese final e resposta direta para cada pergunta (ex: conclusão sobre a compatibilidade da previsão constitucional com os princípios constitucionais).
+    6. **Conclusão** (150-200 palavras)
+       - Responda objetivamente à pergunta
+       - Sintetize os principais fundamentos
+       - Ofereça perspectivas práticas
 
-    ## Objetos de Avaliação
+    **REQUISITOS TÉCNICOS:**
+    - Cada resposta deve ter 1000-1500 palavras
+    - Linguagem técnica apropriada ao nível do concurso
+    - Didática clara sem presumir conhecimento prévio
+    - Referências precisas a dispositivos e precedentes
 
-    *   **Questão 1:** Foco em organização dos poderes, separação de poderes e organização da Advocacia Pública.
-    *   **Questão 2:** Foco em interferência legislativa na organização administrativa e aplicabilidade de princípios constitucionais como a reserva de iniciativa do Executivo.
+    **ATENÇÃO: FORMATO DE SAÍDA OBRIGATÓRIO**
+    
+    Você DEVE retornar EXCLUSIVAMENTE um JSON válido seguindo esta estrutura EXATA:
 
-    ## Abordagem Metodológica
+    ```json
+    {
+      "question_crew_id": "string - ID da questão original",
+      "perguntas_com_respostas": [
+        {
+          "pergunta": "string - texto da pergunta exata",
+          "padrao_resposta": "string - resposta estruturada completa seguindo as 6 seções"
+        }
+      ],
+      "padrao_resposta_geral": "string - síntese integradora de todas as respostas",
+      "referencias_legais": [
+        {
+          "tipo": "string - lei/constituição/decreto/súmula",
+          "numero": "string - número do dispositivo",
+          "artigo": "string - artigo específico se aplicável",
+          "descricao": "string - descrição ou ementa"
+        }
+      ],
+      "fontes_consultadas": [
+        "string - lista de fontes utilizadas"
+      ],
+      "nivel_complexidade": "intermediário",
+      "cobertura_topicos": 0.85
+    }
+    ```
 
-    *   Identificação dos pontos centrais (normas constitucionais e princípios).
-    *   Demonstração de como os precedentes do STF sustentam a análise.
-    *   Evidência das nuances específicas de cada situação.
-    *   Exemplificação (ex: menção à Constituição do Estado do Paraná na Pergunta 1).
+    **REGRAS CRÍTICAS:**
+    1. Use SEMPRE "padrao_resposta" (nunca "resposta")
+    2. Retorne APENAS o JSON válido
+    3. Não inclua markdown, comentários ou texto extra
+    4. Escape adequadamente caracteres especiais no JSON
+    5. Garanta que todas as aspas estejam fechadas corretamente
 
-    ## Síntese do Expected Output
-
-    *   Reforçar e delimitar a questão.
-    *   Contextualizar o tema com base na doutrina constitucional e princípios fundamentais.
-    *   Fundamentar a resposta com dispositivos legais e decisões do STF.
-    *   Discutir criticamente argumentos contrários.
-    *   Concluir de forma objetiva e fundamentada.
-
-    **TUDO ISSO DEVE ESTAR PRESENTE NO TEXTO DO PADRÃO DE RESPOSTA**
-
-    CADA UM DESSES TÓPICOS DEVE SER APLICADO PARA RESPONDER A CADA PERGUNTA DA QUESTÃO
-
-    O padrão de resposta de cada pergunta NÃO PODE SER MENOR QUE 1000 PALAVRAS
+  expected_output: |
+    Um objeto JSON válido seguindo EXATAMENTE o modelo AnswerCrewOutput.
+    
+    CRÍTICO: 
+    - Retorne APENAS o JSON, sem formatação markdown ou texto adicional
+    - Use "padrao_resposta" como nome do campo (NUNCA "resposta")
+    - Cada padrão de resposta deve seguir a estrutura de 6 seções
+    - Ter entre 1000-1500 palavras por pergunta
+    - Incluir fundamentação legal precisa
+    - Apresentar jurisprudência relevante
+    - Oferecer análise crítica equilibrada
+    - Concluir de forma objetiva e fundamentada
