@@ -1,0 +1,9 @@
+{
+  "question_output": {
+    "id_materia": "001",
+    "disciplina": "Direito Constitucional",
+    "texto_apoio": "O tema central da questão é a análise da autonomia dos Estados e os limites impostos pela Constituição Federal, especialmente no que diz respeito à organização dos poderes e à interferência legislativa na estruturação do Executivo.",
+    "tipo_texto_apoio": "Análise Jurídica",
+    "perguntas": [
+      "1 - Pode a Constituição Estadual exigir que o cargo de Procurador-Geral do Estado seja ocupado apenas por membros estáveis da carreira?",
+      "2 - Pode a Constituição Estadual condicionar a composição dos conselhos estaduais do Poder Executivo à indicação de membros pela}}

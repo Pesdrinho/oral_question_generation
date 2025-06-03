@@ -1,0 +1,23 @@
+Objeto: QuestaoJuridica
+Atributos:
+  id_materia: 'CONST'
+  disciplina: 'Direito Constitucional'
+  texto_apoio: 'Texto extraído do question_output'
+  tipo_texto_apoio: 'Tipo extraído do question_output'
+  perguntas: ['Pergunta 1', 'Pergunta 2', 'Pergunta 3']
+    Tipo: list
+    Tamanho: 3
+  topicos_avaliacao: [{'Tópico': ['subtópico']}]
+    Tipo: list
+    Tamanho: 1
+  padrao_resposta: 'Texto unificado com todos os padrões de resposta'
+  referencias_legais: [{'dispositivo': 'Art. X', 'norma': 'Lei Y'}]
+    Tipo: list
+    Tamanho: 1
+  quesitos_fixos: {'argumentacao': {'conceito_0': 'Não argumenta.', 'conceito_1': 'Argumenta de maneira precária.', 'conceito_2': 'Argumenta de maneira satisfatória.', 'conceito_3': 'Apresenta excelente argumentação.', 'conceito_4': None}, 'raciocinio': {'conceito_0': 'Não articula.', 'conceito_1': 'Articula de maneira precária.', 'conceito_2': 'Articula de maneira satisfatória.', 'conceito_3': 'Apresenta excelente articulação.', 'conceito_4': None}, 'comunicacao': {'conceito_0': 'Não se comunica.', 'conceito_1': 'Comunica-se de maneira precária.', 'conceito_2': 'Comunica-se de maneira satisfatória.', 'conceito_3': 'Apresenta excelente comunicação.', 'conceito_4': None}, 'vernaculo': {'conceito_0': 'Erro grosseiro.', 'conceito_1': 'Deslizes esporádicos.', 'conceito_2': 'Bom domínio.', 'conceito_3': None, 'conceito_4': None}, 'linguagem_juridica': {'conceito_0': 'Não utiliza.', 'conceito_1': 'Utiliza com imprecisões.', 'conceito_2': 'Utiliza com precisão.', 'conceito_3': None, 'conceito_4': None}}
+    Tipo: dict
+    Tamanho: 5
+    Chaves: ['argumentacao', 'raciocinio', 'comunicacao', 'vernaculo', 'linguagem_juridica']
+  quesitos_especificos: []
+    Tipo: list
+    Tamanho: 0

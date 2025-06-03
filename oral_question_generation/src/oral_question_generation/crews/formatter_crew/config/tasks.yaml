@@ -1,57 +1,279 @@
-formatar_questao:
+# ===================================================================================================== #
+#                                FORMATTER CREW - TASKS REFATORADAS                                    #
+# ===================================================================================================== #
+
+organizar_dados_questao:
   description: |
-    Sua tarefa é transformar os textos brutos da questão parcial e do padrão de resposta em um objeto JSON final,
-    estritamente formatado de acordo com o modelo Pydantic `QuestaoJuridica`.
+    Com base nos dados disponíveis da Question Crew e Answer Crew, organize e consolide 
+    todas as informações da questão jurídica de forma estruturada e coerente.
 
-    Dados recebidos:
-    - ID da Matéria: '{id_materia}'
-    - Disciplina: '{disciplina}'
-    - Texto bruto da Questão Parcial (contém texto de apoio, tipo, perguntas, tópicos):
-      ---
-      {questao_parcial_raw}
-      ---
-    - Texto bruto do Padrão de Resposta:
-      ---
-      {padrao_resposta_raw}
-      ---
+    **DADOS DISPONÍVEIS:**
+    - Output completo da Question Crew (disciplina: {disciplina})
+    - Output completo da Answer Crew
+    - Metadados de execução do fluxo
 
-    Instruções para o agente formatador:
-    1. Analise o `questao_parcial_raw` para extrair:
-        - `texto_apoio`
-        - `tipo_texto_apoio`
-        - `perguntas` (lista de strings)
-        - `topicos_avaliacao` (lista de dicionários, ex: `[{"Tópico": ["Subtópico"]}]`)
-           Se os tópicos não estiverem claramente delimitados, faça o melhor para inferi-los ou deixe uma lista vazia.
-    2. Analise o `padrao_resposta_raw` para extrair:
-        - O texto principal do `padrao_resposta`.
-        - `referencias_legais` (lista de dicionários, ex: `[{"dispositivo": "Art. 5", "norma": "CF/88"}]`).
-           Se não houver referências explícitas, deixe uma lista vazia.
-    3. Preencha TODOS os campos obrigatórios do modelo `QuestaoJuridica`.
-       Para campos não diretamente extraíveis (ex: `quesitos_fixos`, `quesitos_especificos`, `status`, etc.),
-       utilize valores padrão sensatos ou deixe-os com seus defaults definidos no modelo Pydantic, se aplicável.
-       **É crucial que o output seja um JSON que valide contra o modelo `QuestaoJuridica`.**
-  expected_output: >
-    Um objeto JSON ÚNICO, formatado de acordo com o modelo Pydantic `QuestaoJuridica`.
-    NÃO inclua nenhum texto explicativo antes ou depois do JSON.
-    Exemplo da estrutura JSON esperada (alguns campos podem ter defaults ou serem listas vazias):
-    ```json
+    **ORGANIZAÇÃO REQUERIDA:**
+
+    1. **Validação de Integridade:**
+       - Verifique consistência entre dados das crews
+       - Identifique lacunas ou inconsistências
+       - Valide completude das informações essenciais
+
+    2. **Consolidação de Dados:**
+       - Extraia e organize dados básicos da questão
+       - Estruture perguntas e respostas de forma correlacionada
+       - Organize referências legais e fontes consultadas
+       - Consolide tópicos de avaliação
+
+    3. **Preparação para Formatação:**
+       - Organize dados em estrutura lógica
+       - Prepare campos para preenchimento dos quesitos
+       - Valide tipos de dados e formatos
+       - Calcule métricas preliminares de qualidade
+
+    **ESTRUTURA DO OUTPUT:**
+    Organize as informações em seções claras que facilitem o trabalho
+    dos próximos agentes (gerador de quesitos e formatador final).
+
+  expected_output: |
+    Um relatório estruturado de organização contendo:
+
+    **DADOS BÁSICOS CONSOLIDADOS**
+    - Identificação da questão (ID, disciplina, matéria)
+    - Texto de apoio e classificação
+    - Lista de perguntas estruturadas
+    - Tópicos de avaliação organizados
+
+    **CONTEÚDO INTEGRADO**
+    - Perguntas correlacionadas com padrões de resposta
+    - Padrão de resposta geral consolidado
+    - Referências legais catalogadas
+    - Fontes consultadas organizadas
+
+    **VALIDAÇÃO E QUALIDADE**
+    - Status de integridade dos dados
+    - Identificação de inconsistências (se houver)
+    - Métricas preliminares de qualidade
+    - Recomendações para etapas finais
+
+    **ESTRUTURA PREPARADA**
+    - Campos organizados para geração de quesitos
+    - Metadados de geração estruturados
+    - Informações prontas para formatação final
+
+gerar_quesitos_avaliacao:
+  description: |
+    Com base nos dados organizados da questão, gere os quesitos de avaliação 
+    estruturados seguindo os padrões estabelecidos para concursos jurídicos.
+
+    **TIPOS DE QUESITOS A GERAR:**
+
+    1. **QUESITOS FIXOS (aplicáveis a todas as questões):**
+       
+       a) **Argumentação:** Capacidade de construir argumentos jurídicos sólidos
+          - Conceito 0: Ausência total de argumentação
+          - Conceito 1: Argumentação precária ou inconsistente
+          - Conceito 2: Argumentação satisfatória e coerente
+          - Conceito 3: Argumentação excelente e persuasiva
+          - Conceito 4: Argumentação excepcional (se aplicável)
+
+       b) **Raciocínio:** Articulação lógica do pensamento jurídico
+          - Conceito 0: Ausência de articulação lógica
+          - Conceito 1: Articulação precária do raciocínio
+          - Conceito 2: Articulação satisfatória e clara
+          - Conceito 3: Articulação excelente e sistemática
+
+       c) **Comunicação:** Clareza e precisão na exposição oral
+          - Conceito 0: Comunicação inadequada ou ininteligível
+          - Conceito 1: Comunicação precária, com dificuldades de compreensão
+          - Conceito 2: Comunicação satisfatória e clara
+          - Conceito 3: Comunicação excelente e eloquente
+
+       d) **Vernáculo:** Correção no uso da língua portuguesa
+          - Conceito 0: Erros grosseiros que comprometem a compreensão
+          - Conceito 1: Deslizes esporádicos sem grandes prejuízos
+          - Conceito 2: Bom domínio da língua portuguesa
+
+       e) **Linguagem Jurídica:** Precisão na terminologia técnica
+          - Conceito 0: Não utiliza terminologia jurídica adequada
+          - Conceito 1: Utiliza terminologia com imprecisões
+          - Conceito 2: Utiliza terminologia com precisão adequada
+
+    2. **QUESITOS ESPECÍFICOS (um para cada pergunta):**
+       - Critérios adaptados ao conteúdo específico de cada pergunta
+       - Conceitos graduais alinhados com os tópicos de avaliação
+       - Foco na capacidade de abordar aspectos essenciais do tema
+       - Os quesitos específicos SEMPRE DEVEM CONTER 5 CONCEITOS
+
+    **CRITÉRIOS DE QUALIDADE:**
+    - Clareza e objetividade na descrição dos conceitos
+    - Graduação adequada entre níveis de conceito
+    - Alinhamento com competências jurídicas específicas
+    - Aplicabilidade prática para avaliadores
+
+  expected_output: |
+    Estrutura completa de quesitos contendo:
+
+    **QUESITOS FIXOS ESTRUTURADOS**
+    - Argumentação: conceitos 0-3 detalhados
+    - Raciocínio: conceitos 0-3 detalhados  
+    - Comunicação: conceitos 0-3 detalhados
+    - Vernáculo: conceitos 0-2 detalhados
+    - Linguagem Jurídica: conceitos 0-2 detalhados
+
+    **QUESITOS ESPECÍFICOS POR PERGUNTA**
+    - Quesito variável para cada pergunta identificada
+    - Critérios graduais (conceitos 0-3) específicos do conteúdo
+    - Alinhamento com tópicos de avaliação da questão
+
+    **VALIDAÇÃO DOS QUESITOS**
+    - Verificação de completude e consistência
+    - Adequação ao nível do concurso
+    - Aplicabilidade prática para correção
+
+finalizar_questao_estruturada:
+  description: |
+    Produza a questão jurídica final completa e estruturada seguindo rigorosamente 
+    o modelo QuestaoJuridica, integrando todos os elementos organizados e quesitos gerados.
+
+    **DADOS DISPONÍVEIS:**
+    - Question Data: {question_data}
+    - Answer Data: {answer_data}
+    - Disciplina: {disciplina}
+    - ID Matéria: {id_materia}
+
+    **INTEGRAÇÃO FINAL:**
+
+    1. **Consolidação de Dados:**
+       - Integre dados organizados da primeira tarefa
+       - Incorpore quesitos gerados na segunda tarefa
+       - Aplique metadados de qualidade e geração
+       - Valide estrutura final completa
+
+    2. **Modelo QuestaoJuridica - CAMPOS OBRIGATÓRIOS:**
+       - id_questao: ID único gerado para a questão
+       - id_materia: Código da matéria jurídica
+       - disciplina: Nome da disciplina jurídica
+       - texto_apoio: Texto contextual da questão
+       - tipo_texto_apoio: Classificação do texto
+       - perguntas: Lista de perguntas da questão
+       - perguntas_com_respostas: Perguntas + padrões estruturados
+       - padrao_resposta_geral: Síntese integradora das respostas
+       - topicos_avaliacao: Tópicos e subtópicos estruturados
+       - referencias_legais: Dispositivos legais citados
+       - fontes_consultadas: Bibliografia utilizada
+       - quesitos_fixos: Quesitos padrão estruturados
+       - quesitos_especificos: Quesitos por pergunta
+       - nivel_complexidade: Classificação da dificuldade
+       - score_qualidade: Métrica de qualidade (0.0-1.0)
+       - cobertura_topicos: Percentual de cobertura (0.0-1.0)
+       - validacao_estrutural: Boolean de validação
+       - pontos_melhoria: Lista de melhorias identificadas
+       - data_geracao: Timestamp de geração
+       - versao_sistema: Versão do sistema
+       - tempo_geracao: Tempo de geração (opcional)
+       - tokens_utilizados: Tokens utilizados (opcional)
+
+    3. **Validação Final:**
+       - Verificação de todos os campos obrigatórios
+       - Validação da estrutura aninhada dos quesitos
+       - Confirmação da integridade dos dados
+       - Aplicação de métricas de qualidade finais
+
+    **INSTRUÇÕES CRÍTICAS:**
+    1. Extraia todos os dados da question_data e answer_data fornecidos
+    2. Use SEMPRE "padrao_resposta" nos campos perguntas_com_respostas
+    3. Gere quesitos_fixos completos com todos os 5 tipos
+    4. Calcule métricas realistas de qualidade
+    5. Retorne APENAS o JSON válido do modelo QuestaoJuridica
+
+    **IMPORTANTE:** Seu output deve ser exclusivamente o objeto JSON válido 
+    seguindo o modelo QuestaoJuridica. Não inclua texto adicional.
+
+  expected_output: |
+    Um objeto JSON válido seguindo exatamente o modelo QuestaoJuridica.
+    
+    IMPORTANTE: Retorne APENAS o JSON, sem texto adicional, comentários ou formatação markdown.
+    
+    Estrutura obrigatória completa:
     {
-      "id_materia": "{id_materia}",
-      "disciplina": "{disciplina}",
-      "texto_apoio": "Texto extraído de questao_parcial_raw",
-      "tipo_texto_apoio": "Tipo extraído de questao_parcial_raw",
-      "perguntas": ["Pergunta 1 extraída", "Pergunta 2 extraída"],
-      "topicos_avaliacao": [{"Tópico Extraído": ["Subtópico"]}],
-      "padrao_resposta": "Texto principal extraído de padrao_resposta_raw",
-      "referencias_legais": [{"dispositivo": "Art. X", "norma": "Lei Y"}],
+      "id_questao": "string - ID único gerado (ex: quest_12345)",
+      "id_materia": "string - código da matéria (ex: {id_materia})",
+      "disciplina": "string - nome da disciplina (ex: {disciplina})",
+      "texto_apoio": "string - texto contextual completo extraído da question_data",
+      "tipo_texto_apoio": "string - classificação do texto da question_data",
+      "perguntas": ["lista de strings com perguntas da question_data"],
+      "perguntas_com_respostas": [
+        {
+          "pergunta": "string extraído da answer_data",
+          "padrao_resposta": "string completo extraído da answer_data"
+        }
+      ],
+      "padrao_resposta_geral": "string - síntese integradora da answer_data",
+      "topicos_avaliacao": [
+        {
+          "topico_principal": "string baseado no conteúdo",
+          "subtopicos": ["lista baseada no conteúdo"],
+          "relevancia": "alta/média/baixa"
+        }
+      ],
+      "referencias_legais": [
+        {
+          "tipo": "lei/constituição/decreto/súmula",
+          "numero": "número do dispositivo", 
+          "artigo": "artigo específico se aplicável",
+          "descricao": "descrição ou ementa"
+        }
+      ],
+      "fontes_consultadas": ["lista de fontes da answer_data"],
       "quesitos_fixos": {
-          "argumentacao": {"conceito_0": "Não argumenta.", "conceito_1": "Argumenta de maneira precária.", "conceito_2": "Argumenta de maneira satisfatória.", "conceito_3": "Apresenta excelente argumentação."},
-          "raciocinio": {"conceito_0": "Não articula.", "conceito_1": "Articula de maneira precária.", "conceito_2": "Articula de maneira satisfatória.", "conceito_3": "Apresenta excelente articulação."},
-          "comunicacao": {"conceito_0": "Não se comunica.", "conceito_1": "Comunica-se de maneira precária.", "conceito_2": "Comunica-se de maneira satisfatória.", "conceito_3": "Apresenta excelente comunicação."},
-          "vernaculo": {"conceito_0": "Erro grosseiro.", "conceito_1": "Deslizes esporádicos.", "conceito_2": "Bom domínio.", "conceito_3": null},
-          "linguagem_juridica": {"conceito_0": "Não utiliza.", "conceito_1": "Utiliza com imprecisões.", "conceito_2": "Utiliza com precisão.", "conceito_3": null}
-       },
-      "quesitos_especificos": [] 
-      // ... outros campos de QuestaoJuridica com valores default ou extraídos
+        "argumentacao": {
+          "conceito_0": "Ausência total de argumentação jurídica",
+          "conceito_1": "Argumentação precária ou inconsistente",
+          "conceito_2": "Argumentação satisfatória e coerente",
+          "conceito_3": "Argumentação excelente e persuasiva"
+        },
+        "raciocinio": {
+          "conceito_0": "Ausência de articulação lógica",
+          "conceito_1": "Articulação precária do raciocínio",
+          "conceito_2": "Articulação satisfatória e clara", 
+          "conceito_3": "Articulação excelente e sistemática"
+        },
+        "comunicacao": {
+          "conceito_0": "Comunicação inadequada ou ininteligível",
+          "conceito_1": "Comunicação precária, com dificuldades",
+          "conceito_2": "Comunicação satisfatória e clara",
+          "conceito_3": "Comunicação excelente e eloquente"
+        },
+        "vernaculo": {
+          "conceito_0": "Erros grosseiros que comprometem a compreensão",
+          "conceito_1": "Deslizes esporádicos sem grandes prejuízos",
+          "conceito_2": "Bom domínio da língua portuguesa"
+        },
+        "linguagem_juridica": {
+          "conceito_0": "Não utiliza terminologia jurídica adequada",
+          "conceito_1": "Utiliza terminologia com imprecisões",
+          "conceito_2": "Utiliza terminologia com precisão adequada"
+        }
+      },
+      "quesitos_especificos": [
+        {
+          "quesito_variavel": "critério específico baseado no conteúdo",
+          "criterios": {
+            "conceito_0": "descrição do conceito 0",
+            "conceito_1": "descrição do conceito 1", 
+            "conceito_2": "descrição do conceito 2",
+            "conceito_3": "descrição do conceito 3"
+          }
+        }
+      ],
+      "nivel_complexidade": "básico/intermediário/avançado",
+      "score_qualidade": 0.0-1.0,
+      "cobertura_topicos": 0.0-1.0,
+      "validacao_estrutural": true/false,
+      "pontos_melhoria": ["lista de strings com melhorias identificadas"],
+      "data_geracao": "2025-06-03T00:00:00.000Z",
+      "versao_sistema": "1.0.0",
+      "tempo_geracao": null,
+      "tokens_utilizados": null
     }
-    ```

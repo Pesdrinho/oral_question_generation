@@ -1,0 +1,12 @@
+Objeto: QuestionCrewOutput
+Atributos:
+  id_materia: '45f88f55c75ad199792acf683fa8b616'
+  disciplina: 'Direito Constitucional'
+  texto_apoio: 'Texto de apoio não disponível devido a erro de processamento.'
+  tipo_texto_apoio: 'Não especificado'
+  perguntas: ['Pergunta não disponível devido a erro de processamento.']
+    Tipo: list
+    Tamanho: 1
+  topicos_avaliacao: []
+    Tipo: list
+    Tamanho: 0

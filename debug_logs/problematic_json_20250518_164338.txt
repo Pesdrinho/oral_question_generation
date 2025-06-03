@@ -1,0 +1,4 @@
+{
+  "id_materia": "PREV",
+  "disciplina": "Direito Previdenciário",
+  "texto_apoio": "Em um cenário recente, Maria, uma funcionária pública com 57 anos e 15 anos de contribuição, se depara com as novas regras de aposentadoria estabelecidas pela reforma da previdência, que passou a vigorar em 2023. Segundo as novas diretrizes, a idade mínima para aposentadoria por idade foi fixada em 62 anos para mulheres e 65 anos para homens, além do tempo mínimo de contribuição que foi elevado para 20 anos para homens e 15 anos para mulheres. Maria se pergunta se ela pode se aposentar agora ou se deve esperar mais alguns anos}

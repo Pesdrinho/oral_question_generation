@@ -1,0 +1,12 @@
+Objeto: AnswerCrewOutput
+Atributos:
+  question_output: {'id_materia': '6512873f8b40d256b4c83c50af7c8312', 'disciplina': 'Direito Previdenciário', 'texto_apoio': 'Texto de apoio não disponível devido a erro de processamento.', 'tipo_texto_apoio': 'Não especificado', 'perguntas': ['Pergunta não disponível devido a erro de processamento.'], 'topicos_avaliacao': []}
+    Tipo: dict
+    Tamanho: 6
+    Chaves: ['id_materia', 'disciplina', 'texto_apoio', 'tipo_texto_apoio', 'perguntas', 'topicos_avaliacao']
+  perguntas_com_respostas: [{'pergunta': 'Pergunta não disponível devido a erro de processamento.', 'padrao_resposta': 'Padrão de resposta para a pergunta: Pergunta não disponível devido a erro de processamento.'}]
+    Tipo: list
+    Tamanho: 1
+  referencias_legais: []
+    Tipo: list
+    Tamanho: 0
