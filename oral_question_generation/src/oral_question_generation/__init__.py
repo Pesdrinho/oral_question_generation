@@ -8,7 +8,7 @@ armazenamento de questões jurídicas para provas orais de concursos públicos.
 # Exportar classes e funções principais do sistema refatorado
 from .models.flow_models import FlowInput, FlowOutput
 from .models.final_output import QuestaoJuridica
-from .main_refatorado import main as sistema_principal, executar_sistema
+from .main import main as sistema_principal, executar_sistema
 
 # Versão do pacote
 __version__ = '2.0.0'

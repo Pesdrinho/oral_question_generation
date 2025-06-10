@@ -1,14 +1,19 @@
 version: '3.8'
 
 services:
-  app:
+  gerador-questoes-oral-api:
+    # Pede ao Docker para construir uma imagem a partir do seu repositório
     build:
-      context: .
+      # O contexto é o seu repositório Git
+      context: https://github.com/Pesdrinho/oral_question_generation.git
+      # O nome do Dockerfile que criamos
       dockerfile: Dockerfile
-    volumes:
-      - ./output:/app/output
+    # Reinicia o container automaticamente se ele falhar
+    restart: always
+    # Mapeia a porta 8000 da sua VPS para a porta 8000 do container
+    ports:
+      - "8000:8000"
+    # Define as variáveis de ambiente (seus segredos)
     environment:
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
       - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
-    stdin_open: true
-    tty: true 
+      - SERPER_API_KEY=${SERPER_API_KEY}
