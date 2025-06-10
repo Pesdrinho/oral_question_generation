@@ -2,17 +2,12 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
-# Copiar arquivos necessários
-COPY pyproject.toml ./
-COPY README.md ./
-COPY src ./src
+COPY requirements.txt .
 
-# Instalar dependências
-RUN pip install --no-cache-dir -e .
+RUN pip install --no-cache-dir -r requirements.txt
 
-# Variáveis de ambiente
-ENV PYTHONUNBUFFERED=1
-ENV PYTHONPATH=/app
+COPY . .
 
-# Comando para executar a aplicação
-CMD ["python", "-m", "oral_question_generation.main"] 
+EXPOSE 8000
+
+CMD ["uvicorn", "oral_question_generation.api:app", "--host", "0.0.0.0", "--port", "8000"]
