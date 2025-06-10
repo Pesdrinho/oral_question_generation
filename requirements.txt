@@ -1,7 +1,7 @@
 # Dependências principais
 crewai[tools]>=0.118.0,<1.0.0
 pydantic>=2.0.0,<3.0.0
-openrouter>=1.0
+openrouter
 regex>=2024.9.11
 pyyaml>=6.0.0,<7.0.0
 python-dotenv>=1.0.0,<2.0.0
