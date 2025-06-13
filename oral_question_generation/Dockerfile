@@ -10,7 +10,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 # 4. *** A LINHA MÁGICA: Muda o diretório de trabalho para onde o código fonte está ***
-WORKDIR /app/oral_question_generation/src
+WORKDIR /app/oral_question_generation/src/oral_question_generation
 
 # 5. Expõe a porta e executa o comando a partir do novo diretório de trabalho
 EXPOSE 8000
