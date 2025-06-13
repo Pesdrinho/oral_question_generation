@@ -24,7 +24,7 @@ def main():
     """
     try:
         # Importar o sistema refatorado
-        from oral_question_generation.src.oral_question_generation.main import main as sistema_refatorado
+        from oral_question_generation.main import main as sistema_refatorado
         
         print("=== SISTEMA DE GERAÇÃO DE QUESTÕES JURÍDICAS ===")
         print("Versão Refatorada - Arquitetura Modular")

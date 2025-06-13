@@ -13,7 +13,7 @@ import asyncio
 import time
 
 from .models import FlowInput, FlowOutput
-from .main import run_flow
+from .main import executar_sistema
 from .constants import MATERIAS, MATERIAS_OPCOES
 
 
@@ -66,7 +66,7 @@ async def gerar_questao_background(tarefa_id: str, input_data: FlowInput):
         tarefas_em_andamento[tarefa_id]["progresso"] = 10
         
         # Executar o fluxo de geração (que pode demorar alguns minutos)
-        resultado = run_flow(input_data)
+        resultado = executar_sistema(input_data)
         
         # Atualizar status com o resultado
         if resultado.status == "success":
@@ -165,14 +165,14 @@ if __name__ == "__main__":
     import asyncio
     from pprint import pprint
     
-    print("Exemplo de uso da função run_flow diretamente:")
+    print("Exemplo de uso da função executar_sistema diretamente:")
     
     # Criar o input
     exemplo = FlowInput(disciplina="Direito Constitucional")
     
     # Executar o fluxo
     print(f"Gerando questão para {exemplo.disciplina}...")
-    resultado = run_flow(exemplo)
+    resultado = executar_sistema(exemplo)
     
     # Mostrar o resultado
     print(f"Status: {resultado.status}")
