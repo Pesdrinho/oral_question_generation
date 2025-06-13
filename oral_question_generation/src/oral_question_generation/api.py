@@ -61,6 +61,7 @@ async def listar_materias():
 async def gerar_questao_background(tarefa_id: str, input_data: FlowInput):
     """Executa a geração de questão em background."""
     try:
+        print(f"--- INICIANDO FLUXO PARA TAREFA {tarefa_id} ---")
         # Atualizar status para "em processamento"
         tarefas_em_andamento[tarefa_id]["status"] = "processando"
         tarefas_em_andamento[tarefa_id]["progresso"] = 10
@@ -68,6 +69,10 @@ async def gerar_questao_background(tarefa_id: str, input_data: FlowInput):
         # Executar o fluxo de geração (que pode demorar alguns minutos)
         resultado = executar_sistema(input_data)
         
+        # ADICIONE ESTAS DUAS LINHAS PARA VER O RESULTADO
+        print(f"--- FLUXO CONCLUÍDO PARA TAREFA {tarefa_id} ---")
+        print(f"RESULTADO RECEBIDO DO CREWAI: {resultado}")
+
         # Atualizar status com o resultado
         if resultado.status == "success":
             tarefas_em_andamento[tarefa_id]["status"] = "concluido"
