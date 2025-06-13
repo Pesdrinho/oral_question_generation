@@ -2,7 +2,7 @@
 FROM python:3.11-slim
 
 # 2. Define o diretório de trabalho PRINCIPAL e copia os requisitos
-WORKDIR /oral_question_generation
+WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
@@ -10,7 +10,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 # 4. *** A LINHA MÁGICA: Muda o diretório de trabalho para onde o código fonte está ***
-WORKDIR /oral_question_generation/oral_question_generation/src/oral_question_generation
+WORKDIR /app/oral_question_generation/src/oral_question_generation
 
 # 5. Expõe a porta e executa o comando a partir do novo diretório de trabalho
 EXPOSE 8000
