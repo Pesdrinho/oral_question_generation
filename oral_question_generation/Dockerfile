@@ -1,13 +1,17 @@
+# 1. Imagem base
 FROM python:3.11-slim
 
+# 2. Define o diretório de trabalho PRINCIPAL e copia os requisitos
 WORKDIR /app
-
 COPY requirements.txt .
-
 RUN pip install --no-cache-dir -r requirements.txt
 
+# 3. Copia TODO o resto do seu projeto para /app
 COPY . .
 
-EXPOSE 8000
+# 4. *** A LINHA MÁGICA: Muda o diretório de trabalho para onde o código fonte está ***
+WORKDIR /app/oral_question_generation/src
 
+# 5. Expõe a porta e executa o comando a partir do novo diretório de trabalho
+EXPOSE 8000
 CMD ["uvicorn", "oral_question_generation.api:app", "--host", "0.0.0.0", "--port", "8000"]
