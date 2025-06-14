@@ -154,7 +154,8 @@ async def verificar_status_tarefa(tarefa_id: str):
             "id_tarefa": tarefa_id,
             "status": tarefa["status"],
             "progresso": tarefa["progresso"],
-            "resultado": tarefa.get("resultado")
+            "resultado": tarefa.get("resultado"),
+            "mensagem_erro": tarefa.get("mensagem")
         }
     )
 
