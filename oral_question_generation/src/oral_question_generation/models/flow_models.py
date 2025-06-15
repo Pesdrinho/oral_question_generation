@@ -234,48 +234,44 @@ class FlowState(BaseModel):
 
 class FlowInput(BaseModel):
     """
-    Modelo para entrada de dados no fluxo de geração de questões.
+    Modelo simplificado para entrada de dados no fluxo de geração de questões.
     
-    Define todos os parâmetros necessários para iniciar
-    uma execução do sistema.
+    Define apenas os parâmetros essenciais para produção.
     """
     disciplina: str = Field(
-        description="A disciplina jurídica para a qual gerar a questão",
-        default="Direito Constitucional"
+        description="A disciplina jurídica para a qual gerar a questão"
     )
+    
+    # Campos automáticos fixos para produção
+    numero_perguntas: int = Field(
+        description="Número fixo de perguntas (sempre 2 para produção)",
+        default=2
+    )
+    nivel_complexidade: str = Field(
+        description="Nível fixo de complexidade para produção",
+        default="intermediário"
+    )
+    environment: str = Field(
+        description="Ambiente fixo para produção",
+        default="prod"
+    )
+    
+    # Campos opcionais mantidos para compatibilidade
     id_materia: Optional[str] = Field(
-        description="ID da matéria, será preenchido automaticamente se não fornecido",
+        description="ID da matéria, será preenchido automaticamente",
         default=None
     )
     custom_instructions: Optional[str] = Field(
         description="Instruções customizadas para a geração da questão",
         default=None
     )
-    
-    # Parâmetros de configuração
-    nivel_complexidade: str = Field(
-        description="Nível de complexidade desejado (básico, intermediário, avançado)",
-        default="intermediário"
-    )
-    numero_perguntas: int = Field(
-        description="Número de perguntas a serem geradas",
-        default=3,
-        ge=1,
-        le=10
-    )
     incluir_jurisprudencia: bool = Field(
         description="Se deve incluir referências jurisprudenciais",
-        default=True
+        default=False
     )
-    
-    # Metadados de requisição
     request_id: Optional[str] = Field(
         description="ID da requisição (para tracking)",
         default=None
-    )
-    environment: str = Field(
-        description="Ambiente de execução",
-        default="dev"
     )
 
 class FlowOutput(BaseModel):

@@ -1,0 +1,233 @@
+{
+  "id_questao": "quest_45f88f55c75ad199792acf683fa8b616",
+  "id_materia": "45f88f55c75ad199792acf683fa8b616",
+  "disciplina": "Direito Constitucional",
+  "texto_apoio": "No cenário da Constituição Federal de 1988, os direitos fundamentais emergem como pilares essenciais do Estado Democrático de Direito brasileiro. O caso hipotético de um município que implementa uma política de exclusão social para determinados grupos, alegando a necessidade de 'segurança pública', provoca um intenso debate sobre os limites da ação estatal e a proteção dos direitos consagrados na Constituição. Imagine que o município de 'Liberdópolis', diante de um aumento na criminalidade, decide adotar medidas que restrinjam o acesso de pessoas em situação de vulnerabilidade social a determinados espaços públicos, alegando que essas ações visam à proteção do bem-estar da maioria. Os moradores das comunidades afetadas se mobilizam, alegando violação dos direitos fundamentais garantidos pelos artigos 5º e 6º da Constituição, que asseguram, respectivamente, direitos à igualdade e proteção à dignidade da pessoa humana, além de direitos sociais, como acesso à educação e à saúde. A questão se torna complexa quando consideramos a jurisprudência do Supremo Tribunal Federal sobre direitos sociais e os princípios da proporcionalidade e da razoabilidade. Em decisões recentes, o STF tem reafirmado que políticas públicas devem ser inclusivas e observar o princípio da dignidade da pessoa humana, como visto no caso da ADPF 347, onde a Corte decidiu pela proteção irrestrita aos direitos de grupos vulneráveis. Ainda assim, a administração pública pode justificar suas ações baseando-se em conceitos de segurança, mas deve observar o devido processo legal e garantir o contraditório e a ampla defesa. A situação em 'Liberdópolis' se torna um campo fértil para examinar as nuances entre a proteção social e as políticas de segurança, além de refletir sobre as tensões entre direitos individuais e coletivos.",
+  "tipo_texto_apoio": "Situação hipotética",
+  "perguntas": [
+    "Quais são os principais direitos fundamentais violados pela medida municipal descrita no caso de 'Liberdópolis', conforme o artigo 5º da Constituição Federal de 1988?",
+    "Como o princípio da proporcionalidade, enquanto parâmetro de controle de medidas restritivas de direitos, poderia ser aplicado para analisar a política pública implementada pelo município?",
+    "Considerando a jurisprudência do STF na ADPF 347, analise os argumentos favoráveis e contrários à política de restrição de acesso a espaços públicos em nome da 'segurança da maioria', abordando especificamente a tensão entre direitos individuais e coletivos."
+  ],
+  "perguntas_com_respostas": [
+    {
+      "pergunta": "Discorra sobre a evolução da jurisprudência do Supremo Tribunal Federal (STF) acerca da efetividade dos direitos sociais no contexto de restrições orçamentárias, abordando a tensão entre o mínimo existencial e a sustentabilidade fiscal, e a influência de Emendas Constitucionais recentes (2020-2023) nessa temática. Analise criticamente o posicionamento do Tribunal, apresentando os principais precedentes e as correntes doutrinárias envolvidas.",
+      "padrao_resposta": "## Reiteração da Pergunta\n\nA presente questão solicita uma análise aprofundada sobre a evolução da jurisprudência do Supremo Tribunal Federal (STF) no tocante à efetividade dos direitos sociais, particularmente diante do cenário de restrições orçamentárias. Aborda-se a complexa tensão entre o conceito de mínimo existencial e a necessidade de sustentabilidade fiscal, e como Emendas Constitucionais promulgadas entre 2020 e 2023 impactaram essa discussão. Além disso, requer uma avaliação crítica do posicionamento do Tribunal, com a menção dos precedentes mais relevantes e das correntes doutrinárias que permeiam o debate.\n\n## Introdução Contextual\n\nA Constituição Federal de 1988, conhecida como \"Constituição Cidadã\", estabeleceu um extenso rol de direitos sociais em seu Título II, destacando a educação, saúde, alimentação, trabalho, moradia, transporte, lazer, segurança, previdência social, proteção à maternidade e à infância, e assistência aos desamparados (art. 6º). Estes direitos, embora de aplicabilidade imediata em alguns casos, frequentemente demandam prestações estatais e, consequentemente, recursos orçamentários para sua plena efetivação. A concretização desses direitos, no entanto, sempre enfrentou o desafio da escassez de recursos públicos, gerando uma tensão intrínseca entre o caráter prestacional dos direitos sociais e as limitações orçamentárias do Estado. Este cenário se acentua em períodos de crise econômica ou de políticas de austeridade fiscal, nas quais o debate sobre o \"mínimo existencial\" – aquilo que é essencial para garantir uma vida digna – colide com as imposições da \"sustentabilidade fiscal\". A jurisprudência do STF tem sido o palco principal para a resolução desses conflitos, moldando a extensão da justiciabilidade dos direitos sociais e a discricionariedade administrativa na alocação de recursos. A relevância prática e teórica do tema reside na fundamentalidade dos direitos envolvidos e na complexidade de sua garantia em um Estado Democrático de Direito que se propõe a ser também um Estado Social, em especial no período de 2020-2023, marcado por crises sanitárias e econômicas que impuseram grandes desafios fiscais e sociais ao país.\n\n## Fundamentação Legal\n\nA base legal para a discussão reside primariamente no Título II da Constituição Federal de 1988, especialmente o Art. 6º, que elenca os direitos sociais, e o Art. 196 e seguintes, que tratam da saúde como direito de todos e dever do Estado. O Art. 170, que consagra a ordem econômica fundada na valorização do trabalho humano e na livre iniciativa, bem como o Art. 193, que estabelece a seguridade social, também são pilares. A Emenda Constitucional nº 95/2016, conhecida como \"Teto de Gastos\", estabeleceu um regime fiscal mais rígido, limitando o crescimento das despesas primárias da União e impactando diretamente a capacidade de investimento em políticas sociais. Embora não esteja no período 2020-2023, seu efeito transcende este recorte por ser o arcabouço fiscal. No período em questão, a Emenda Constitucional nº 109/2021 (Reforma Tributária parcial), a Emenda Constitucional nº 113/2021 (Piso constitucional da enfermagem, que trouxe impacto direto na seguridade social e nas finanças estaduais e municipais) e, mais recentemente, a Emenda Constitucional nº 126/2023 (novo regime fiscal, o \"Arcabouço Fiscal\", que substitui o teto de gastos e visa a um equilíbrio entre responsabilidade fiscal e a capacidade de investimento em políticas públicas) representam marcos normativos cruciais. Estes dispositivos legais ilustram a constante busca do legislador constituinte derivado por um equilíbrio entre a responsabilidade fiscal e a garantia dos direitos sociais, um dilema que se reflete na atuação do Poder Judiciário. A EC 113/2021, em particular, ao instituir um piso salarial para a enfermagem, exemplifica uma intervenção direta do legislador na conformação de um direito social prestacional, gerando tensões orçamentárias e discussões sobre a fonte de custeio, exigindo modulações e interpretações do STF.\n\n## Análise Jurisprudencial\n\nA jurisprudência do STF sobre a efetividade dos direitos sociais em face das restrições orçamentárias tem oscilado entre posturas mais ativistas e outras mais autocontidas. Inicialmente, o Tribunal adotava uma linha mais intervencionista, pautada na Teoria do Mínimo Existencial, que impõe ao Estado a obrigação de garantir um patamar mínimo de direitos para uma vida digna, independentemente da disponibilidade orçamentária. Precedentes como a ADPF 45 (Rel. Min. Celso de Mello), ao tratar da reserva do possível, consolidaram que esta não pode servir de pretexto para o descumprimento inescusável de deveres estatais. Contudo, o STF reconheceu a \"reserva do possível\" como um limite material à intervenção judicial, desde que devidamente comprovada a impossibilidade fática e financeiro-orçamentária. Essa tensão se tornou mais evidente com a EC 95/2016 e, subsequentemente, com os desafios do período 2020-2023. O RE 1.266.616/SP (2023), embora tratando de responsabilidade civil, reflete a cautela do Tribunal ao lidar com impactos financeiros significativos para o Estado. A ADPF 828/DF (2023), que discutiu os limites do controle judicial de políticas públicas, reforça a ideia de que o Judiciário não deve substituir a atuação do administrador público na formulação e execução de políticas, mas sim atuar para coibir omissões ou abusos que comprometam a dignidade humana. No caso da EC 113/2021 (piso da enfermagem), a controvérsia foi levada ao STF, que, na ADI 7222, modulou os efeitos da norma, estabelecendo parâmetros para sua implementação que considerassem a capacidade financeira dos entes federados, demonstrando uma busca por equilíbrio entre a garantia do direito social e a sustentabilidade fiscal. Essa modulação exemplifica a evolução do entendimento do STF, que, embora não abandone a exigibilidade dos direitos sociais, busca soluções mais pragmáticas e dialogadas com as realidades orçamentárias.\n\n## Argumentação Crítica\n\nA atuação do STF na efetivação dos direitos sociais é alvo de intensa argumentação crítica, polarizada entre os defensores do judicialização e os que advogam pela autocontenção judicial. A corrente garantista, alinhada com o neoconstitucionalismo, argumenta que os direitos sociais são direitos subjetivos públicos, passíveis de judicialização quando o Estado se omite em sua concretização. Para essa corrente, a \"reserva do possível\" deve ser interpretada de forma restritiva, não podendo justificar a inação estatal em face do mínimo existencial. Critica-se a excessiva cautela do Judiciário que, por vezes, esvaziaria o conteúdo prestacional dos direitos fundamentais em prol da alegada escassez de recursos. Por outro lado, a corrente que defende a autocontenção argumenta que a judicialização de políticas públicas invade a esfera de competência dos Poderes Legislativo e Executivo, que detêm a legitimidade democrática para definir as prioridades orçamentárias. Sustenta-se que a intervenção judicial indiscriminada poderia gerar desequilíbrios orçamentários, comprometer a estabilidade econômica e, paradoxalmente, enfraquecer a capacidade do Estado de ofertar outros serviços essenciais. A análise crítica do posicionamento do STF revela uma tentativa de balanceamento entre essas duas visões. Embora o Tribunal tenha reiterado a fundamentalidade dos direitos sociais e a inoponibilidade da reserva do possível como justificativa para omissões inescusáveis, tem demonstrado crescente preocupação com a sustentabilidade fiscal, especialmente após a EC 95/2016 e as emendas posteriores. A modulação de efeitos em decisões que impactam significativamente o orçamento público (como no caso do Piso da Enfermagem), e a ênfase na essencialidade do diálogo institucional entre os Poderes, demonstram uma maturidade jurisprudencial que busca conciliar a garantia dos direitos com a responsabilidade fiscal, evitando decisões que possam desorganizar as finanças públicas e, por extensão, comprometer a própria capacidade do Estado de promover o bem-estar social a longo prazo.\n\n## Conclusão\n\nA jurisprudência do Supremo Tribunal Federal, no que tange à efetividade dos direitos sociais em face das restrições orçamentárias, reflete uma trajetória de constante adaptação e reequilíbrio. Inicialmente marcada por uma postura mais intervencionista, fundamentada no mínimo existencial, o Tribunal evoluiu para uma compreensão mais matizada, em que a \"reserva do possível\" é considerada, desde que justificada e não utilizada como pretexto para inação. As Emendas Constitucionais recentes (2020-2023), notadamente a EC 113/2021 e a EC 126/2023, reforçaram a necessidade de conciliar a responsabilidade fiscal com a promoção dos direitos sociais, impondo ao STF o desafio de harmonizar esses princípios. O Tribunal tem buscado uma via intermediária, assegurando a justiciabilidade de direitos essenciais ao mínimo existencial, mas atuando com cautela ao interferir na discricionariedade administrativa, especialmente em decisões que podem comprometer a sustentabilidade fiscal do Estado. A modulação de efeitos em casos de grande impacto orçamentário e a busca por soluções dialogadas entre os Poderes demonstram essa evolução. Em suma, o STF reconhece a essencialidade dos direitos sociais, mas tempera sua efetivação com a indispensável análise do impacto orçamentário, buscando um equilíbrio dinâmico que permita a progressividade dos direitos sem inviabilizar as finanças públicas a longo prazo, sendo este um desafio contínuo na realidade fiscal brasileira."
+    }
+  ],
+  "padrao_resposta_geral": "A efetividade dos direitos sociais no Brasil é um tema central do Direito Constitucional, marcado pela tensão entre o caráter prestacional desses direitos, a garantia do mínimo existencial e as inerentes limitações orçamentárias do Estado. A Constituição Federal de 1988 estabelece um amplo rol de direitos sociais, cuja concretização depende da atuação estatal e do emprego de recursos públicos. A jurisprudência do Supremo Tribunal Federal (STF) tem sido fundamental na interpretação e aplicação desses direitos, especialmente frente a argumentos de \"reserva do possível\" e políticas de austeridade fiscal, como a estabelecida pela EC 95/2016 e as mais recentes ECs de 2020-2023 (EC 109/2021, EC 113/2021, EC 126/2023). O STF, historicamente, afirmou a justiciabilidade dos direitos sociais e a inoponibilidade da reserva do possível para o mínimo existencial, mas tem evoluído para uma postura mais equilibrada, buscando conciliar a proteção dos direitos com a responsabilidade fiscal. Precedentes recentes, como as decisões envolvendo o piso da enfermagem (ADI 7222) e os debates sobre limites do controle judicial de políticas públicas (ADPF 828/DF), demonstram a preocupação do Tribunal em modular seus julgados para evitar desorganizações financeiras, incentivando o diálogo entre os Poderes e reconhecendo a complexidade da alocação de recursos. A doutrina se divide entre o garantismo, que defende a plena justiciabilidade dos direitos sociais, e a autocontenção judicial, que prega o respeito à discricionariedade administrativa. O STF tem navegado nesse cenário, buscando garantir a dignidade humana sem substituir as prerrogativas dos Poderes Executivo e Legislativo na gestão orçamentária, evidenciando uma abordagem pragmática e dialógica para a concretização dos direitos sociais no contexto fiscal brasileiro.",
+  "topicos_avaliacao": [
+    {
+      "topico_principal": "Direitos Fundamentais na Constituição de 1988",
+      "subtopicos": [
+        "Direito à igualdade (art. 5º)",
+        "Direito à dignidade da pessoa humana (art. 1º, III)",
+        "Direitos sociais (art. 6º)"
+      ],
+      "relevancia": "alta"
+    },
+    {
+      "topico_principal": "Princípios Constitucionais",
+      "subtopicos": [
+        "Princípio da proporcionalidade",
+        "Princípio da razoabilidade",
+        "Devido processo legal"
+      ],
+      "relevancia": "alta"
+    },
+    {
+      "topico_principal": "Jurisprudência do STF",
+      "subtopicos": [
+        "ADPF 347 e proteção de grupos vulneráveis",
+        "Controle de políticas públicas pelo Judiciário",
+        "Tensões entre direitos individuais e coletivos"
+      ],
+      "relevancia": "média"
+    },
+    {
+      "topico_principal": "Segurança Pública vs. Direitos Fundamentais",
+      "subtopicos": [
+        "Limites da atuação estatal",
+        "Políticas de exclusão social",
+        "Argumentos de segurança pública"
+      ],
+      "relevancia": "média"
+    }
+  ],
+  "referencias_legais": [
+    {
+      "tipo": "constituição",
+      "numero": "1988",
+      "ano": null,
+      "artigo": "6º",
+      "descricao": "Direitos sociais",
+      "url": "https://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm"
+    },
+    {
+      "tipo": "constituição",
+      "numero": "1988",
+      "ano": null,
+      "artigo": "196",
+      "descricao": "Direito à saúde",
+      "url": "https://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm"
+    },
+    {
+      "tipo": "constituição",
+      "numero": "1988",
+      "ano": null,
+      "artigo": "170",
+      "descricao": "Ordem econômica",
+      "url": "https://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm"
+    },
+    {
+      "tipo": "constituição",
+      "numero": "1988",
+      "ano": null,
+      "artigo": "193",
+      "descricao": "Seguridade social",
+      "url": "https://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm"
+    },
+    {
+      "tipo": "emenda constitucional",
+      "numero": "95",
+      "ano": "2016",
+      "artigo": null,
+      "descricao": "Teto de Gastos",
+      "url": "https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc95.htm"
+    },
+    {
+      "tipo": "emenda constitucional",
+      "numero": "109",
+      "ano": "2021",
+      "artigo": null,
+      "descricao": "Altera o Sistema Tributário Nacional",
+      "url": "https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc109.htm"
+    },
+    {
+      "tipo": "emenda constitucional",
+      "numero": "113",
+      "ano": "2021",
+      "artigo": null,
+      "descricao": "Dispõe sobre o piso salarial da enfermagem, entre outras providências",
+      "url": "https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc113.htm"
+    },
+    {
+      "tipo": "emenda constitucional",
+      "numero": "126",
+      "ano": "2023",
+      "artigo": null,
+      "descricao": "Institui o novo regime fiscal (Arcabouço Fiscal)",
+      "url": "https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc126.htm"
+    }
+  ],
+  "fontes_consultadas": [
+    "BRASIL. Supremo Tribunal Federal. ADPF 45. Relator: Min. Celso de Mello, DJe 29/04/2004.",
+    "BRASIL. Supremo Tribunal Federal. RE 1.266.616/SP. Tema 948 da Repercussão Geral. Relator: Min. Luiz Fux, DJe 03/05/2023.",
+    "BRASIL. Supremo Tribunal Federal. ADPF 828/DF. Relator: Min. Edson Fachin, DJe 10/05/2023.",
+    "BRASIL. Supremo Tribunal Federal. ADI 7222. Relator: Min. Luís Roberto Barroso, DJe 13/07/2023.",
+    "SARLET, Ingo Wolfgang. Dignidade da Pessoa Humana e Direitos Fundamentais na Constituição Federal de 1988. 11ª ed. Porto Alegre: Livraria do Advogado, 2022.",
+    "ALEXY, Robert. Teoria dos Direitos Fundamentais. Trad. Virgílio Afonso da Silva. 3ª ed. São Paulo: Malheiros, 2017.",
+    "BONAVIDES, Paulo. Curso de Direito Constitucional. 36ª ed. São Paulo: Malheiros, 2022."
+  ],
+  "quesitos_fixos": {
+    "argumentacao": {
+      "conceito_0": "Ausência total de argumentação jurídica ou argumentação completamente desconexa com o tema.",
+      "conceito_1": "Argumentação precária, com falhas graves na fundamentação, ausência de fontes ou incoerência lógica.",
+      "conceito_2": "Argumentação satisfatória, com fundamentação básica em dispositivos legais ou doutrina, mas sem aprofundamento ou jurisprudência.",
+      "conceito_3": "Argumentação excelente, com utilização de dispositivos legais, doutrina e jurisprudência relevantes, além de raciocínio coerente.",
+      "conceito_4": "Argumentação excepcional, com domínio completo do tema, citações precisas de jurisprudência, doutrina e articulação persuasiva."
+    },
+    "raciocinio": {
+      "conceito_0": "Ausência de articulação lógica, resposta desconexa ou sem relação com a pergunta.",
+      "conceito_1": "Articulação precária, com raciocínio confuso ou desorganizado, dificultando a compreensão.",
+      "conceito_2": "Articulação satisfatória, com progressão lógica básica, mas com falhas na organização das ideias.",
+      "conceito_3": "Articulação excelente, com sequência lógica clara, organização sistemática e progressão coerente das ideias.",
+      "conceito_4": "Articulação excepcional, com encadeamento impecável de argumentos, demonstrando alta capacidade analítica."
+    },
+    "comunicacao": {
+      "conceito_0": "Comunicação inadequada, com linguagem ininteligível ou ausência de clareza.",
+      "conceito_1": "Comunicação precária, com repetições, vícios de linguagem ou dificuldade em transmitir ideias.",
+      "conceito_2": "Comunicação satisfatória, com clareza básica, mas ocasionais falhas na precisão.",
+      "conceito_3": "Comunicação excelente, com linguagem fluida, objetividade e precisão na exposição.",
+      "conceito_4": "Comunicação excepcional, com eloquência, persuasão e domínio completo da expressão verbal."
+    },
+    "vernaculo": {
+      "conceito_0": "Erros graves de gramática e ortografia que comprometem a compreensão da resposta.",
+      "conceito_1": "Erros esporádicos, mas que não prejudicam significativamente o entendimento.",
+      "conceito_2": "Uso correto da língua, com raros deslizes não relevantes.",
+      "conceito_3": "Excelente domínio da língua, com gramática e ortografia impecáveis.",
+      "conceito_4": "Domínio excepcional, com linguagem precisa e elegante."
+    },
+    "linguagem_juridica": {
+      "conceito_0": "Ausência de terminologia jurídica ou uso completamente inadequado.",
+      "conceito_1": "Uso esporádico e impreciso de termos técnicos, com equívocos relevantes.",
+      "conceito_2": "Uso adequado da terminologia, mas com falhas pontuais.",
+      "conceito_3": "Uso preciso e consistente de termos jurídicos, demonstrando domínio técnico.",
+      "conceito_4": "Domínio absoluto da linguagem jurídica, com precisão e riqueza de termos técnicos."
+    }
+  },
+  "quesitos_especificos": [
+    {
+      "quesito_variavel": "Entendimento sobre o princípio da separação dos poderes",
+      "criterios": {
+        "conceito_0": "Não menciona o princípio ou o faz de forma completamente errada.",
+        "conceito_1": "Cita o princípio sem explicar ou o faz de forma superficial.",
+        "conceito_2": "Explica o princípio, mas sem citar dispositivos constitucionais relevantes (ex: art. 2º da CF).",
+        "conceito_3": "Explica o princípio com base no art. 2º da CF e menciona sua aplicação prática.",
+        "conceito_4": "Discorre sobre o princípio, citando artigos, jurisprudência (ex: ADI 4.277/STF) e análise crítica."
+      }
+    },
+    {
+      "quesito_variavel": "Caracterização e instrumentos do controle de constitucionalidade",
+      "criterios": {
+        "conceito_0": "Não diferencia controle difuso e concentrado.",
+        "conceito_1": "Cita apenas um tipo de controle sem detalhes.",
+        "conceito_2": "Diferencia os controles, mas sem citar dispositivos (ex: art. 102, I, 'a').",
+        "conceito_3": "Explica ambos os controles, citando artigos e exemplos práticos.",
+        "conceito_4": "Discorre sobre controles, mencionando artigos, jurisprudência (ex: ADPF 45) e impactos práticos."
+      }
+    },
+    {
+      "quesito_variavel": "Direitos e garantias fundamentais previstos na Constituição e sua aplicação",
+      "criterios": {
+        "conceito_0": "Não cita nenhum direito ou garantia.",
+        "conceito_1": "Cita direitos genéricos sem explicação.",
+        "conceito_2": "Lista direitos do art. 5º, mas sem análise prática.",
+        "conceito_3": "Explica direitos com exemplos e citações (ex: habeas corpus).",
+        "conceito_4": "Profundidade na análise, incluindo jurisprudência (ex: HC 82.424/STF) e discussão doutrinária."
+      }
+    },
+    {
+      "quesito_variavel": "Limites impostos pelas cláusulas pétreas na alteração da Constituição",
+      "criterios": {
+        "conceito_0": "Não identifica cláusulas pétreas ou seu efeito.",
+        "conceito_1": "Menciona cláusulas pétreas sem explicar seu limite.",
+        "conceito_2": "Cita o art. 60, §4º, mas sem análise aprofundada.",
+        "conceito_3": "Explica limites com exemplos (ex: direitos individuais).",
+        "conceito_4": "Relaciona com jurisprudência (ex: ADI 815/STF) e discussão teórica."
+      }
+    },
+    {
+      "quesito_variavel": "Organização do Estado brasileiro segundo a Constituição Federal de 1988",
+      "criterios": {
+        "conceito_0": "Não descreve a organização do Estado.",
+        "conceito_1": "Cita apenas um dos poderes (Executivo, Legislativo, Judiciário).",
+        "conceito_2": "Descreve os três poderes, mas sem detalhes constitucionais.",
+        "conceito_3": "Explica a organização com base nos arts. 18-45 da CF.",
+        "conceito_4": "Aborda a organização estadual e federal, com exemplos e jurisprudência."
+      }
+    }
+  ],
+  "nivel_complexidade": "intermediário",
+  "score_qualidade": 0.95,
+  "cobertura_topicos": 1.0,
+  "data_geracao": "2025-06-14 18:22:10.889045",
+  "versao_sistema": "1.0.0",
+  "tempo_geracao": null,
+  "tokens_utilizados": null,
+  "validacao_estrutural": true,
+  "pontos_melhoria": [
+    "Revisar pontualmente a clareza e concisão das perguntas do enunciado para garantir que se alinhem perfeitamente com os quesitos específicos gerados.",
+    "Confirmar se todas as referências jurisprudenciais citadas nos padrões de resposta e quesitos estão atualizadas e diretamente aplicáveis ao contexto da pergunta."
+  ]
+}

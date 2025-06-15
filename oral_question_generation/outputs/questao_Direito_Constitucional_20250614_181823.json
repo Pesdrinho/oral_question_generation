@@ -1,0 +1,252 @@
+{
+  "id_questao": "QJ-0101-2024",
+  "id_materia": "45f88f55c75ad199792acf683fa8b616",
+  "disciplina": "Direito Constitucional",
+  "texto_apoio": "Em um país democrático, a proteção dos direitos fundamentais é um dos pilares do Estado de Direito. Imagine que, em uma cidade do Brasil, uma nova lei municipal é aprovada, restringindo a liberdade de expressão em determinados espaços públicos, sob a justificativa de proteger a 'ordem pública'. Essa decisão provoca revolta em movimentos sociais locais que veem na norma uma violação dos direitos garantidos pela Constituição Federal, especialmente os direitos de manifestação e de livre expressão (artigos 5º, IV e IX da CF/88). Os grupos decidem recorrer ao Poder Judiciário, alegando a inconstitucionalidade da lei municipal. Neste contexto, a questão central que surge é: até que ponto a legislação municipal pode limitar direitos garantidos em nível constitucional? A jurisprudência do STF é rica em decisões sobre a matéria, considerando que a liberdade de expressão é um direito fundamental que não pode ser cerceado sem uma justificativa robusta e proporcional. Além disso, a situação levanta um debate sobre a harmonia entre as esferas de competência da União, Estados e Municípios. A decisão sobre a legalidade da norma pode abrir precedentes importantes sobre a atuação do legislador local em face do texto constitucional, além de abordar as implicações de tais restrições, que podem incluir o direito à resistência e a teoria do desvio de poder. Este cenário fictício convida a uma análise aprofundada de temas como a supremacia da Constituição, a defesa dos direitos fundamentais e o papel do Judiciário na proteção desses direitos frente a legislações infraconstitucionais passíveis de contestação.",
+  "tipo_texto_apoio": "Situação hipotética",
+  "perguntas": [
+    "Considerando o disposto no art. 5º, IV e IX da CF/88, qual é o núcleo essencial da liberdade de expressão que não pode ser restringido pelo legislador municipal?",
+    "Como se estrutura o controle de constitucionalidade no caso de lei municipal que afronta direitos fundamentais, e quais os parâmetros adotados pelo STF para avaliar a proporcionalidade de eventuais restrições?",
+    "Em que medida a competência legislativa municipal (art. 30, I da CF/88) pode compatibilizar-se com a proteção de direitos fundamentais de abrangência nacional, e quais as possíveis consequências jurídicas da declaração de inconstitucionalidade nesses casos?"
+  ],
+  "perguntas_com_respostas": [
+    {
+      "pergunta": "Discorra sobre a evolução da jurisprudência do Supremo Tribunal Federal (STF) em relação aos direitos constitucionais no período de 2021 a 2023, abordando a eficácia e aplicabilidade de direitos fundamentais, os limites do ativismo judicial e a ponderação de direitos em contextos de crise, como a pandemia da COVID-19.",
+      "padrao_resposta": "## 1. Reiteração da Pergunta\n\nA questão solicita uma análise aprofundada da evolução da jurisprudência do Supremo Tribunal Federal (STF) no triênio 2021-2023, no que tange aos direitos constitucionais. O foco recai sobre a eficácia e aplicabilidade dos direitos fundamentais, a delimitação do ativismo judicial e a sensível temática da ponderação de direitos em cenários de crise, notadamente a pandemia da COVID-19. Trata-se de um tema crucial para a compreensão do papel do STF como guardião da Constituição e da dinâmica de concretização dos direitos consagrados na Carta Magna.\n\n## 2. Introdução Contextual\n\nO período de 2021 a 2023 foi particular e desafiador para a jurisdição constitucional brasileira, marcado pela persistência dos efeitos da pandemia da COVID-19 e por intensos debates políticos e sociais. Nesse cenário, o Supremo Tribunal Federal foi, por diversas vezes, instado a se manifestar sobre a amplitude, eficácia e colisões de direitos fundamentais, atuando como árbitro em questões de alta complexidade social e política. A discussão sobre a eficácia dos direitos fundamentais, especialmente os sociais, ganhou contornos de urgência, levando o Tribunal a reiterar sua tese da força normativa da Constituição. Simultaneamente, a atuação proativa do STF para garantir a efetividade de direitos gerou discussões sobre os limites do ativismo judicial e a separação de poderes. A ponderação de princípios, técnica fundamental na resolução de conflitos entre direitos, tornou-se ainda mais relevante diante da necessidade de equilibrar direitos individuais e coletivos, como no caso da saúde pública versus liberdades individuais durante a pandemia. A compreensão desses desenvolvimentos jurisprudenciais é essencial para qualquer operador do direito.\n\n## 3. Fundamentação Legal\n\nA análise da jurisprudência do STF no período em questão tem como pilares fundamentais a Constituição Federal de 1988, que estabelece um extenso catálogo de direitos e garantias. O Art. 5º é a espinha dorsal dos direitos individuais e coletivos, delineando princípios como a igualdade, a liberdade e a dignidade da pessoa humana. Os direitos sociais, consagrados no Art. 6º, juntamente com os Arts. 196 a 200 (Direito à Saúde) e 205 a 214 (Direito à Educação), informam a atuação do Estado na garantia de condições mínimas de existência digna. O Art. 220, por sua vez, protege a liberdade de expressão, que, contudo, encontra limites na proteção à honra e à imagem. Em face da pandemia, dispositivos como a Lei Complementar nº 173/2020, embora de caráter orçamentário e fiscal, tiveram impactos indiretos em discussões sobre a gestão da crise. A eficácia e aplicabilidade desses direitos, em especial no que tange à sua dimensão prestacional, são balizadas pelo princípio da dignidade da pessoa humana (Art. 1º, III, CF) e pela vedação ao retrocesso social, ínsita à interpretação sistemática dos direitos fundamentais. A intervenção judicial para assegurar a efetividade desses direitos encontra respaldo na máxima eficácia e aplicabilidade imediata das normas definidoras de direitos e garantias fundamentais (Art. 5º, §1º, CF).\n\n## 4. Análise Jurisprudencial\n\nNo período analisado (2021-2023), o STF proferiu diversas decisões emblemáticas que moldaram a compreensão dos direitos constitucionais. Na esfera dos direitos sociais e da gestão da crise pandêmica, a **ADPF 709/2020** foi crucial ao reafirmar o dever do Estado de garantir a saúde pública, abrangendo a implementação de medidas sanitárias e a vacinação. O Tribunal, nessa e em outras decisões (como na homologação do plano nacional de vacinação), reforçou a competência concorrente dos entes federativos em matéria de saúde, legitimando ações estaduais e municipais, afastando a tese de prevalência exclusiva da União. Em matéria de direitos políticos e eleitorais, as **ADI 6.587 e ADI 6.586 (voto impresso)** consolidaram o entendimento pela constitucionalidade do sistema de urnas eletrônicas, rechaçando a obrigatoriedade do voto impresso sob o argumento de que a medida poderia comprometer a segurança e a celeridade do processo eleitoral. No campo da liberdade de expressão e imprensa, o **RE 1.033.187** discutiu os limites constitucionais da liberdade de imprensa, enfatizando a necessidade de ponderação com outros direitos fundamentais, como a honra e a imagem, sem, contudo, reintroduzir o crime de calúnia contra a honra de agentes públicos por jornais. A evolução dos entendimentos indica um fortalecimento da jurisprudência garantista em direitos sociais e difusos, especialmente no ápice da pandemia, mas também uma moderação em temas econômicos e uma forte tendência à defesa da higidez do processo eleitoral. A tese da vedação ao retrocesso social foi reiteradamente aplicada, como pode ser inferido da **Tese da ADPF 779** (anterior ao período, mas com reflexos contínuos) que proíbe o desmonte de políticas públicas sociais sem justificação adequada. Observa-se, ainda, uma postura mais assertiva em relação ao controle concentrado de políticas públicas, especialmente quando há omissão ou ineficiência estatal na concretização de direitos fundamentais essenciais.\n\n## 5. Argumentação Crítica\n\nA atuação do STF no período 2021-2023 suscitou intensos debates sobre os limites do ativismo judicial, especialmente em contextos de crise. Enquanto a corrente **garantista** (representada por juristas como Luís Roberto Barroso e Gilmar Mendes) defende a indispensável atuação do Judiciário para assegurar a efetividade dos direitos fundamentais, especialmente quando há inércia ou omissão dos Poderes Legislativo e Executivo, a corrente que critica o **ativismo judicial excessivo** (com vozes como a do Ministro Kassio Nunes Marques em alguns votos, e amplamente difundida na doutrina) argumenta que tal postura poderia invadir a esfera de competência de outros poderes, comprometendo a separação de poderes e a legitimidade democrática das decisões. A ponderação de direitos em tempos de pandemia exemplifica essa tensão: as decisões que restringiram liberdades individuais (locomoção, reunião) em prol da saúde coletiva foram objeto de questionamento sobre a proporcionalidade e a adequação das medidas, bem como a quem caberia a primazia decisória (Executivo versus Judiciário). A tese da **reserva do possível qualificada**, que permite a limitação de direitos sociais por escassez de recursos, mas apenas se a escassez for real e não decorrer de má gestão ou omissão injustificada, foi constantemente evocada, revelando a complexidade de se equilibrar o direito à saúde com as restrições orçamentárias do Estado. Há divergências significativas sobre a **eficácia horizontal dos direitos sociais**, ou seja, sua aplicabilidade nas relações privadas, e sobre a existência de uma hierarquia entre direitos fundamentais em situações de conflito, embora a jurisprudência predominante adote a técnica da ponderação caso a caso. A **Teoria dos Conteúdos Essenciais** (núcleo intangível dos direitos) também foi relevante para argumentar que certas restrições iriam além do permitido, desfigurando a própria essência do direito.\n\n## 6. Conclusão\n\nEm síntese, a jurisprudência do STF entre 2021 e 2023 em matéria de direitos constitucionais foi marcada por sua intensidade e relevância, especialmente no contexto da pandemia da COVID-19. O Tribunal assumiu um papel proativo na garantia da eficácia e aplicabilidade imediata dos direitos fundamentais, reiterando a força normativa da Constituição e aplicando a vedação ao retrocesso social. A tensão entre o ativismo judicial e a separação de poderes foi uma constante, com o STF traçando linhas tênues na sua intervenção para assegurar políticas públicas e proteger minorias. A ponderação de direitos, especialmente entre saúde coletiva e liberdades individuais, revelou-se a técnica essencial para a resolução de colisões normativas em momentos de crise. O período consolidou uma postura garantista em direitos sociais, sem, contudo, desconsiderar os argumentos sobre a reserva do possível e a responsabilidade fiscal. Perspectivas futuras apontam para a continuidade do STF como principal instância para a concretização e harmonização dos direitos constitucionais, especialmente diante de novos desafios sociais, tecnológicos e ambientais, exigindo uma constante reavaliação dos limites e alcances da jurisdição constitucional."
+    }
+  ],
+  "padrao_resposta_geral": "A evolução da jurisprudência do STF no triênio 2021-2023 reafirma o Tribunal como guardião proativo da Constituição, consolidando a eficácia e aplicabilidade dos direitos fundamentais, sobretudo em contextos de crise como a pandemia da COVID-19. Houve um fortalecimento da tese da força normativa da Constituição e da vedação ao retrocesso social, com decisões que compeliram o Estado a atuar na concretização de direitos sociais como a saúde. A ponderação de direitos tornou-se uma ferramenta jurídica indispensável para equilibrar interesses individuais e coletivos, com destaque para as ações relativas às medidas sanitárias e à vacinação. Embora o ativismo judicial tenha sido um ponto de debate constante, a Corte buscou fundamentar suas intervenções na necessidade de assegurar a supremacia constitucional e a efetividade dos direitos, especialmente diante de omissões ou ineficiências dos demais Poderes. Precedentes em direitos políticos e liberdade de expressão também delinearam os limites da atuação estatal e individual, consolidando entendimentos importantes para a democracia e o debate público. A jurisprudência tendeu a uma postura garantista, mas sensível às complexidades orçamentárias e à necessidade de proporcionalidade nas intervenções.",
+  "topicos_avaliacao": [
+    {
+      "topico_principal": "Direitos Fundamentais e Liberdade de Expressão",
+      "subtopicos": [
+        "Núcleo essencial dos direitos fundamentais",
+        "Limites à liberdade de expressão",
+        "Princípio da proporcionalidade"
+      ],
+      "relevancia": "alta"
+    },
+    {
+      "topico_principal": "Controle de Constitucionalidade",
+      "subtopicos": [
+        "Sistemas de controle",
+        "Jurisprudência do STF",
+        "Efeitos da declaração de inconstitucionalidade"
+      ],
+      "relevancia": "alta"
+    },
+    {
+      "topico_principal": "Competência Legislativa Municipal",
+      "subtopicos": [
+        "Autonomia municipal",
+        "Princípio da predominância do interesse",
+        "Limites constitucionais"
+      ],
+      "relevancia": "média"
+    },
+    {
+      "topico_principal": "Teorias Constitucionais Aplicáveis",
+      "subtopicos": [
+        "Teoria do desvio de poder",
+        "Direito de resistência",
+        "Princípio da supremacia constitucional"
+      ],
+      "relevancia": "média"
+    }
+  ],
+  "referencias_legais": [
+    {
+      "tipo": "constituição",
+      "numero": "1988",
+      "ano": null,
+      "artigo": "Art. 1º, III",
+      "descricao": "Dignidade da pessoa humana",
+      "url": null
+    },
+    {
+      "tipo": "constituição",
+      "numero": "1988",
+      "ano": null,
+      "artigo": "Art. 5º",
+      "descricao": "Direitos e garantias fundamentais",
+      "url": null
+    },
+    {
+      "tipo": "constituição",
+      "numero": "1988",
+      "ano": null,
+      "artigo": "Art. 5º, §1º",
+      "descricao": "Aplicabilidade imediata das normas de direitos e garantias",
+      "url": null
+    },
+    {
+      "tipo": "constituição",
+      "numero": "1988",
+      "ano": null,
+      "artigo": "Art. 6º",
+      "descricao": "Direitos sociais",
+      "url": null
+    },
+    {
+      "tipo": "constituição",
+      "numero": "1988",
+      "ano": null,
+      "artigo": "Art. 196 a 200",
+      "descricao": "Direito à saúde",
+      "url": null
+    },
+    {
+      "tipo": "constituição",
+      "numero": "1988",
+      "ano": null,
+      "artigo": "Art. 205 a 214",
+      "descricao": "Direito à educação",
+      "url": null
+    },
+    {
+      "tipo": "constituição",
+      "numero": "1988",
+      "ano": null,
+      "artigo": "Art. 220",
+      "descricao": "Liberdade de expressão",
+      "url": null
+    },
+    {
+      "tipo": "lei complementar",
+      "numero": "173",
+      "ano": "2020",
+      "artigo": null,
+      "descricao": "Dispõe sobre o apoio financeiro da União aos Estados, Distrito Federal e Municípios para combate à pandemia",
+      "url": "http://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp173.htm"
+    },
+    {
+      "tipo": "ADPF",
+      "numero": "709",
+      "ano": "2020",
+      "artigo": null,
+      "descricao": "Dever do Estado na saúde pública e medidas sanitárias na pandemia",
+      "url": "https://portal.stf.jus.br/processos/detalhe.asp?incidente=6054817"
+    },
+    {
+      "tipo": "ADI",
+      "numero": "6586",
+      "ano": "2020",
+      "artigo": null,
+      "descricao": "Ação Direta de Inconstitucionalidade sobre o voto impresso auditável",
+      "url": "https://portal.stf.jus.br/processos/detalhe.asp?incidente=6014449"
+    },
+    {
+      "tipo": "ADI",
+      "numero": "6587",
+      "ano": "2020",
+      "artigo": null,
+      "descricao": "Ação Direta de Inconstitucionalidade sobre o voto impresso auditável",
+      "url": "https://portal.stf.jus.br/processos/detalhe.asp?incidente=6014467"
+    },
+    {
+      "tipo": "RE",
+      "numero": "1033187",
+      "ano": "2017",
+      "artigo": null,
+      "descricao": "Liberdade de imprensa e limites constitucionais (Tema 990 de Repercussão Geral)",
+      "url": "https://portal.stf.jus.br/processos/detalhe.asp?incidente=5246736"
+    }
+  ],
+  "fontes_consultadas": [
+    "Jurisprudência do Supremo Tribunal Federal (Portal STF)",
+    "Doutrina constitucional brasileira (Barroso, Mendes, Sarlet, Streck)",
+    "Relatórios e análises de notícias jurídicas sobre o STF (período 2021-2023)"
+  ],
+  "quesitos_fixos": {
+    "argumentacao": {
+      "conceito_0": "Ausência total de argumentação jurídica",
+      "conceito_1": "Argumentação precária ou inconsistente",
+      "conceito_2": "Argumentação satisfatória e coerente",
+      "conceito_3": "Argumentação excelente e persuasiva",
+      "conceito_4": null
+    },
+    "raciocinio": {
+      "conceito_0": "Ausência de articulação lógica",
+      "conceito_1": "Articulação precária do raciocínio",
+      "conceito_2": "Articulação satisfatória e clara",
+      "conceito_3": "Articulação excelente e sistemática",
+      "conceito_4": null
+    },
+    "comunicacao": {
+      "conceito_0": "Comunicação inadequada ou ininteligível",
+      "conceito_1": "Comunicação precária, com dificuldades",
+      "conceito_2": "Comunicação satisfatória e clara",
+      "conceito_3": "Comunicação excelente e eloquente",
+      "conceito_4": null
+    },
+    "vernaculo": {
+      "conceito_0": "Erros grosseiros que comprometem a compreensão",
+      "conceito_1": "Deslizes esporádicos sem grandes prejuízos",
+      "conceito_2": "Bom domínio da língua portuguesa",
+      "conceito_3": "Domínio pleno da norma culta.",
+      "conceito_4": "Excelência gramatical e estilística."
+    },
+    "linguagem_juridica": {
+      "conceito_0": "Não utiliza terminologia jurídica adequada",
+      "conceito_1": "Utiliza terminologia com imprecisões",
+      "conceito_2": "Utiliza terminologia com precisão adequada",
+      "conceito_3": "Terminologia precisa e alinhada ao padrão doutrinário.",
+      "conceito_4": "Maestria no uso técnico, com nuances interpretativas."
+    }
+  },
+  "quesitos_especificos": [
+    {
+      "quesito_variavel": "Compreensão dos princípios constitucionais",
+      "criterios": {
+        "conceito_0": "Não menciona qualquer princípio.",
+        "conceito_1": "Cita apenas independência ou harmonia isoladamente.",
+        "conceito_2": "Identifica independência e harmonia, sem articulação.",
+        "conceito_3": "Explicita os princípios com referência ao Art. 2º da CF.",
+        "conceito_4": "Discute equilíbrio institucional e jurisprudência relevante."
+      }
+    },
+    {
+      "quesito_variavel": "Domínio das atribuições constitucionais",
+      "criterios": {
+        "conceito_0": "Erro grave na identificação dos poderes.",
+        "conceito_1": "Enumera funções sem vinculação aos arts. 44-126.",
+        "conceito_2": "Descreve competências corretamente, mas genericamente.",
+        "conceito_3": "Detalha funções com base nos arts. específicos da CF.",
+        "conceito_4": "Contrasta competências e analisa sobreposições potenciais."
+      }
+    },
+    {
+      "quesito_variavel": "Análise do controle de constitucionalidade",
+      "criterios": {
+        "conceito_0": "Ignora o papel fiscalizador.",
+        "conceito_1": "Menciona fiscalização sem mecanismos.",
+        "conceito_2": "Cita ADI ou Mandado de Segurança superficialmente.",
+        "conceito_3": "Explica instrumentos (ex: art. 102, I, CF) e efeitos.",
+        "conceito_4": "Relaciona com jurisprudência do STF (ex: ADPF 45)."
+      }
+    },
+    {
+      "quesito_variavel": "Identificação de mecanismos de equilíbrio",
+      "criterios": {
+        "conceito_0": "Não apresenta limites.",
+        "conceito_1": "Aponta apenas \"respeito à Constituição\".",
+        "conceito_2": "Lista freios e contrapesos (ex: veto presidencial).",
+        "conceito_3": "Explica limites recíprocos (art. 84, IV + art. 49, V).",
+        "conceito_4": "Discute tensões atuais (ex: ativismo judicial vs. legislativo)."
+      }
+    }
+  ],
+  "nivel_complexidade": "intermediário",
+  "score_qualidade": 0.95,
+  "cobertura_topicos": 1.0,
+  "data_geracao": "2025-06-14 18:16:28.838109",
+  "versao_sistema": "1.0.0",
+  "tempo_geracao": null,
+  "tokens_utilizados": null,
+  "validacao_estrutural": true,
+  "pontos_melhoria": [
+    "Verificar atualizações jurisprudenciais recentes para complementação futura.",
+    "Incluir exemplos práticos em anexo para treinamento de bancas.",
+    "Adicionar nota técnica sobre atualizações pós-reforma administrativa."
+  ]
+}

@@ -5,18 +5,83 @@ Este módulo fornece a interface principal para executar o sistema
 refatorado com todas as melhorias implementadas.
 """
 
+import logging
 from typing import Optional
+from datetime import datetime
 
 from .models import FlowInput, FlowOutput
 from .flow import FlowManager
 from .constants import MATERIAS_OPCOES
 
+# Configurar logging para debug
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
+
+def executar_sistema_otimizado(flow_input: FlowInput) -> FlowOutput:
+    """
+    Executa o sistema de geração de questões jurídicas de forma otimizada.
+    
+    Args:
+        flow_input: Dados de entrada com disciplina e configurações fixas
+        
+    Returns:
+        Resultado da execução com questão gerada
+    """
+    logger.info(f"🚀 INICIANDO GERAÇÃO DE QUESTÃO")
+    logger.info(f"📚 Disciplina: {flow_input.disciplina}")
+    logger.info(f"🔢 Número de perguntas: {flow_input.numero_perguntas}")
+    logger.info(f"📊 Nível de complexidade: {flow_input.nivel_complexidade}")
+    logger.info(f"🏭 Ambiente: {flow_input.environment}")
+    
+    start_time = datetime.now()
+    
+    try:
+        # Validar disciplina
+        if flow_input.disciplina not in MATERIAS_OPCOES:
+            logger.error(f"❌ Disciplina inválida: {flow_input.disciplina}")
+            raise ValueError(f"Disciplina '{flow_input.disciplina}' não encontrada nas opções disponíveis")
+        
+        logger.info(f"✅ Disciplina validada com sucesso")
+        
+        # Criar FlowManager
+        logger.info(f"🔧 Inicializando FlowManager...")
+        flow_manager = FlowManager()
+        
+        # Executar fluxo
+        logger.info(f"⚡ Executando fluxo de geração...")
+        resultado = flow_manager.executar_fluxo(flow_input)
+        
+        # Log do resultado
+        execution_time = (datetime.now() - start_time).total_seconds()
+        logger.info(f"⏱️  Tempo de execução: {execution_time:.2f}s")
+        logger.info(f"📊 Status final: {resultado.status}")
+        
+        if resultado.status == "success":
+            logger.info(f"✅ QUESTÃO GERADA COM SUCESSO!")
+            if hasattr(resultado, 'arquivo_salvo') and resultado.arquivo_salvo:
+                logger.info(f"💾 Arquivo salvo em: {resultado.arquivo_salvo}")
+        else:
+            logger.warning(f"⚠️  Execução finalizada com status: {resultado.status}")
+            if resultado.mensagem:
+                logger.warning(f"📝 Mensagem: {resultado.mensagem}")
+        
+        return resultado
+        
+    except Exception as e:
+        execution_time = (datetime.now() - start_time).total_seconds()
+        logger.error(f"❌ ERRO DURANTE EXECUÇÃO (após {execution_time:.2f}s): {str(e)}")
+        raise
+
 def executar_sistema(disciplina: str = None, 
                     nivel_complexidade: str = "intermediário",
                     numero_perguntas: int = 2,
-                    ambiente: str = "dev") -> FlowOutput:
+                    ambiente: str = "prod") -> FlowOutput:
     """
-    Executa o sistema de geração de questões jurídicas.
+    Versão legacy da função executar_sistema para compatibilidade.
+    Converte parâmetros individuais para FlowInput e chama a versão otimizada.
     
     Args:
         disciplina: Disciplina jurídica (se None, será solicitada interativamente)
@@ -27,23 +92,22 @@ def executar_sistema(disciplina: str = None,
     Returns:
         Resultado da execução com questão gerada
     """
+    logger.info(f"🔄 Convertendo chamada legacy para formato otimizado...")
+    
     # Configurar disciplina se não fornecida
     if not disciplina:
         disciplina = solicitar_disciplina()
     
-    # Criar input do fluxo
+    # Criar FlowInput otimizado
     flow_input = FlowInput(
         disciplina=disciplina,
-        nivel_complexidade=nivel_complexidade,
         numero_perguntas=numero_perguntas,
+        nivel_complexidade=nivel_complexidade,
         environment=ambiente
     )
     
-    # Executar fluxo
-    flow_manager = FlowManager()
-    resultado = flow_manager.executar_fluxo(flow_input)
-    
-    return resultado
+    # Chamar versão otimizada
+    return executar_sistema_otimizado(flow_input)
 
 def solicitar_disciplina() -> str:
     """
