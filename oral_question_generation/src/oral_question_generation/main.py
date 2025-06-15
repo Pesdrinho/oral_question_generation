@@ -8,6 +8,7 @@ refatorado com todas as melhorias implementadas.
 import logging
 from typing import Optional
 from datetime import datetime
+import asyncio
 
 from .models import FlowInput, FlowOutput
 from .flow import FlowManager
@@ -20,7 +21,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-def executar_sistema_otimizado(flow_input: FlowInput) -> FlowOutput:
+async def executar_sistema_otimizado(flow_input: FlowInput) -> FlowOutput:
     """
     Executa o sistema de geração de questões jurídicas de forma otimizada.
     
@@ -75,7 +76,7 @@ def executar_sistema_otimizado(flow_input: FlowInput) -> FlowOutput:
         logger.error(f"❌ ERRO DURANTE EXECUÇÃO (após {execution_time:.2f}s): {str(e)}")
         raise
 
-def executar_sistema(disciplina: str = None, 
+async def executar_sistema(disciplina: str = None, 
                     nivel_complexidade: str = "intermediário",
                     numero_perguntas: int = 2,
                     ambiente: str = "prod") -> FlowOutput:
@@ -107,7 +108,7 @@ def executar_sistema(disciplina: str = None,
     )
     
     # Chamar versão otimizada
-    return executar_sistema_otimizado(flow_input)
+    return await executar_sistema_otimizado(flow_input)
 
 def solicitar_disciplina() -> str:
     """
@@ -184,7 +185,7 @@ def exibir_resultado(resultado: FlowOutput):
     
     return resultado
 
-def executar_modo_interativo():
+async def executar_modo_interativo():
     """
     Executa o sistema em modo interativo completo.
     """
@@ -211,7 +212,7 @@ def executar_modo_interativo():
         print(f"   Perguntas: {numero_perguntas}")
         
         # Executar sistema
-        resultado = executar_sistema(
+        resultado = await executar_sistema(
             disciplina=disciplina,
             nivel_complexidade=nivel_complexidade,
             numero_perguntas=numero_perguntas
@@ -225,7 +226,7 @@ def executar_modo_interativo():
     except Exception as e:
         print(f"\n❌ Erro durante a execução: {str(e)}")
 
-def executar_modo_batch(disciplinas: list, 
+async def executar_modo_batch(disciplinas: list, 
                        output_dir: str = "outputs_batch"):
     """
     Executa o sistema em modo batch para múltiplas disciplinas.
@@ -243,7 +244,7 @@ def executar_modo_batch(disciplinas: list,
         print(f"\n[{i}/{len(disciplinas)}] Processando: {disciplina}")
         
         try:
-            resultado = flow_manager.executar_fluxo_simplificado(disciplina)
+            resultado = await flow_manager.executar_fluxo_simplificado(disciplina)
             resultados.append(resultado)
             
             status_icon = "✅" if resultado.status == "success" else "❌"
@@ -266,7 +267,7 @@ def executar_modo_batch(disciplinas: list,
     print(f"Tempo médio: {stats['average_duration']:.2f}s")
 
 # Ponto de entrada principal
-def main():
+async def main():
     """Ponto de entrada principal da aplicação."""
     import sys
     
@@ -275,19 +276,19 @@ def main():
         
         if comando == "batch":
             # Modo batch com todas as disciplinas
-            executar_modo_batch(MATERIAS_OPCOES)
+            await executar_modo_batch(MATERIAS_OPCOES)
         elif comando == "test":
             # Modo de teste rápido
-            resultado = executar_sistema("Direito Constitucional")
+            resultado = await executar_sistema("Direito Constitucional")
             exibir_resultado(resultado)
         else:
             # Tentar usar como disciplina
             disciplina = " ".join(sys.argv[1:])
-            resultado = executar_sistema(disciplina)
+            resultado = await executar_sistema(disciplina)
             exibir_resultado(resultado)
     else:
         # Modo interativo
-        executar_modo_interativo()
+        await executar_modo_interativo()
 
 if __name__ == "__main__":
-    main() 
+    asyncio.run(main()) 
