@@ -1,8 +1,8 @@
 #!/usr/bin/env python
 """
-API otimizada para o gerador de questões jurídicas.
+API para o gerador de questões jurídicas.
 
-Este módulo fornece uma API simplificada e otimizada para produção,
+Este módulo fornece uma API simplificada para produção,
 com logging detalhado e payload mínimo.
 """
 
@@ -15,7 +15,7 @@ import logging
 from datetime import datetime
 
 from .models import FlowInput, FlowOutput
-from .main import executar_sistema_otimizado
+from .main import executar_fluxo_principal
 from .constants import MATERIAS, MATERIAS_OPCOES
 
 # Configurar logging específico para API
@@ -27,16 +27,16 @@ api_logger = logging.getLogger("api")
 
 app = FastAPI(
     title="API de Geração de Questões Jurídicas",
-    description="API otimizada para geração de questões jurídicas para concursos públicos",
-    version="2.0.0"
+    description="API para geração de questões jurídicas para concursos públicos",
+    version="2.1.0"
 )
 
 # Armazenamento de tarefas em background
 tarefas_em_andamento = {}
 
 
-class PayloadSimplificado(BaseModel):
-    """Modelo simplificado de entrada para a API - apenas disciplina necessária."""
+class PayloadEntrada(BaseModel):
+    """Modelo de entrada para a API - apenas disciplina necessária."""
     disciplina: str = Field(
         description="Disciplina jurídica para geração da questão",
         example="Direito Constitucional"
@@ -65,7 +65,7 @@ async def root():
     """Rota raiz da API."""
     api_logger.info("Acessando rota raiz da API")
     return {
-        "mensagem": "API de Geração de Questões Jurídicas v2.0",
+        "mensagem": "API de Geração de Questões Jurídicas v2.1",
         "status": "online",
         "timestamp": datetime.now().isoformat()
     }
@@ -82,7 +82,7 @@ async def listar_materias():
     )
 
 
-async def gerar_questao_background_otimizada(tarefa_id: str, payload: PayloadSimplificado):
+async def gerar_questao_background(tarefa_id: str, payload: PayloadEntrada):
     """Executa a geração de questão em background com logs detalhados."""
     task_logger = logging.getLogger(f"task-{tarefa_id[:8]}")
     
@@ -120,7 +120,7 @@ async def gerar_questao_background_otimizada(tarefa_id: str, payload: PayloadSim
             ]
         })
         
-        resultado = executar_sistema_otimizado(flow_input)
+        resultado = await executar_fluxo_principal(flow_input)
         
         execution_time = (datetime.now() - start_time).total_seconds()
         
@@ -178,8 +178,8 @@ async def gerar_questao_background_otimizada(tarefa_id: str, payload: PayloadSim
 
 
 @app.post("/gerar-questao", response_model=APIResponse)
-async def iniciar_geracao_questao_otimizada(background_tasks: BackgroundTasks, payload: PayloadSimplificado):
-    """Inicia o processo otimizado de geração de uma questão jurídica."""
+async def iniciar_geracao_questao(background_tasks: BackgroundTasks, payload: PayloadEntrada):
+    """Inicia o processo de geração de uma questão jurídica."""
     api_logger.info(f"📥 NOVA REQUISIÇÃO: {payload.disciplina}")
     
     try:
@@ -207,7 +207,7 @@ async def iniciar_geracao_questao_otimizada(background_tasks: BackgroundTasks, p
         }
         
         # Iniciar a tarefa em background
-        background_tasks.add_task(gerar_questao_background_otimizada, tarefa_id, payload)
+        background_tasks.add_task(gerar_questao_background, tarefa_id, payload)
         
         api_logger.info(f"🚀 Tarefa {tarefa_id[:8]}... iniciada em background")
         
@@ -237,8 +237,8 @@ async def iniciar_geracao_questao_otimizada(background_tasks: BackgroundTasks, p
 
 
 @app.get("/status-tarefa/{tarefa_id}", response_model=APIResponse)
-async def verificar_status_tarefa_detalhado(tarefa_id: str):
-    """Verifica o status detalhado de uma tarefa de geração de questão."""
+async def verificar_status_tarefa(tarefa_id: str):
+    """Verifica o status de uma tarefa de geração de questão."""
     if tarefa_id not in tarefas_em_andamento:
         api_logger.warning(f"🔍 Tarefa não encontrada: {tarefa_id}")
         raise HTTPException(
@@ -272,28 +272,29 @@ def iniciar_api():
     uvicorn.run("src.oral_question_generation.api:app", host="0.0.0.0", port=8000, reload=True)
 
 
-if __name__ == "__main__":
-    # Exemplo de como usar a API programaticamente
-    import asyncio
-    from pprint import pprint
-    
-    print("Exemplo de uso da função executar_sistema diretamente:")
+async def executar_exemplo():
+    """Função assíncrona para rodar o exemplo."""
+    print("Exemplo de uso da função executar_fluxo_principal diretamente:")
     
     # Criar o payload simplificado
-    payload_exemplo = PayloadSimplificado(disciplina="Direito Constitucional")
+    payload_exemplo = PayloadEntrada(disciplina="Direito Constitucional")
     
     # Converter para FlowInput
     flow_input = FlowInput(disciplina=payload_exemplo.disciplina)
     
     # Executar o fluxo
     print(f"Gerando questão para {payload_exemplo.disciplina}...")
-    resultado = executar_sistema_otimizado(flow_input)
+    resultado = await executar_fluxo_principal(flow_input)
     
     # Mostrar o resultado
     print(f"Status: {resultado.status}")
     print(f"Mensagem: {resultado.mensagem}")
     if hasattr(resultado, 'arquivo_salvo'):
         print(f"Arquivo salvo: {resultado.arquivo_salvo}")
+
+if __name__ == "__main__":
+    # Executa o exemplo e depois inicia a API
+    asyncio.run(executar_exemplo())
     
     # Iniciar a API após o exemplo
     print("\nIniciando a API...")

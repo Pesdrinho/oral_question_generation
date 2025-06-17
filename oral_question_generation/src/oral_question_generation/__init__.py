@@ -1,25 +1,40 @@
 """
-Sistema de Geração de Questões Jurídicas para Concursos Públicos.
+Módulo principal do sistema de geração de questões jurídicas.
 
-Este pacote fornece um sistema completo para geração, formatação e 
-armazenamento de questões jurídicas para provas orais de concursos públicos.
+Este pacote contém toda a lógica para a geração, gerenciamento
+e execução do fluxo de criação de questões.
 """
 
-# Exportar classes e funções principais do sistema refatorado
-from .models.flow_models import FlowInput, FlowOutput
-from .models.final_output import QuestaoJuridica
-from .main import main as sistema_principal, executar_sistema
+__version__ = "2.1.0"
 
-# Versão do pacote
-__version__ = '2.0.0'
+# Importar as funções principais para facilitar o acesso
+from .main import (
+    main as sistema_principal,
+    executar_fluxo_principal,
+    solicitar_disciplina,
+    exibir_resultado
+)
 
-# Exportações para compatibilidade
+# Importar os modelos principais
+from .models import FlowInput, FlowOutput, QuestaoJuridica
+
+# Importar a aplicação FastAPI
+from .api import app as api_app
+
 __all__ = [
-    'FlowInput',
-    'FlowOutput', 
-    'QuestaoJuridica',
-    'sistema_principal',
-    'executar_sistema'
+    # Funções principais
+    "sistema_principal",
+    "executar_fluxo_principal",
+    "solicitar_disciplina",
+    "exibir_resultado",
+    
+    # Modelos
+    "FlowInput",
+    "FlowOutput",
+    "QuestaoJuridica",
+    
+    # API
+    "api_app"
 ]
 
 
