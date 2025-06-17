@@ -17,21 +17,40 @@ def test_imports():
     
     try:
         print("\n1. Testando importação do módulo principal...")
-        import src.oral_question_generation
-        print("✅ oral_question_generation importado com sucesso")
+        # Tentar primeiro com o nome do pacote instalado
+        try:
+            import oral_question_generation
+            print("✅ oral_question_generation importado com sucesso (pacote instalado)")
+        except ImportError:
+            # Fallback para src.oral_question_generation se estiver no contexto de desenvolvimento
+            import src.oral_question_generation as oral_question_generation
+            print("✅ oral_question_generation importado com sucesso (src)")
         
         print("\n2. Testando importação da API...")
-        from src.oral_question_generation.api import app
-        print("✅ API importada com sucesso")
+        try:
+            from oral_question_generation.api import app
+            print("✅ API importada com sucesso (pacote instalado)")
+        except ImportError:
+            from src.oral_question_generation.api import app
+            print("✅ API importada com sucesso (src)")
+        
         print(f"   Aplicação FastAPI: {type(app)}")
         
         print("\n3. Testando importação das funções principais...")
-        from src.oral_question_generation import executar_fluxo_principal
-        print("✅ Função principal importada com sucesso")
+        try:
+            from oral_question_generation import executar_fluxo_principal
+            print("✅ Função principal importada com sucesso (pacote instalado)")
+        except ImportError:
+            from src.oral_question_generation import executar_fluxo_principal
+            print("✅ Função principal importada com sucesso (src)")
         
         print("\n4. Testando importação dos modelos...")
-        from src.oral_question_generation.models import FlowInput, FlowOutput
-        print("✅ Modelos importados com sucesso")
+        try:
+            from oral_question_generation.models import FlowInput, FlowOutput
+            print("✅ Modelos importados com sucesso (pacote instalado)")
+        except ImportError:
+            from src.oral_question_generation.models import FlowInput, FlowOutput
+            print("✅ Modelos importados com sucesso (src)")
         
         print("\n🎉 TODOS OS TESTES DE IMPORTAÇÃO PASSARAM!")
         return True
@@ -46,10 +65,31 @@ def test_imports():
         for path in sys.path:
             if os.path.exists(path):
                 print(f"✅ {path} existe")
-                if 'oral_question_generation' in os.listdir(path):
-                    print(f"   📁 oral_question_generation encontrado em {path}")
+                try:
+                    contents = os.listdir(path)
+                    if 'oral_question_generation' in contents:
+                        print(f"   📁 oral_question_generation encontrado em {path}")
+                    if 'src' in contents:
+                        print(f"   📁 src encontrado em {path}")
+                except Exception:
+                    pass
             else:
                 print(f"❌ {path} não existe")
+        
+        # Verificar estrutura específica
+        print("\nVerificando estruturas específicas:")
+        check_paths = [
+            "/app/src/oral_question_generation",
+            "/app/oral_question_generation", 
+            "./src/oral_question_generation",
+            "./oral_question_generation"
+        ]
+        
+        for check_path in check_paths:
+            if os.path.exists(check_path):
+                print(f"✅ {check_path} encontrado")
+            else:
+                print(f"❌ {check_path} não encontrado")
         
         return False
     

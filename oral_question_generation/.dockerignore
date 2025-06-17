@@ -1,0 +1,59 @@
+# Ignorar arquivos de desenvolvimento e cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Ignorar arquivos de debug e logs
+debug_logs/
+logs/
+*.log
+
+# Ignorar arquivos de teste
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+
+# Ignorar outputs antigos
+outputs/
+
+# Ignorar arquivos de IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Ignorar arquivos do git
+.git/
+.gitignore
+
+# Ignorar arquivos do Docker (evitar recursão)
+Dockerfile*
+docker-compose*
+.dockerignore
+
+# Ignorar README e documentação de desenvolvimento
+README.md
+DOCKER.md
+*.md
+
+# Ignorar arquivos de build locais
+build/
+dist/
+*.egg-info/
+
+# Ignorar notebooks
+*.ipynb
+.ipynb_checkpoints/ 
