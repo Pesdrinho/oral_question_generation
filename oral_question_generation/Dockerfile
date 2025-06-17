@@ -8,12 +8,15 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# 4. Copia TODO o resto do seu projeto para /app
+# 4. Copia todo o projeto mantendo a estrutura
 COPY . .
 
-# 5. Adiciona a pasta 'src' ao caminho do Python ***
+# 5. Instala o pacote em modo desenvolvimento
+RUN cd src && pip install -e .
+
+# 6. Define o PYTHONPATH para apontar para src
 ENV PYTHONPATH=/app/src
 
-# 6. Expõe a porta e executa o comando da aplicação
+# 7. Expõe a porta e executa o comando da aplicação
 EXPOSE 8000
-CMD ["uvicorn", "oral_question_generation.api:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "-m", "uvicorn", "oral_question_generation.api:app", "--host", "0.0.0.0", "--port", "8000"]
