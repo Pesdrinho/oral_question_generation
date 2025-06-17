@@ -21,15 +21,15 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-async def executar_sistema_otimizado(flow_input: FlowInput) -> FlowOutput:
+async def executar_fluxo_principal(flow_input: FlowInput) -> FlowOutput:
     """
-    Executa o sistema de geração de questões jurídicas de forma otimizada.
+    Executa o sistema principal de geração de questões jurídicas.
     
     Args:
-        flow_input: Dados de entrada com disciplina e configurações fixas
+        flow_input: Dados de entrada com a disciplina e configurações.
         
     Returns:
-        Resultado da execução com questão gerada
+        Resultado da execução com a questão gerada.
     """
     logger.info(f"🚀 INICIANDO GERAÇÃO DE QUESTÃO")
     logger.info(f"📚 Disciplina: {flow_input.disciplina}")
@@ -53,11 +53,11 @@ async def executar_sistema_otimizado(flow_input: FlowInput) -> FlowOutput:
         
         # Executar fluxo
         logger.info(f"⚡ Executando fluxo de geração...")
-        resultado = flow_manager.executar_fluxo(flow_input)
+        resultado = await flow_manager.executar_fluxo(flow_input)
         
         # Log do resultado
         execution_time = (datetime.now() - start_time).total_seconds()
-        logger.info(f"⏱️  Tempo de execução: {execution_time:.2f}s")
+        logger.info(f"⏱️ Tempo de execução: {execution_time:.2f}s")
         logger.info(f"📊 Status final: {resultado.status}")
         
         if resultado.status == "success":
@@ -65,7 +65,7 @@ async def executar_sistema_otimizado(flow_input: FlowInput) -> FlowOutput:
             if hasattr(resultado, 'arquivo_salvo') and resultado.arquivo_salvo:
                 logger.info(f"💾 Arquivo salvo em: {resultado.arquivo_salvo}")
         else:
-            logger.warning(f"⚠️  Execução finalizada com status: {resultado.status}")
+            logger.warning(f"⚠️ Execução finalizada com status: {resultado.status}")
             if resultado.mensagem:
                 logger.warning(f"📝 Mensagem: {resultado.mensagem}")
         
@@ -75,40 +75,6 @@ async def executar_sistema_otimizado(flow_input: FlowInput) -> FlowOutput:
         execution_time = (datetime.now() - start_time).total_seconds()
         logger.error(f"❌ ERRO DURANTE EXECUÇÃO (após {execution_time:.2f}s): {str(e)}")
         raise
-
-async def executar_sistema(disciplina: str = None, 
-                    nivel_complexidade: str = "intermediário",
-                    numero_perguntas: int = 2,
-                    ambiente: str = "prod") -> FlowOutput:
-    """
-    Versão legacy da função executar_sistema para compatibilidade.
-    Converte parâmetros individuais para FlowInput e chama a versão otimizada.
-    
-    Args:
-        disciplina: Disciplina jurídica (se None, será solicitada interativamente)
-        nivel_complexidade: Nível de complexidade da questão
-        numero_perguntas: Número de perguntas a gerar
-        ambiente: Ambiente de execução (dev, test, prod)
-        
-    Returns:
-        Resultado da execução com questão gerada
-    """
-    logger.info(f"🔄 Convertendo chamada legacy para formato otimizado...")
-    
-    # Configurar disciplina se não fornecida
-    if not disciplina:
-        disciplina = solicitar_disciplina()
-    
-    # Criar FlowInput otimizado
-    flow_input = FlowInput(
-        disciplina=disciplina,
-        numero_perguntas=numero_perguntas,
-        nivel_complexidade=nivel_complexidade,
-        environment=ambiente
-    )
-    
-    # Chamar versão otimizada
-    return await executar_sistema_otimizado(flow_input)
 
 def solicitar_disciplina() -> str:
     """
@@ -202,21 +168,25 @@ async def executar_modo_interativo():
         # Número de perguntas
         perguntas_input = input("Número de perguntas [2]: ").strip()
         try:
-            numero_perguntas = int(perguntas_input) if perguntas_input else 3
+            numero_perguntas = int(perguntas_input) if perguntas_input else 2
         except ValueError:
-            numero_perguntas = 3
+            numero_perguntas = 2
         
         print(f"\n🚀 Iniciando geração de questão...")
         print(f"   Disciplina: {disciplina}")
         print(f"   Complexidade: {nivel_complexidade}")
         print(f"   Perguntas: {numero_perguntas}")
         
-        # Executar sistema
-        resultado = await executar_sistema(
+        # Criar FlowInput
+        flow_input = FlowInput(
             disciplina=disciplina,
             nivel_complexidade=nivel_complexidade,
-            numero_perguntas=numero_perguntas
+            numero_perguntas=numero_perguntas,
+            environment="dev" # Modo interativo roda em dev
         )
+
+        # Executar sistema
+        resultado = await executar_fluxo_principal(flow_input)
         
         # Exibir resultado
         exibir_resultado(resultado)
@@ -244,7 +214,9 @@ async def executar_modo_batch(disciplinas: list,
         print(f"\n[{i}/{len(disciplinas)}] Processando: {disciplina}")
         
         try:
-            resultado = await flow_manager.executar_fluxo_simplificado(disciplina)
+            # Criar FlowInput para cada disciplina
+            flow_input = FlowInput(disciplina=disciplina)
+            resultado = await executar_fluxo_principal(flow_input)
             resultados.append(resultado)
             
             status_icon = "✅" if resultado.status == "success" else "❌"
@@ -279,12 +251,14 @@ async def main():
             await executar_modo_batch(MATERIAS_OPCOES)
         elif comando == "test":
             # Modo de teste rápido
-            resultado = await executar_sistema("Direito Constitucional")
+            flow_input = FlowInput(disciplina="Direito Constitucional")
+            resultado = await executar_fluxo_principal(flow_input)
             exibir_resultado(resultado)
         else:
             # Tentar usar como disciplina
             disciplina = " ".join(sys.argv[1:])
-            resultado = await executar_sistema(disciplina)
+            flow_input = FlowInput(disciplina=disciplina)
+            resultado = await executar_fluxo_principal(flow_input)
             exibir_resultado(resultado)
     else:
         # Modo interativo

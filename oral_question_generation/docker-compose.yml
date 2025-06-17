@@ -1,15 +1,13 @@
 version: '3.8'
 
 services:
-  gerador-questoes-oral-api:
-    # USANDO A IMAGEM NOVA E CORRETA
-    image: gerador-questoes-oral-image:latest
-    # O restart fica comentado por enquanto para depuração
-    # restart: always
+  gerador-questoes-api:
+    # Constrói a imagem a partir do Dockerfile no diretório atual
+    build: .
+    # Nome da imagem que será criada
+    image: gerador-questoes-oral-image
+    restart: always
     ports:
       - "8000:8000"
     environment:
-      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
-      - SERPER_API_KEY=${SERPER_API_KEY}
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
-      
+      - PYTHONPATH=/app/src

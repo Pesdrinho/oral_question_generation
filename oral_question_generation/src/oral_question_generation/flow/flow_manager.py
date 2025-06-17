@@ -53,9 +53,9 @@ class FlowManager:
             "average_duration": 0.0
         }
     
-    def executar_fluxo(self, input_data: FlowInput) -> FlowOutput:
+    async def executar_fluxo(self, input_data: FlowInput) -> FlowOutput:
         """
-        Executa o fluxo principal de geração de questões.
+        Executa o fluxo principal de geração de questões de forma assíncrona.
         
         Args:
             input_data: Dados de entrada para o fluxo
@@ -75,7 +75,6 @@ class FlowManager:
             self.logger.info(f"Iniciando execução do fluxo: {flow_state.state_id}")
             
             # Executar o fluxo passando o estado através de inputs
-            # O estado é automaticamente gerenciado pelo CrewAI Flow
             flow_inputs = {
                 "id": flow_state.state_id,  # ID para identificar o estado
                 "disciplina": flow_state.disciplina,
@@ -83,7 +82,8 @@ class FlowManager:
                 "custom_instructions": flow_state.custom_instructions
             }
             
-            result = flow.kickoff(inputs=flow_inputs)
+            # Usar kickoff_async para execução assíncrona
+            result = await flow.kickoff_async(inputs=flow_inputs)
             
             # Obter o estado final do flow após execução
             final_state = flow.state
@@ -142,12 +142,12 @@ class FlowManager:
                 mensagem=error_msg
             )
     
-    def executar_fluxo_simplificado(self, 
+    async def executar_fluxo_simplificado(self, 
                                    disciplina: str,
                                    nivel_complexidade: str = "intermediário",
                                    numero_perguntas: int = 2) -> FlowOutput:
         """
-        Executa o fluxo com parâmetros simplificados.
+        Executa o fluxo com parâmetros simplificados de forma assíncrona.
         
         Args:
             disciplina: Disciplina jurídica
@@ -163,7 +163,7 @@ class FlowManager:
             numero_perguntas=numero_perguntas
         )
         
-        return self.executar_fluxo(input_data)
+        return await self.executar_fluxo(input_data)
     
     def obter_estatisticas(self) -> Dict[str, Any]:
         """
