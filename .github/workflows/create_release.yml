@@ -43,7 +43,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: . # Contexto do build (raiz do repo)
-          file: ./Dockerfile # Caminho para o Dockerfile
+          file: ./oral_question_generation/Dockerfile # Caminho para o Dockerfile
           push: true # Enviar a imagem após o build
           tags: ${{ steps.meta.outputs.tags }} # Usa as tags geradas no step 'meta'
           labels: ${{ steps.meta.outputs.labels }} # Usa as labels geradas no step 'meta'
