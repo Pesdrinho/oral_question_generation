@@ -18,7 +18,7 @@ function gf { git fetch $args }
 
 # Aliases para commits
 function gc { git commit $args }
-function gcm { git commit -m $args }
+function gcc { git commit -m $args }
 function gca { git commit --amend $args }
 function gcam { git commit -am $args }
 
@@ -86,7 +86,7 @@ function git-aliases {
     Write-Host ""
     Write-Host "Commits:" -ForegroundColor Green
     Write-Host "  gc   - git commit"
-    Write-Host "  gcm  - git commit -m"
+    Write-Host "  gcc  - git commit -m"
     Write-Host "  gca  - git commit --amend"
     Write-Host "  gcam - git commit -am"
     Write-Host ""

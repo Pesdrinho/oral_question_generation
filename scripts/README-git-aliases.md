@@ -37,7 +37,7 @@ cd scripts
 | Alias | Comando Git | Descrição |
 |-------|-------------|-----------|
 | `gc` | `git commit` | Commit simples |
-| `gcm` | `git commit -m` | Commit com mensagem |
+| `gcc` | `git commit -m` | Commit com mensagem |
 | `gca` | `git commit --amend` | Corrige último commit |
 | `gcam` | `git commit -am` | Add e commit juntos |
 
@@ -89,12 +89,12 @@ cd scripts
 ```powershell
 # Workflow típico
 gaa                           # git add --all
-gcm "feat: nova funcionalidade"  # git commit -m "feat: nova funcionalidade"
+gcc "feat: nova funcionalidade"  # git commit -m "feat: nova funcionalidade"
 gp                            # git push
 
 # Trabalhar com branches
 gcob feature/nova-feature     # git checkout -b feature/nova-feature
-gaa && gcm "trabalho em progresso"  # add e commit
+gaa && gcc "trabalho em progresso"  # add e commit
 gco main                      # git checkout main
 gm feature/nova-feature       # git merge feature/nova-feature
 

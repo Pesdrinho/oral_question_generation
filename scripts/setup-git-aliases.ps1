@@ -122,7 +122,7 @@ function Show-Help {
     Write-ColorText "Exemplos de aliases que serão instalados:"
     Write-ColorText "  gaa   -> git add --all"
     Write-ColorText "  gst   -> git status"
-    Write-ColorText "  gcm   -> git commit -m"
+    Write-ColorText "  gcc   -> git commit -m"
     Write-ColorText "  gco   -> git checkout"
     Write-ColorText "  gp    -> git push"
     Write-ColorText "  gpl   -> git pull"
