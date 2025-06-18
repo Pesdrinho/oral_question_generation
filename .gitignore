@@ -171,3 +171,11 @@ logs/
 
 # Tasks
 TASKS.md
+
+# Debug logs
+debug_logs/
+oral_question_generation/debug_logs/
+
+# Outputs
+outputs/
+oral_question_generation/outputs/
