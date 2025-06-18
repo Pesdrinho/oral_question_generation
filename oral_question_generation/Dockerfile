@@ -5,11 +5,11 @@ FROM python:3.11-slim
 WORKDIR /app
 
 # 3. Copia e instala as dependências primeiro (otimização de cache)
-COPY requirements.txt .
+COPY oral_question_generation/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # 4. Copia apenas o código fonte para o local correto
-COPY src/ /app/
+COPY oral_question_generation/src/ /app/
 
 # 5. Instala o pacote em modo desenvolvimento
 RUN pip install -e .
