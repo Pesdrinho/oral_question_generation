@@ -16,4 +16,4 @@ ENV PYTHONPATH=/app/src
 
 # 7. Expõe a porta e executa o comando da aplicação
 EXPOSE 8000
-CMD ["python", "-m", "uvicorn", "oral_question_generation.api:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "-m", "uvicorn", "src.oral_question_generation.api:app", "--host", "0.0.0.0", "--port", "8000"]s
