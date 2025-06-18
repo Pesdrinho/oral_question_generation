@@ -29,7 +29,7 @@ MATERIAS_OPCOES = list(MATERIAS.keys())
 # Configurações padrão do sistema
 DEFAULT_CONFIG = {
     "nivel_complexidade": "intermediário",
-    "numero_perguntas": 3,
+    "numero_perguntas": 2,
     "incluir_jurisprudencia": True,
     "ambiente": "dev",
     "timeout_crew": 300,  # 5 minutos
