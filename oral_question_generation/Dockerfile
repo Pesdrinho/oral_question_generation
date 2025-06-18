@@ -11,9 +11,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 # 4. Copia todo o projeto mantendo a estrutura
 COPY . .
 
-# 5. Instala o pacote em modo desenvolvimento (usando path absoluto)
-RUN pip install -e ./src
-
 # 6. Define o PYTHONPATH para apontar para src
 ENV PYTHONPATH=/app/src
 
