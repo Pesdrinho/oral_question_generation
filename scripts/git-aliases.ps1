@@ -1,66 +1,111 @@
 # Git Aliases para PowerShell
-# Este arquivo contém aliases para comandos git comuns
-# Execute: `. .\scripts\git-aliases.ps1` para carregar os aliases
+# Arquivo: git-aliases.ps1
+# Este arquivo contém funções que funcionam como aliases para comandos git comuns
 
-# Aliases básicos de status e navegação
-function gst { git status $args }
-function gl { git log --oneline --graph --decorate $args }
-function gd { git diff $args }
-function gdc { git diff --cached $args }
-
-# Aliases para adicionar arquivos
-function ga { git add $args }
+# Aliases para comandos básicos
 function gaa { git add --all $args }
-function gap { git add --patch $args }
+function ga { git add $args }
+function gco { git checkout $args }
+function gcob { git checkout -b $args }
+function gcom { git checkout main $args }
+function gst { git status $args }
+function gs { git status --short $args }
+function gl { git log --oneline -10 $args }
+function gll { git log --oneline $args }
+function gp { git push $args }
+function gpl { git pull $args }
+function gf { git fetch $args }
 
 # Aliases para commits
 function gc { git commit $args }
-function gca { git commit --amend $args }
 function gcm { git commit -m $args }
-function gcam { git commit -a -m $args }
+function gca { git commit --amend $args }
+function gcam { git commit -am $args }
 
 # Aliases para branches
 function gb { git branch $args }
 function gba { git branch -a $args }
 function gbd { git branch -d $args }
-function gco { git checkout $args }
-function gcb { git checkout -b $args }
-
-# Aliases para pull/push
-function gp { git push $args }
-function gpu { git push -u origin HEAD $args }
-function gpl { git pull $args }
-function gpr { git pull --rebase $args }
-
-# Aliases para stash
-function gsh { git stash $args }
-function gshp { git stash pop $args }
-function gshl { git stash list $args }
+function gbD { git branch -D $args }
 
 # Aliases para merge e rebase
 function gm { git merge $args }
 function gr { git rebase $args }
 function gri { git rebase -i $args }
 
+# Aliases para stash
+function gss { git stash $args }
+function gsp { git stash pop $args }
+function gsl { git stash list $args }
+
+# Aliases para diff
+function gd { git diff $args }
+function gdc { git diff --cached $args }
+
 # Aliases para reset
-function grs { git reset $args }
-function grsh { git reset --hard $args }
-function grss { git reset --soft $args }
+function grh { git reset --hard $args }
+function grs { git reset --soft $args }
 
 # Aliases para remote
 function grv { git remote -v $args }
 function gra { git remote add $args }
 
-# Aliases úteis
-function gclean { git clean -fd $args }
-function gwho { git shortlog -sn $args }
-function gignore { git update-index --assume-unchanged $args }
-function gunignore { git update-index --no-assume-unchanged $args }
+# Aliases para tags
+function gt { git tag $args }
+function gta { git tag -a $args }
 
-Write-Host "Git aliases carregados com sucesso!" -ForegroundColor Green
-Write-Host "Exemplos de uso:" -ForegroundColor Yellow
-Write-Host "  gst     -> git status" -ForegroundColor Cyan
-Write-Host "  gaa     -> git add --all" -ForegroundColor Cyan
-Write-Host "  gcm     -> git commit -m" -ForegroundColor Cyan
-Write-Host "  gp      -> git push" -ForegroundColor Cyan
-Write-Host "  gpl     -> git pull" -ForegroundColor Cyan 
+# Alias para mostrar informações úteis
+function ginfo {
+    Write-Host "=== Git Status ===" -ForegroundColor Green
+    git status --short
+    Write-Host "`n=== Current Branch ===" -ForegroundColor Green
+    git branch --show-current
+    Write-Host "`n=== Recent Commits ===" -ForegroundColor Green
+    git log --oneline -5
+    Write-Host "`n=== Remote Info ===" -ForegroundColor Green
+    git remote -v
+}
+
+# Função para mostrar todos os aliases disponíveis
+function git-aliases {
+    Write-Host "Git Aliases Disponíveis:" -ForegroundColor Yellow
+    Write-Host ""
+    Write-Host "Comandos Básicos:" -ForegroundColor Green
+    Write-Host "  gaa  - git add --all"
+    Write-Host "  ga   - git add"
+    Write-Host "  gco  - git checkout"
+    Write-Host "  gcob - git checkout -b"
+    Write-Host "  gcom - git checkout main"
+    Write-Host "  gst  - git status"
+    Write-Host "  gs   - git status --short"
+    Write-Host "  gl   - git log --oneline -10"
+    Write-Host "  gll  - git log --oneline"
+    Write-Host "  gp   - git push"
+    Write-Host "  gpl  - git pull"
+    Write-Host "  gf   - git fetch"
+    Write-Host ""
+    Write-Host "Commits:" -ForegroundColor Green
+    Write-Host "  gc   - git commit"
+    Write-Host "  gcm  - git commit -m"
+    Write-Host "  gca  - git commit --amend"
+    Write-Host "  gcam - git commit -am"
+    Write-Host ""
+    Write-Host "Branches:" -ForegroundColor Green
+    Write-Host "  gb   - git branch"
+    Write-Host "  gba  - git branch -a"
+    Write-Host "  gbd  - git branch -d"
+    Write-Host "  gbD  - git branch -D"
+    Write-Host ""
+    Write-Host "Outros:" -ForegroundColor Green
+    Write-Host "  gm   - git merge"
+    Write-Host "  gr   - git rebase"
+    Write-Host "  gss  - git stash"
+    Write-Host "  gsp  - git stash pop"
+    Write-Host "  gd   - git diff"
+    Write-Host "  grh  - git reset --hard"
+    Write-Host "  ginfo - Mostra informações do repositório"
+    Write-Host ""
+    Write-Host "Para ver esta lista novamente, digite: git-aliases" -ForegroundColor Cyan
+}
+
+Write-Host "Git aliases carregados com sucesso! Digite 'git-aliases' para ver a lista completa." -ForegroundColor Green 
