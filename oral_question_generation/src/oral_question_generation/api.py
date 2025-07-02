@@ -1,301 +1,310 @@
-#!/usr/bin/env python
-"""
-API para o gerador de questões jurídicas.
-
-Este módulo fornece uma API simplificada para produção,
-com logging detalhado e payload mínimo.
-"""
-
-from fastapi import FastAPI, HTTPException, BackgroundTasks
-from pydantic import BaseModel, Field
-from typing import Optional, Dict, Any
-import asyncio
-import time
-import logging
+# Imports padrão
+import os
+import sys
+import traceback
 from datetime import datetime
+from typing import Optional, Dict, Any
 
-from .models import FlowInput, FlowOutput
-from .main import executar_fluxo_principal
-from .constants import MATERIAS, MATERIAS_OPCOES
+# Imports de terceiros
+from fastapi import FastAPI, HTTPException, BackgroundTasks
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
 
-# Configurar logging específico para API
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-api_logger = logging.getLogger("api")
+# Configurar path
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+# Imports locais
+from .constants import MATERIAS_OPCOES, MATERIAS
+from .flow.flow_manager import FlowManager
+from .logging import FlowLogger
+
+# ==========================================
+# CONFIGURAÇÃO DA API
+# ==========================================
 
 app = FastAPI(
-    title="API de Geração de Questões Orais de Concurso Público",
-    description="API para geração de questões orais de concursos públicos",
-    version="2.1.1"
+    title="API de Geração de Questões Jurídicas Orais",
+    description="API RESTful para geração de questões jurídicas orais equivalente ao run.py",
+    version="2.2"
 )
 
-# Armazenamento de tarefas em background
-tarefas_em_andamento = {}
+# ==========================================
+# MODELOS DA API
+# ==========================================
 
-
-class PayloadEntrada(BaseModel):
-    """Modelo de entrada para a API - apenas disciplina necessária."""
+class QuestaoRequest(BaseModel):
+    """
+    Modelo de requisição para geração de questão.
+    
+    Equivalente aos parâmetros do run.py para garantir consistência.
+    """
     disciplina: str = Field(
-        description="Disciplina jurídica para geração da questão",
+        description="Disciplina jurídica para a questão",
         example="Direito Constitucional"
     )
+    request_id: Optional[str] = Field(
+        default=None,
+        description="ID da requisição para rastreamento"
+    )
 
+class QuestaoResponse(BaseModel):
+    """
+    Modelo de resposta da geração de questão.
+    
+    Estrutura equivalente ao retorno do run.py.
+    """
+    sucesso: bool = Field(description="Indica se a geração foi bem-sucedida")
+    questao: Optional[Dict[str, Any]] = Field(
+        default=None,
+        description="Questão jurídica gerada (se sucesso=True)"
+    )
+    erro: Optional[str] = Field(
+        default=None,
+        description="Mensagem de erro (se sucesso=False)"
+    )
+    tempo_execucao: Optional[float] = Field(
+        default=None,
+        description="Tempo de execução em segundos"
+    )
+    arquivo_salvo: Optional[str] = Field(
+        default=None,
+        description="Caminho do arquivo salvo"
+    )
+    disciplina: str = Field(description="Disciplina processada")
+    metadata: Dict[str, Any] = Field(
+        default_factory=dict,
+        description="Metadados adicionais da execução"
+    )
 
-class APIResponse(BaseModel):
-    """Modelo de resposta da API."""
+class StatusResponse(BaseModel):
+    """Resposta de status da API."""
     status: str
-    mensagem: str
-    dados: Optional[Dict[str, Any]] = None
-    timestamp: str = Field(default_factory=lambda: datetime.now().isoformat())
+    timestamp: str
+    version: str
+    disciplinas_disponiveis: int
 
+# ==========================================
+# ENDPOINTS
+# ==========================================
 
-class StatusTarefa(BaseModel):
-    """Modelo para o status de uma tarefa em andamento."""
-    id_tarefa: str
-    status: str
-    progresso: int = 0
-    resultado: Optional[Dict[str, Any]] = None
-    logs: Optional[list] = []
-
-
-@app.get("/")
+@app.get("/", response_model=StatusResponse)
 async def root():
-    """Rota raiz da API."""
-    api_logger.info("Acessando rota raiz da API")
+    """
+    Endpoint raiz - retorna status da API.
+    """
+    return StatusResponse(
+        status="online",
+        timestamp=datetime.now().isoformat(),
+        version="2.2",
+        disciplinas_disponiveis=len(MATERIAS_OPCOES)
+    )
+
+@app.get("/health")
+async def health_check():
+    """
+    Endpoint de health check.
+    """
+    return JSONResponse(
+        status_code=200,
+        content={
+            "status": "healthy",
+            "timestamp": datetime.now().isoformat(),
+            "service": "oral_question_generation"
+        }
+    )
+
+@app.get("/disciplinas")
+async def listar_disciplinas():
+    """
+    Lista todas as disciplinas jurídicas disponíveis.
+    """
     return {
-        "mensagem": "API de Geração de Questões Orais de Concurso Público v2.1",
-        "status": "online",
-        "timestamp": datetime.now().isoformat()
+        "disciplinas": MATERIAS_OPCOES,
+        "total": len(MATERIAS_OPCOES),
+        "mapeamento_ids": MATERIAS
     }
 
-
-@app.get("/materias", response_model=APIResponse)
-async def listar_materias():
-    """Lista todas as matérias disponíveis para geração de questões."""
-    api_logger.info("Listando matérias disponíveis")
-    return APIResponse(
-        status="success",
-        mensagem="Matérias disponíveis",
-        dados={"materias": MATERIAS_OPCOES, "total": len(MATERIAS_OPCOES)}
-    )
-
-
-async def gerar_questao_background(tarefa_id: str, payload: PayloadEntrada):
-    """Executa a geração de questão em background com logs detalhados."""
-    task_logger = logging.getLogger(f"task-{tarefa_id[:8]}")
+@app.post("/gerar-questao", response_model=QuestaoResponse)
+async def gerar_questao(request: QuestaoRequest):
+    """
+    Gera uma questão jurídica oral.
+    
+    Este endpoint é equivalente à função executar_questao_juridica() do run.py,
+    garantindo que os resultados sejam idênticos entre API e execução local.
+    """
+    # Validar disciplina
+    if request.disciplina not in MATERIAS_OPCOES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Disciplina '{request.disciplina}' não é válida. "
+                   f"Opções disponíveis: {MATERIAS_OPCOES}"
+        )
+    
+    # Configurar logger
+    logger = FlowLogger()
     
     try:
-        task_logger.info(f"🚀 INICIANDO TAREFA: {tarefa_id}")
-        task_logger.info(f"📚 Disciplina solicitada: {payload.disciplina}")
+        # Log inicial (equivalente ao run.py)
+        logger.info(f"API: Iniciando geração para disciplina: {request.disciplina}")
         
-        # Atualizar status inicial
-        tarefas_em_andamento[tarefa_id].update({
-            "status": "iniciando",
-            "progresso": 5,
-            "logs": [f"{datetime.now().isoformat()}: Tarefa iniciada"]
-        })
+        # Instanciar flow manager (exatamente como no run.py)
+        flow_manager = FlowManager(logger=logger)
         
-        # Converter payload para FlowInput
-        task_logger.info("🔄 Convertendo payload para FlowInput...")
-        flow_input = FlowInput(disciplina=payload.disciplina)
+        # Executar fluxo completo (método idêntico ao run.py)
+        resultado = flow_manager.executar_fluxo_completo(
+            disciplina=request.disciplina,
+            request_id=request.request_id or f"api_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
+        )
         
-        tarefas_em_andamento[tarefa_id].update({
-            "status": "processando",
-            "progresso": 10,
-            "logs": tarefas_em_andamento[tarefa_id]["logs"] + [
-                f"{datetime.now().isoformat()}: FlowInput criado com sucesso"
-            ]
-        })
-        
-        # Executar o fluxo de geração
-        task_logger.info("⚡ Executando fluxo de geração...")
-        start_time = datetime.now()
-        
-        tarefas_em_andamento[tarefa_id].update({
-            "progresso": 30,
-            "logs": tarefas_em_andamento[tarefa_id]["logs"] + [
-                f"{datetime.now().isoformat()}: Iniciando execução do fluxo"
-            ]
-        })
-        
-        resultado = await executar_fluxo_principal(flow_input)
-        
-        execution_time = (datetime.now() - start_time).total_seconds()
-        
-        task_logger.info(f"✅ FLUXO CONCLUÍDO em {execution_time:.2f}s")
-        task_logger.info(f"📊 Status do resultado: {resultado.status}")
-
-        # Atualizar status com o resultado
-        if resultado.status == "success":
-            task_logger.info("🎉 QUESTÃO GERADA COM SUCESSO!")
+        # Processar resultado (estrutura idêntica ao run.py)
+        if resultado.success and resultado.questao:
+            # Converter questão para dict para serialização JSON
+            questao_dict = resultado.questao.model_dump(mode='json')
             
-            tarefas_em_andamento[tarefa_id].update({
-                "status": "concluido",
-                "progresso": 100,
-                "resultado": {
-                    "questao": resultado.questao.model_dump() if resultado.questao else None,
-                    "arquivo_salvo": resultado.arquivo_salvo,
-                    "status": resultado.status,
-                    "mensagem": resultado.mensagem,
-                    "tempo_execucao": execution_time,
-                    "metadata": {
-                        "flow_id": resultado.flow_metadata.flow_id if resultado.flow_metadata else None,
-                        "tokens_utilizados": resultado.flow_metadata.total_tokens_used if resultado.flow_metadata else 0,
-                        "ambiente": flow_input.environment
-                    }
-                },
-                "logs": tarefas_em_andamento[tarefa_id]["logs"] + [
-                    f"{datetime.now().isoformat()}: Questão gerada com sucesso!",
-                    f"{datetime.now().isoformat()}: Tempo total: {execution_time:.2f}s"
-                ]
-            })
+            # Metadados equivalentes ao run.py
+            metadata = {
+                "id_questao": questao_dict.get("id_questao"),
+                "total_perguntas": len(questao_dict.get("perguntas", [])),
+                "quesitos_fixos": 5,
+                "quesitos_especificos": len(questao_dict.get("quesitos_especificos", [])),
+                "validacao_estrutural": questao_dict.get("validacao_estrutural"),
+                "versao_sistema": questao_dict.get("versao_sistema"),
+                "data_geracao": questao_dict.get("data_geracao")
+            }
+            
+            return QuestaoResponse(
+                sucesso=True,
+                questao=questao_dict,
+                erro=None,
+                tempo_execucao=resultado.flow_metadata.execution_time_seconds,
+                arquivo_salvo=resultado.execution_info.get("arquivo_salvo"),
+                disciplina=request.disciplina,
+                metadata=metadata
+            )
         else:
-            task_logger.warning(f"⚠️ Execução finalizada com status: {resultado.status}")
-            tarefas_em_andamento[tarefa_id].update({
-                "status": "erro",
-                "progresso": 100,
-                "mensagem": resultado.mensagem,
-                "logs": tarefas_em_andamento[tarefa_id]["logs"] + [
-                    f"{datetime.now().isoformat()}: Erro - {resultado.mensagem}"
-                ]
-            })
+            # Resposta de erro (estrutura idêntica ao run.py)
+            return QuestaoResponse(
+                sucesso=False,
+                questao=None,
+                erro=resultado.error_message,
+                tempo_execucao=resultado.flow_metadata.execution_time_seconds,
+                arquivo_salvo=None,
+                disciplina=request.disciplina,
+                metadata={
+                    "erro_detalhado": resultado.error_message
+                }
+            )
     
     except Exception as e:
-        error_msg = f"Erro interno: {str(e)}"
-        task_logger.error(f"❌ {error_msg}")
+        # Tratamento de erro equivalente ao run.py
+        error_msg = f"Erro crítico na execução: {str(e)}"
+        logger.error(f"API: {error_msg}")
+        logger.error(f"API: Traceback: {traceback.format_exc()}")
         
-        # Em caso de erro, atualizar o status
-        tarefas_em_andamento[tarefa_id].update({
-            "status": "erro",
-            "progresso": 100,
-            "mensagem": error_msg,
-            "logs": tarefas_em_andamento[tarefa_id]["logs"] + [
-                f"{datetime.now().isoformat()}: ERRO - {error_msg}"
-            ]
-        })
-
-
-@app.post("/gerar-questao", response_model=APIResponse)
-async def iniciar_geracao_questao(background_tasks: BackgroundTasks, payload: PayloadEntrada):
-    """Inicia o processo de geração de uma questão jurídica."""
-    api_logger.info(f"📥 NOVA REQUISIÇÃO: {payload.disciplina}")
-    
-    try:
-        # Validar se a disciplina existe
-        if payload.disciplina not in MATERIAS_OPCOES:
-            api_logger.warning(f"❌ Disciplina inválida: {payload.disciplina}")
-            raise HTTPException(
-                status_code=400,
-                detail=f"Disciplina '{payload.disciplina}' não encontrada. Opções: {', '.join(MATERIAS_OPCOES)}"
-            )
-        
-        # Gerar ID único para a tarefa
-        from uuid import uuid4
-        tarefa_id = str(uuid4())
-        
-        api_logger.info(f"🆔 ID da tarefa gerado: {tarefa_id}")
-        
-        # Inicializar entrada na lista de tarefas
-        tarefas_em_andamento[tarefa_id] = {
-            "status": "criado",
-            "progresso": 0,
-            "disciplina": payload.disciplina,
-            "timestamp_inicio": datetime.now().isoformat(),
-            "logs": [f"{datetime.now().isoformat()}: Tarefa criada"]
-        }
-        
-        # Iniciar a tarefa em background
-        background_tasks.add_task(gerar_questao_background, tarefa_id, payload)
-        
-        api_logger.info(f"🚀 Tarefa {tarefa_id[:8]}... iniciada em background")
-        
-        # Retornar o ID da tarefa para acompanhamento
-        return APIResponse(
-            status="iniciado",
-            mensagem=f"Geração de questão iniciada para '{payload.disciplina}'",
-            dados={
-                "id_tarefa": tarefa_id,
-                "disciplina": payload.disciplina,
-                "configuracao": {
-                    "numero_perguntas": 2,
-                    "nivel_complexidade": "intermediário",
-                    "ambiente": "prod"
-                }
+        return QuestaoResponse(
+            sucesso=False,
+            questao=None,
+            erro=error_msg,
+            tempo_execucao=None,
+            arquivo_salvo=None,
+            disciplina=request.disciplina,
+            metadata={
+                "erro_critico": True,
+                "traceback": traceback.format_exc()
             }
         )
-    
-    except HTTPException:
-        raise
-    except Exception as e:
-        api_logger.error(f"❌ Erro inesperado: {str(e)}")
-        raise HTTPException(
-            status_code=500,
-            detail=f"Erro interno: {str(e)}"
-        )
 
+@app.post("/gerar-questao-simples/{disciplina}")
+async def gerar_questao_simples(disciplina: str):
+    """
+    Endpoint simplificado para geração rápida.
+    
+    Equivale a executar: python -m src.oral_question_generation.run --disciplina "{disciplina}"
+    """
+    request = QuestaoRequest(disciplina=disciplina)
+    return await gerar_questao(request)
 
-@app.get("/status-tarefa/{tarefa_id}", response_model=APIResponse)
-async def verificar_status_tarefa(tarefa_id: str):
-    """Verifica o status de uma tarefa de geração de questão."""
-    if tarefa_id not in tarefas_em_andamento:
-        api_logger.warning(f"🔍 Tarefa não encontrada: {tarefa_id}")
-        raise HTTPException(
-            status_code=404,
-            detail=f"Tarefa {tarefa_id} não encontrada"
-        )
-    
-    tarefa = tarefas_em_andamento[tarefa_id]
-    api_logger.info(f"📊 Consultando status da tarefa {tarefa_id[:8]}... Status: {tarefa['status']}")
-    
-    return APIResponse(
-        status="success",
-        mensagem=f"Status da tarefa {tarefa_id[:8]}...",
-        dados={
-            "id_tarefa": tarefa_id,
-            "status": tarefa["status"],
-            "progresso": tarefa["progresso"],
-            "disciplina": tarefa["disciplina"],
-            "timestamp_inicio": tarefa["timestamp_inicio"],
-            "resultado": tarefa.get("resultado"),
-            "mensagem_erro": tarefa.get("mensagem"),
-            "logs_recentes": tarefa.get("logs", [])[-5:]  # Últimos 5 logs
+@app.get("/estatisticas")
+async def obter_estatisticas():
+    """
+    Retorna estatísticas do sistema.
+    """
+    return {
+        "total_disciplinas": len(MATERIAS_OPCOES),
+        "disciplinas_disponiveis": MATERIAS_OPCOES,
+        "versao_api": "2.2",
+        "timestamp": datetime.now().isoformat(),
+        "funcionalidades": {
+            "crews": ["question_crew", "answer_crew"],
+            "formatacao": "deterministica",
+            "quesitos_fixos": 5,
+            "quesitos_especificos": "via_llm",
+            "compatibilidade_run_py": True
         }
-    )
+    }
 
+# ==========================================
+# FUNÇÕES AUXILIARES
+# ==========================================
 
-def iniciar_api():
-    """Função para iniciar a API usando uvicorn."""
-    import uvicorn
-    api_logger.info("🌐 Iniciando servidor da API...")
-    uvicorn.run("src.oral_question_generation.api:app", host="0.0.0.0", port=8000, reload=True)
+def executar_questao_via_api(
+    disciplina: str
+) -> Dict[str, Any]:
+    """
+    Função auxiliar que replica exatamente a lógica do run.py.
+    
+    Esta função pode ser usada internamente para garantir
+    que a API tenha o mesmo comportamento do script run.py.
+    
+    Args:
+        disciplina: Disciplina jurídica
+        
+    Returns:
+        Dicionário com resultado equivalente ao run.py
+    """
+    logger = FlowLogger()
+    
+    try:
+        # Lógica idêntica ao run.py
+        flow_manager = FlowManager(logger=logger)
+        
+        resultado = flow_manager.executar_fluxo_completo(
+            disciplina=disciplina,
+            request_id=f"api_aux_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
+        )
+        
+        # Retorno no formato do run.py
+        return {
+            "sucesso": resultado.success,
+            "questao": resultado.questao,
+            "erro": resultado.error_message,
+            "tempo_execucao": resultado.flow_metadata.execution_time_seconds,
+            "arquivo_salvo": resultado.execution_info.get("arquivo_salvo"),
+            "disciplina": disciplina
+        }
+        
+    except Exception as e:
+        return {
+            "sucesso": False,
+            "questao": None,
+            "erro": f"Erro crítico na execução: {str(e)}",
+            "tempo_execucao": None,
+            "arquivo_salvo": None,
+            "disciplina": disciplina
+        }
 
-
-async def executar_exemplo():
-    """Função assíncrona para rodar o exemplo."""
-    print("Exemplo de uso da função executar_fluxo_principal diretamente:")
-    
-    # Criar o payload simplificado
-    payload_exemplo = PayloadEntrada(disciplina="Direito Constitucional")
-    
-    # Converter para FlowInput
-    flow_input = FlowInput(disciplina=payload_exemplo.disciplina)
-    
-    # Executar o fluxo
-    print(f"Gerando questão para {payload_exemplo.disciplina}...")
-    resultado = await executar_fluxo_principal(flow_input)
-    
-    # Mostrar o resultado
-    print(f"Status: {resultado.status}")
-    print(f"Mensagem: {resultado.mensagem}")
-    if hasattr(resultado, 'arquivo_salvo'):
-        print(f"Arquivo salvo: {resultado.arquivo_salvo}")
+# ==========================================
+# CONFIGURAÇÃO PARA PRODUÇÃO
+# ==========================================
 
 if __name__ == "__main__":
-    # Executa o exemplo e depois inicia a API
-    asyncio.run(executar_exemplo())
+    import uvicorn
     
-    # Iniciar a API após o exemplo
-    print("\nIniciando a API...")
-    iniciar_api() 
+    # Configuração para desenvolvimento local
+    uvicorn.run(
+        "api:app",
+        host="0.0.0.0",
+        port=8000,
+        reload=True,
+        log_level="info"
+    ) 

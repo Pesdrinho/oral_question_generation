@@ -28,17 +28,13 @@ MATERIAS_OPCOES = list(MATERIAS.keys())
 
 # Configurações padrão do sistema
 DEFAULT_CONFIG = {
-    "nivel_complexidade": "intermediário",
     "numero_perguntas": 2,
-    "incluir_jurisprudencia": True,
-    "ambiente": "dev",
     "timeout_crew": 300,  # 5 minutos
     "max_tokens": 4000,
     "temperatura": 0.7
 }
 
-# Níveis de complexidade válidos
-NIVEIS_COMPLEXIDADE = ["básico", "intermediário", "avançado"]
+
 
 # Tipos de texto de apoio
 TIPOS_TEXTO_APOIO = [
@@ -95,12 +91,10 @@ API_CONFIG = {
 VALIDATION_CONFIG = {
     "min_perguntas": 1,
     "max_perguntas": 10,
-    "min_texto_apoio_chars": 50,
-    "max_texto_apoio_chars": 2000,
-    "min_resposta_chars": 100,
-    "max_resposta_chars": 5000,
-    "min_score_qualidade": 0.0,
-    "max_score_qualidade": 1.0
+    "min_texto_apoio_chars": 500,
+    "max_texto_apoio_chars": 5000,
+    "min_resposta_chars": 5000,
+    "max_resposta_chars": 20000
 }
 
 # Mapeamento de fontes jurídicas confiáveis
@@ -145,40 +139,21 @@ MESSAGES = {
     "config_loaded": "⚙️ Configuração carregada: {config_name}"
 }
 
-# Configurações de ambiente
-ENVIRONMENT_CONFIG = {
-    "dev": {
-        "debug": True,
-        "save_intermediate": True,
-        "log_level": "DEBUG",
-        "mock_apis": False
-    },
-    "test": {
-        "debug": True,
-        "save_intermediate": False,
-        "log_level": "INFO", 
-        "mock_apis": True
-    },
-    "prod": {
-        "debug": False,
-        "save_intermediate": False,
-        "log_level": "WARNING",
-        "mock_apis": False
-    }
+# Configurações de output
+OUTPUT_CONFIG = {
+    "formato_arquivo": "json",
+    "incluir_metadados": True,
+    "incluir_timestamps": True,
+    "salvar_intermediarios": False,
+    "diretorio_outputs": "outputs/"
 }
 
-# Scores e métricas padrão
-METRICS_CONFIG = {
-    "quality_thresholds": {
-        "excellent": 0.9,
-        "good": 0.75,
-        "acceptable": 0.6,
-        "poor": 0.4
-    },
-    "coverage_thresholds": {
-        "complete": 0.95,
-        "good": 0.8,
-        "partial": 0.6,
-        "incomplete": 0.4
-    }
-} 
+# Configurações de sistema
+SYSTEM_CONFIG = {
+    "debug": True,
+    "save_intermediate": False,
+    "log_level": "INFO",
+    "mock_apis": False
+}
+
+ 

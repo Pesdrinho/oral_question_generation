@@ -1,6 +1,9 @@
+# Imports padrão
 import os
-import yaml
 from typing import Dict, Any
+
+# Imports de terceiros
+import yaml
 
 
 def load_yaml(file_path: str) -> Dict[str, Any]:

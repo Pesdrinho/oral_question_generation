@@ -5,9 +5,12 @@ Este módulo contém os modelos Pydantic que representam as estruturas básicas
 do sistema, incluindo quesitos de avaliação e elementos fundamentais.
 """
 
-from typing import Dict, List, Optional
-from pydantic import BaseModel, Field
+# Imports padrão
 from datetime import datetime
+from typing import Dict, List, Optional
+
+# Imports de terceiros
+from pydantic import BaseModel, Field
 
 class QuesitoCriterio(BaseModel):
     """
@@ -127,8 +130,4 @@ class TopicoAvaliacao(BaseModel):
     subtopicos: List[str] = Field(
         description="Lista de subtópicos relacionados",
         default_factory=list
-    )
-    relevancia: Optional[str] = Field(
-        description="Nível de relevância do tópico (alta, média, baixa)",
-        default="média"
     ) 

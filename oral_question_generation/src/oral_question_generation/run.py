@@ -2,208 +2,250 @@
 """
 Script principal para execução do sistema de geração de questões jurídicas.
 
-Este script serve como ponto de entrada unificado para executar o sistema
-refatorado com todas as funcionalidades implementadas.
+Este script fornece uma interface simples para executar o fluxo completo
+de geração de questões, com logging automático e salvamento de resultados.
 """
 
-import sys
+# Imports padrão
 import os
-from pathlib import Path
+import sys
+import traceback
+from datetime import datetime
 
-# Adicionar o diretório src ao path para imports
-current_dir = Path(__file__).parent
-src_dir = current_dir.parent
-sys.path.insert(0, str(src_dir))
+# Adicionar o diretório raiz ao path se necessário
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+# Imports locais
+from .constants import MATERIAS_OPCOES
+from .flow.flow_manager import FlowManager
+from .logging import FlowLogger
+
+def executar_questao_juridica(
+    disciplina: str = "Direito Constitucional",
+    salvar_arquivo: bool = True
+):
+    """
+    Executa a geração de uma questão jurídica completa.
+    
+    Args:
+        disciplina: Disciplina jurídica para a questão
+        salvar_arquivo: Se deve salvar o resultado em arquivo
+        
+    Returns:
+        Dicionário com o resultado da execução
+    """
+    logger = FlowLogger()
+    
+    try:
+        print("=" * 80)
+        print("🏛️  SISTEMA DE GERAÇÃO DE QUESTÕES JURÍDICAS ORAIS")
+        print("=" * 80)
+        print(f"📚 Disciplina: {disciplina}")
+        print(f"⏰ Início: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+        print("-" * 80)
+        
+        # Instanciar o gerenciador de fluxo
+        flow_manager = FlowManager(logger=logger)
+        
+        print("🚀 Iniciando execução do fluxo...")
+        
+        # Executar fluxo completo
+        resultado = flow_manager.executar_fluxo_completo(
+            disciplina=disciplina,
+            request_id=f"run_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
+        )
+        
+        # Exibir resultados
+        print("\n" + "=" * 80)
+        print("📊 RESULTADOS DA EXECUÇÃO")
+        print("=" * 80)
+        
+        if resultado.success and resultado.questao:
+            questao = resultado.questao
+            
+            print(f"✅ Status: Sucesso")
+            print(f"🆔 ID da Questão: {questao.id_questao}")
+            print(f"📚 Disciplina: {questao.disciplina}")
+            print(f"📝 Total de Perguntas: {len(questao.perguntas)}")
+            print(f"🎯 Quesitos Fixos: 5")
+            print(f"🔧 Quesitos Específicos: {len(questao.quesitos_especificos)}")
+            print(f"⏱️  Tempo de Execução: {resultado.flow_metadata.execution_time_seconds:.2f}s")
+            
+            # Informações do arquivo salvo
+            arquivo_salvo = resultado.execution_info.get("arquivo_salvo")
+            if arquivo_salvo:
+                print(f"💾 Arquivo Salvo: {arquivo_salvo}")
+            
+            # Exibir preview do conteúdo
+            print("\n" + "-" * 50)
+            print("📄 PREVIEW DO CONTEÚDO")
+            print("-" * 50)
+            
+            # Texto de apoio
+            texto_apoio = questao.texto_apoio
+            if len(texto_apoio) > 200:
+                texto_apoio = texto_apoio[:200] + "..."
+            print(f"📖 Texto de Apoio: {texto_apoio}")
+            
+            # Perguntas
+            print(f"\n🤔 Perguntas:")
+            for i, pergunta in enumerate(questao.perguntas, 1):
+                pergunta_preview = pergunta[:150] + "..." if len(pergunta) > 150 else pergunta
+                print(f"   {i}. {pergunta_preview}")
+            
+            # Quesitos específicos
+            if questao.quesitos_especificos:
+                print(f"\n🎯 Quesitos Específicos:")
+                for i, quesito in enumerate(questao.quesitos_especificos, 1):
+                    print(f"   {i}. {quesito.quesito_variavel}")
+            
+        else:
+            print(f"❌ Status: Falha")
+            print(f"💥 Erro: {resultado.error_message}")
+            if resultado.flow_metadata.execution_time_seconds:
+                print(f"⏱️  Tempo até Erro: {resultado.flow_metadata.execution_time_seconds:.2f}s")
+        
+        print("\n" + "=" * 80)
+        print("🏁 EXECUÇÃO FINALIZADA")
+        print("=" * 80)
+        
+        # Retornar dados estruturados
+        return {
+            "sucesso": resultado.success,
+            "questao": resultado.questao,
+            "erro": resultado.error_message,
+            "tempo_execucao": resultado.flow_metadata.execution_time_seconds,
+            "arquivo_salvo": resultado.execution_info.get("arquivo_salvo"),
+            "disciplina": disciplina
+        }
+        
+    except Exception as e:
+        error_msg = f"Erro crítico na execução: {str(e)}"
+        print(f"\n💥 {error_msg}")
+        print(f"🔍 Detalhes técnicos:\n{traceback.format_exc()}")
+        
+        return {
+            "sucesso": False,
+            "questao": None,
+            "erro": error_msg,
+            "tempo_execucao": None,
+            "arquivo_salvo": None,
+            "disciplina": disciplina
+        }
+
+def executar_interativo():
+    """
+    Executa o sistema em modo interativo, solicitando inputs do usuário.
+    """
+    print("🏛️  GERADOR DE QUESTÕES JURÍDICAS ORAIS - MODO INTERATIVO")
+    print("=" * 60)
+    
+    # Exibir opções de disciplinas
+    print("\n📚 DISCIPLINAS DISPONÍVEIS:")
+    for i, disciplina in enumerate(MATERIAS_OPCOES, 1):
+        print(f"  {i:2d}. {disciplina}")
+    
+    # Selecionar disciplina
+    while True:
+        try:
+            opcao = input(f"\n👉 Selecione a disciplina (1-{len(MATERIAS_OPCOES)}): ").strip()
+            if not opcao:
+                disciplina = MATERIAS_OPCOES[0]  # Primeira opção como padrão
+                break
+            
+            opcao_num = int(opcao)
+            if 1 <= opcao_num <= len(MATERIAS_OPCOES):
+                disciplina = MATERIAS_OPCOES[opcao_num - 1]
+                break
+            else:
+                print(f"❌ Opção inválida. Digite um número entre 1 e {len(MATERIAS_OPCOES)}")
+        except ValueError:
+            print("❌ Digite apenas números")
+    
+    # Confirmar execução
+    print(f"\n🎯 CONFIGURAÇÃO FINAL:")
+    print(f"   📚 Disciplina: {disciplina}")
+    print(f"   💾 Arquivo será salvo automaticamente")
+    
+    confirm = input(f"\n✅ Prosseguir com a geração? (s/N): ").strip().lower()
+    if confirm not in ['s', 'sim', 'y', 'yes']:
+        print("❌ Execução cancelada pelo usuário")
+        return
+    
+    # Executar geração
+    return executar_questao_juridica(
+        disciplina=disciplina
+    )
 
 def main():
     """
-    Função principal que executa o sistema de geração de questões jurídicas.
+    Função principal - determina modo de execução baseado em argumentos.
+    """
+    import argparse
     
-    Este é o ponto de entrada unificado que utiliza o sistema refatorado
-    com todas as melhorias implementadas.
-    """
-    try:
-        # Importar o sistema refatorado
-        from oral_question_generation.main import main as sistema_refatorado
-        
-        print("=== SISTEMA DE GERAÇÃO DE QUESTÕES JURÍDICAS ===")
-        print("Versão Refatorada - Arquitetura Modular")
-        print("=" * 55)
-        
-        # Executar o sistema refatorado
-        sistema_refatorado()
-        
-    except ImportError as e:
-        print(f"❌ Erro de importação: {e}")
-        print("Verifique se todas as dependências estão instaladas.")
-        print("Execute: pip install -r requirements.txt")
-        sys.exit(1)
-        
-    except KeyboardInterrupt:
-        print("\n\n🛑 Execução interrompida pelo usuário.")
-        sys.exit(0)
-        
-    except Exception as e:
-        print(f"\n❌ Erro durante a execução: {e}")
-        print("\nPara mais informações, consulte os logs em 'logs/'")
-        sys.exit(1)
+    parser = argparse.ArgumentParser(
+        description="Sistema de Geração de Questões Jurídicas Orais",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Exemplos de uso:
+  python -m src.oral_question_generation.run                                    # Modo interativo
+  python -m src.oral_question_generation.run --disciplina "Direito Civil"      # Execução direta
+        """
+    )
+    
+    parser.add_argument(
+        "--disciplina",
+        type=str,
+        choices=MATERIAS_OPCOES,
+        help="Disciplina jurídica para a questão"
+    )
+    
 
-def executar_teste_rapido():
-    """
-    Executa um teste rápido do sistema com configurações padrão.
-    """
-    try:
-        from oral_question_generation.src.oral_question_generation.main import executar_sistema
-        
-        print("🧪 Executando teste rápido do sistema...")
-        
-        resultado = executar_sistema(
-            disciplina="Direito Constitucional",
-            nivel_complexidade="intermediário",
-            numero_perguntas=2,
-            ambiente="test"
+    
+    parser.add_argument(
+        "--no-save",
+        action="store_true",
+        help="Não salvar arquivo de saída"
+    )
+    
+    parser.add_argument(
+        "--quiet",
+        action="store_true",
+        help="Modo silencioso (apenas resultado final)"
+    )
+    
+    args = parser.parse_args()
+    
+    # Modo silencioso
+    if args.quiet:
+        import logging
+        logging.basicConfig(level=logging.ERROR)
+    
+    # Determinar modo de execução
+    if args.disciplina:
+        # Execução direta com argumentos
+        resultado = executar_questao_juridica(
+            disciplina=args.disciplina,
+            salvar_arquivo=not args.no_save
         )
         
-        print(f"\n✅ Teste concluído - Status: {resultado.status}")
-        
-        if resultado.questao:
-            print(f"📝 Questão gerada com sucesso!")
-            if (hasattr(resultado.questao, 'score_qualidade') and 
-                resultado.questao.score_qualidade is not None):
-                print(f"📊 Score de qualidade: {resultado.questao.score_qualidade:.2f}")
+        # Output estruturado para integração
+        if args.quiet:
+            if resultado["sucesso"]:
+                print(f"SUCCESS: {resultado['arquivo_salvo']}")
             else:
-                print("📊 Score de qualidade: não disponível")
+                print(f"ERROR: {resultado['erro']}")
+                sys.exit(1)
         
-        return resultado.status == "success"
+    else:
+        # Modo interativo
+        resultado = executar_interativo()
         
-    except Exception as e:
-        print(f"❌ Erro no teste: {e}")
-        return False
-
-def executar_batch_completo():
-    """
-    Executa o sistema em modo batch para todas as disciplinas.
-    """
-    try:
-        from oral_question_generation.src.oral_question_generation.main import executar_modo_batch
-        from oral_question_generation.constants import MATERIAS_OPCOES
-        
-        print("🔄 Executando processamento em lote...")
-        
-        executar_modo_batch(
-            disciplinas=MATERIAS_OPCOES[:5],  # Primeiras 5 disciplinas
-            output_dir="outputs/batch_completo"
-        )
-        
-    except Exception as e:
-        print(f"❌ Erro no batch: {e}")
-
-def verificar_dependencias():
-    """
-    Verifica se todas as dependências necessárias estão disponíveis.
-    """
-    dependencias_obrigatorias = [
-        "crewai",
-        "pydantic", 
-        "dotenv"
-    ]
-    
-    dependencias_opcionais = [
-        "qdrant_client",
-        "sentence_transformers"
-    ]
-    
-    print("🔍 Verificando dependências...")
-    
-    problemas = []
-    
-    for dep in dependencias_obrigatorias:
-        try:
-            __import__(dep)
-            print(f"  ✅ {dep}")
-        except ImportError:
-            problemas.append(f"❌ {dep} (OBRIGATÓRIA)")
-    
-    for dep in dependencias_opcionais:
-        try:
-            __import__(dep)
-            print(f"  ✅ {dep}")
-        except ImportError:
-            print(f"  ⚠️  {dep} (opcional - algumas funcionalidades podem não estar disponíveis)")
-    
-    if problemas:
-        print("\n🚨 PROBLEMAS ENCONTRADOS:")
-        for problema in problemas:
-            print(f"  {problema}")
-        print("\nInstale as dependências com: pip install -r requirements.txt")
-        return False
-    
-    print("✅ Todas as dependências obrigatórias estão disponíveis!")
-    return True
-
-def exibir_ajuda():
-    """
-    Exibe informações de ajuda sobre como usar o script.
-    """
-    print("""
-📖 AJUDA - Sistema de Geração de Questões Jurídicas
-
-USO:
-    python run.py [comando]
-
-COMANDOS DISPONÍVEIS:
-    
-    (sem comando)   - Executa o sistema em modo interativo
-    test           - Executa teste rápido do sistema  
-    batch          - Executa processamento em lote (5 disciplinas)
-    deps           - Verifica dependências instaladas
-    help           - Exibe esta ajuda
-
-EXEMPLOS:
-    python run.py                    # Modo interativo
-    python run.py test              # Teste rápido
-    python run.py "Direito Civil"   # Disciplina específica
-    python run.py batch             # Modo batch
-
-ARQUIVOS DE CONFIGURAÇÃO:
-    - .env                          # Chaves de API
-    - constants.py                  # Configurações do sistema
-    - logs/                        # Logs de execução
-    - outputs/                     # Questões geradas
-
-Para mais informações, consulte a documentação do projeto.
-""")
+        if resultado and not resultado["sucesso"]:
+            sys.exit(1)
 
 if __name__ == "__main__":
-    # Processar argumentos de linha de comando
-    if len(sys.argv) > 1:
-        comando = sys.argv[1].lower()
-        
-        if comando in ["help", "-h", "--help"]:
-            exibir_ajuda()
-        elif comando == "test":
-            if not verificar_dependencias():
-                sys.exit(1)
-            sucesso = executar_teste_rapido()
-            sys.exit(0 if sucesso else 1)
-        elif comando == "batch":
-            if not verificar_dependencias():
-                sys.exit(1)
-            executar_batch_completo()
-        elif comando == "deps":
-            verificar_dependencias()
-        else:
-            # Tratar como disciplina específica
-            disciplina = " ".join(sys.argv[1:])
-            try:
-                from oral_question_generation.src.oral_question_generation.main import executar_sistema, exibir_resultado
-                resultado = executar_sistema(disciplina)
-                exibir_resultado(resultado)
-            except Exception as e:
-                print(f"❌ Erro: {e}")
-                sys.exit(1)
-    else:
-        # Modo padrão (interativo)
-        if not verificar_dependencias():
-            sys.exit(1)
-        main() 
+
+    payload = {"disciplina": "Direito Constitucional"}
+    response = executar_questao_juridica(**payload)
+    print(response)

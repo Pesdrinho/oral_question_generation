@@ -1,13 +1,9 @@
-"""
-Ferramenta de busca vetorial com Qdrant para documentos jurídicos.
-
-Permite busca semântica em bases de conhecimento jurídico,
-incluindo legislação, jurisprudência e doutrina indexada.
-"""
-
-import os
+# Imports padrão
 import json
+import os
 from typing import Dict, List, Optional, Any, Union
+
+# Imports de terceiros
 from pydantic import BaseModel, Field
 
 try:

@@ -1,17 +1,12 @@
-"""
-Logger principal para o fluxo de execução do sistema.
-
-Gerencia logging estruturado com diferentes níveis e formatação
-específica para o contexto de geração de questões jurídicas.
-"""
-
-import logging
+# Imports padrão
 import json
+import logging
 import os
 from datetime import datetime
-from typing import Dict, Any, Optional, Union
 from pathlib import Path
+from typing import Dict, Any, Optional, Union
 
+# Imports locais
 from ..models.flow_models import FlowState, ExecutionStep, CrewType
 
 class FlowLogger:

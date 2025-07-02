@@ -1,11 +1,16 @@
+# Imports padrão
+import os
+from typing import Dict, Any
+
+# Imports de terceiros
+import yaml
 from crewai import Agent, Crew, Process, Task
 from crewai.project import CrewBase, agent, crew, task
-import os
-import yaml
+
+# Imports locais
 from ...llms import deepseek_chat, gemini_pro, gemini_flash, gpt4o_mini
 from ...models.crew_outputs import QuestionCrewOutput
 from ...tools import WebSearchTool
-from typing import Dict, Any
 
 # TODO: Definir os caminhos corretos para os PDFs ou tornar configurável
 # pdf_search_jurisprudencias_tool = PDFSearchTool(pdf='src/oral_question_generation/utils/sources/jurisprudencia_selecionada.pdf')

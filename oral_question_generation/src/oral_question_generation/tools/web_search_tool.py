@@ -1,13 +1,9 @@
-"""
-Ferramenta de busca web para pesquisa de informações jurídicas.
-
-Integra com APIs de busca para fornecer informações atualizadas
-sobre legislação, jurisprudência e doutrina jurídica.
-"""
-
-import os
+# Imports padrão
 import json
+import os
 from typing import Dict, List, Optional, Any, Type
+
+# Imports de terceiros
 from pydantic import BaseModel, Field
 
 # Importar BaseTool do CrewAI

@@ -1,18 +1,13 @@
-"""
-Ponto de entrada principal do sistema de geração de questões jurídicas.
-
-Este módulo fornece a interface principal para executar o sistema
-refatorado com todas as melhorias implementadas.
-"""
-
-import logging
-from typing import Optional
-from datetime import datetime
+# Imports padrão
 import asyncio
+import logging
+from datetime import datetime
+from typing import Optional
 
-from .models import FlowInput, FlowOutput
-from .flow import FlowManager
+# Imports locais
 from .constants import MATERIAS_OPCOES
+from .flow import FlowManager
+from .models import FlowInput, FlowOutput
 
 # Configurar logging para debug
 logging.basicConfig(
@@ -35,7 +30,6 @@ async def executar_fluxo_principal(flow_input: FlowInput) -> FlowOutput:
     logger.info(f"📚 Disciplina: {flow_input.disciplina}")
     logger.info(f"🔢 Número de perguntas: {flow_input.numero_perguntas}")
     logger.info(f"📊 Nível de complexidade: {flow_input.nivel_complexidade}")
-    logger.info(f"🏭 Ambiente: {flow_input.environment}")
     
     start_time = datetime.now()
     
@@ -181,8 +175,7 @@ async def executar_modo_interativo():
         flow_input = FlowInput(
             disciplina=disciplina,
             nivel_complexidade=nivel_complexidade,
-            numero_perguntas=numero_perguntas,
-            environment="dev" # Modo interativo roda em dev
+            numero_perguntas=numero_perguntas
         )
 
         # Executar sistema

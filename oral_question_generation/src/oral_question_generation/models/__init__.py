@@ -12,15 +12,12 @@ from .base import (
     QuesitoCriterio,
     QuesitosFixos,
     QuesitoPergunta,
-    PerguntaComResposta,
-    ReferenciaLegal,
     TopicoAvaliacao
 )
 
 from .crew_outputs import (
     QuestionCrewOutput,
-    AnswerCrewOutput,
-    FormatterCrewOutput
+    AnswerCrewOutput
 )
 
 from .flow_models import (
@@ -40,14 +37,11 @@ __all__ = [
     "QuesitoCriterio",
     "QuesitosFixos", 
     "QuesitoPergunta",
-    "PerguntaComResposta",
-    "ReferenciaLegal",
     "TopicoAvaliacao",
     
     # Crew outputs
     "QuestionCrewOutput",
-    "AnswerCrewOutput", 
-    "FormatterCrewOutput",
+    "AnswerCrewOutput",
     
     # Flow models
     "FlowState",

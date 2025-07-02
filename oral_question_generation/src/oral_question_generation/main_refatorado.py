@@ -1,20 +1,14 @@
-"""
-Ponto de entrada principal do sistema de geração de questões jurídicas.
-
-Este módulo fornece a interface principal para executar o sistema
-refatorado com todas as melhorias implementadas.
-"""
-
+# Imports padrão
 from typing import Optional
 
-from .models import FlowInput, FlowOutput
-from .flow import FlowManager
+# Imports locais
 from .constants import MATERIAS_OPCOES
+from .flow import FlowManager
+from .models import FlowInput, FlowOutput
 
 def executar_sistema(disciplina: str = None, 
                     nivel_complexidade: str = "intermediário",
-                    numero_perguntas: int = 2,
-                    ambiente: str = "dev") -> FlowOutput:
+                    numero_perguntas: int = 2) -> FlowOutput:
     """
     Executa o sistema de geração de questões jurídicas.
     
@@ -35,8 +29,7 @@ def executar_sistema(disciplina: str = None,
     flow_input = FlowInput(
         disciplina=disciplina,
         nivel_complexidade=nivel_complexidade,
-        numero_perguntas=numero_perguntas,
-        environment=ambiente
+        numero_perguntas=numero_perguntas
     )
     
     # Executar fluxo

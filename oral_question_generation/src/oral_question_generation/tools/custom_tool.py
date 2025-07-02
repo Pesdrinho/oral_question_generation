@@ -1,10 +1,4 @@
-"""
-Exemplo de ferramenta customizada para demonstração.
-
-Esta é uma ferramenta de exemplo que mostra como criar
-ferramentas personalizadas para o sistema CrewAI.
-"""
-
+# Imports padrão
 from typing import Type
 
 try:

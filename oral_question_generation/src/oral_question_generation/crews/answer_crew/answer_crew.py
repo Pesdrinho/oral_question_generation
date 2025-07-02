@@ -1,13 +1,18 @@
+# Imports padrão
+import json
+import os
+from typing import Dict, Any, List, Optional
+
+# Imports de terceiros
+import yaml
 from crewai import Agent, Crew, Process, Task
 from crewai.project import CrewBase, agent, crew, task
-import os
-import json
-import yaml
+
+# Imports locais
 from ...llms import deepseek_chat, gemini_pro, gemini_flash, gpt4_1_nano
-from ...models.crew_outputs import QuestionCrewOutput, AnswerCrewOutput
 from ...models.base import PerguntaComResposta
+from ...models.crew_outputs import QuestionCrewOutput, AnswerCrewOutput
 from ...tools import WebSearchTool, QdrantVectorTool
-from typing import Dict, Any, List, Optional
 
 @CrewBase
 class AnswerCrew:

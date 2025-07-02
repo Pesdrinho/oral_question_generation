@@ -1,20 +1,15 @@
-"""
-Modelo de saída final do sistema - QuestaoJuridica.
-
-Este módulo contém o modelo que representa o produto final
-do sistema: uma questão jurídica completa e estruturada.
-"""
-
-from typing import Dict, List, Optional
-from pydantic import BaseModel, Field
+# Imports padrão
 from datetime import datetime
+from typing import Dict, List, Optional
 
+# Imports de terceiros
+from pydantic import BaseModel, Field
+
+# Imports locais
 from .base import (
     QuesitosFixos, 
     QuesitoPergunta, 
-    ReferenciaLegal, 
-    TopicoAvaliacao,
-    PerguntaComResposta
+    TopicoAvaliacao
 )
 
 class QuestaoJuridica(BaseModel):
@@ -45,9 +40,7 @@ class QuestaoJuridica(BaseModel):
     perguntas: List[str] = Field(
         description="Lista de perguntas que compõem o núcleo da questão"
     )
-    perguntas_com_respostas: List[PerguntaComResposta] = Field(
-        description="Lista detalhada de perguntas com seus respectivos padrões de resposta"
-    )
+
     
     # Padrão de resposta integrado
     padrao_resposta_geral: str = Field(
@@ -60,15 +53,7 @@ class QuestaoJuridica(BaseModel):
         default_factory=list
     )
     
-    # Referências e fontes
-    referencias_legais: List[ReferenciaLegal] = Field(
-        description="Referências a dispositivos legais citados no padrão de resposta",
-        default_factory=list
-    )
-    fontes_consultadas: List[str] = Field(
-        description="Lista de fontes consultadas durante a geração",
-        default_factory=list
-    )
+
     
     # Quesitos de avaliação
     quesitos_fixos: QuesitosFixos = Field(
@@ -79,19 +64,7 @@ class QuestaoJuridica(BaseModel):
         default_factory=list
     )
     
-    # Metadados de qualidade
-    nivel_complexidade: str = Field(
-        description="Nível de complexidade da questão (básico, intermediário, avançado)",
-        default="intermediário"
-    )
-    score_qualidade: float = Field(
-        description="Score de qualidade da questão (0.0 a 1.0)",
-        default=0.0
-    )
-    cobertura_topicos: float = Field(
-        description="Percentual de cobertura dos tópicos de avaliação (0.0 a 1.0)",
-        default=0.0
-    )
+
     
     # Metadados de geração
     data_geracao: datetime = Field(
@@ -116,10 +89,6 @@ class QuestaoJuridica(BaseModel):
         description="Indica se a questão passou na validação estrutural",
         default=False
     )
-    pontos_melhoria: List[str] = Field(
-        description="Lista de pontos que podem ser melhorados na questão",
-        default_factory=list
-    )
     
     class Config:
         """Configuração do modelo Pydantic."""
@@ -138,8 +107,7 @@ class QuestaoJuridica(BaseModel):
                 "id_questao": self.id_questao,
                 "disciplina": self.disciplina,
                 "id_materia": self.id_materia,
-                "data_geracao": self.data_geracao.isoformat(),
-                "nivel_complexidade": self.nivel_complexidade
+                "data_geracao": self.data_geracao.isoformat()
             },
             "conteudo": {
                 "texto_apoio": self.texto_apoio,
@@ -152,15 +120,8 @@ class QuestaoJuridica(BaseModel):
                 "quesitos_fixos": self.quesitos_fixos.model_dump(),
                 "quesitos_especificos": [q.model_dump() for q in self.quesitos_especificos]
             },
-            "referencias": {
-                "referencias_legais": [r.model_dump() for r in self.referencias_legais],
-                "fontes_consultadas": self.fontes_consultadas
-            },
-            "qualidade": {
-                "score_qualidade": self.score_qualidade,
-                "cobertura_topicos": self.cobertura_topicos,
-                "validacao_estrutural": self.validacao_estrutural,
-                "pontos_melhoria": self.pontos_melhoria
+            "validacao": {
+                "validacao_estrutural": self.validacao_estrutural
             }
         }
     
@@ -170,8 +131,8 @@ class QuestaoJuridica(BaseModel):
         """
         return f"""
 Questão {self.id_questao} - {self.disciplina}
-Nível: {self.nivel_complexidade}
 Perguntas: {len(self.perguntas)}
-Score de Qualidade: {self.score_qualidade:.2f}
+Quesitos Fixos: 5 (padrão oral)
+Quesitos Variáveis: {len(self.quesitos_especificos)}
 Validação: {'✓' if self.validacao_estrutural else '✗'}
         """.strip() 
