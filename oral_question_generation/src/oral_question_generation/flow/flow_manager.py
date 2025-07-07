@@ -12,6 +12,11 @@ from ..constants import MATERIAS, OUTPUT_CONFIG
 from ..logging import FlowLogger
 from ..models.final_output import QuestaoJuridica
 from ..models.flow_models import FlowInput, FlowOutput, FlowMetadata
+from ..utils.error_handler import (
+    ErrorHandler, ErrorContext, ErrorCategory, ErrorSeverity,
+    error_handler_decorator, create_recovery_function,
+    LLMAPIError, DataProcessingError, ConfigurationError
+)
 
 class FlowManager:
     """
@@ -29,63 +34,96 @@ class FlowManager:
             logger: Logger para rastreamento (criado automaticamente se não fornecido)
         """
         self.logger = logger or FlowLogger()
+        self.error_handler = ErrorHandler(self.logger)
         
+        # Configurar contexto do logger
+        self.logger.set_context(
+            component="FlowManager",
+            operation="initialization"
+        )
+        
+        self.logger.info("FlowManager inicializado com sistema de tratamento de erros")
+        
+    @error_handler_decorator(
+        category=ErrorCategory.BUSINESS_LOGIC,
+        severity=ErrorSeverity.HIGH,
+        suppress=False
+    )
     def executar_fluxo_completo(
         self,
         disciplina: str,
         request_id: Optional[str] = None
     ) -> FlowOutput:
         """
-        Executa o fluxo completo de geração de questão jurídica.
+        Executa o fluxo completo de geração de questões.
         
         Args:
-            disciplina: Disciplina jurídica
+            disciplina: Disciplina jurídica para gerar a questão
             request_id: ID da requisição para rastreamento (opcional)
             
         Returns:
-            FlowOutput com resultado final e metadados
+            FlowOutput: Resultado da execução com questão ou erro
         """
-        # Criar metadados da execução
-        metadata = FlowMetadata()
+        # Configurar contexto para toda a execução
+        self.logger.set_context(
+            operation="fluxo_completo",
+            disciplina=disciplina,
+            request_id=request_id or f"flow_{int(time.time())}"
+        )
+        
+        # Inicializar metadados
+        metadata = FlowMetadata(start_time=datetime.now())
+        
+        self.logger.log_step_start("executar_fluxo_completo", disciplina=disciplina)
         
         try:
-            self.logger.info(f"Iniciando fluxo para disciplina: {disciplina}")
+            # Validar disciplina
+            self._validar_disciplina(disciplina)
             
-            # Criar input do fluxo
+            # Criar input estruturado
             flow_input = FlowInput(
                 disciplina=disciplina,
                 id_materia=MATERIAS.get(disciplina, "")
             )
             
-            # Executar fluxo
-            questao_resultado = self._executar_questao_flow(flow_input, metadata)
+            self.logger.info(f"Iniciando execução para disciplina: {disciplina}")
             
-            # Salvar arquivo se necessário
-            arquivo_salvo = None
-            if questao_resultado:
-                arquivo_salvo = self._salvar_questao_arquivo(questao_resultado, disciplina)
+            # Executar o fluxo principal com recovery
+            questao = self._executar_questao_flow_with_recovery(flow_input, metadata)
             
-            # Calcular tempo total
+            # Finalizar metadados com sucesso
             metadata.end_time = datetime.now()
             if metadata.start_time:
                 delta = metadata.end_time - metadata.start_time
                 metadata.execution_time_seconds = delta.total_seconds()
             
-            # Criar output final
+            self.logger.log_step_end(
+                "executar_fluxo_completo", 
+                duration=metadata.execution_time_seconds
+            )
+            
             return FlowOutput(
-                questao=questao_resultado,
-                success=questao_resultado is not None,
-                error_message=None,
+                questao=questao,
+                success=True,
                 execution_info={
-                    "arquivo_salvo": arquivo_salvo,
-                    "tempo_execucao": metadata.execution_time_seconds,
-                    "disciplina": disciplina
+                    "disciplina": disciplina,
+                    "questao_gerada": questao is not None,
+                    "tempo_execucao": metadata.execution_time_seconds
                 },
                 flow_metadata=metadata
             )
             
         except Exception as e:
-            self.logger.error(f"Erro na execução do fluxo: {str(e)}")
+            # Criar contexto de erro detalhado
+            error_context = ErrorContext(
+                function_name="executar_fluxo_completo",
+                module_name=self.__class__.__module__,
+                input_data={"disciplina": disciplina, "request_id": request_id},
+                system_state={"flow_step": "main_execution"}
+            )
+            
+            # Tratar erro através do sistema centralizado
+            custom_error = self.error_handler.handle_error(e, error_context, suppress=True)
             
             # Finalizar metadados com erro
             metadata.end_time = datetime.now()
@@ -93,16 +131,43 @@ class FlowManager:
                 delta = metadata.end_time - metadata.start_time
                 metadata.execution_time_seconds = delta.total_seconds()
             
+            self.logger.log_step_error("executar_fluxo_completo", e)
+            
             return FlowOutput(
                 questao=None,
                 success=False,
-                error_message=str(e),
+                error_message=custom_error.message,
                 execution_info={
                     "erro_ocorrido": True,
-                    "disciplina": disciplina
+                    "disciplina": disciplina,
+                    "categoria_erro": custom_error.category.value,
+                    "severidade": custom_error.severity.value,
+                    "sugestoes": custom_error.suggestions
                 },
                 flow_metadata=metadata
             )
+
+    @create_recovery_function(
+        fallback_value=None,
+        max_retries=2,
+        retry_delay=1.0
+    )
+    def _executar_questao_flow_with_recovery(
+        self, 
+        flow_input: FlowInput, 
+        metadata: FlowMetadata
+    ) -> Optional[QuestaoJuridica]:
+        """
+        Executa QuestaoFlow com mecanismo de recovery automático.
+        
+        Args:
+            flow_input: Input para o fluxo
+            metadata: Metadados para rastreamento
+            
+        Returns:
+            QuestaoJuridica gerada ou None em caso de falha total
+        """
+        return self._executar_questao_flow(flow_input, metadata)
     
     def _executar_questao_flow(
         self, 
@@ -120,7 +185,7 @@ class FlowManager:
             QuestaoJuridica gerada ou None em caso de erro
         """
         try:
-            # Instanciar o flow
+            # Instanciar o flow com error handler
             flow = QuestaoFlow(logger=self.logger)
             
             # Preparar estado inicial
@@ -129,32 +194,89 @@ class FlowManager:
                 "id_materia": flow_input.id_materia
             }
             
-            self.logger.info("Executando QuestaoFlow")
+            self.logger.log_step_start("questao_flow_execution")
             
             # Executar o flow
             result = flow.kickoff(inputs=initial_state)
             
-            # Extrair resultado final
-            if hasattr(result, 'formatter_output') and result.formatter_output:
-                return result.formatter_output
-            elif hasattr(result, '__dict__'):
-                # Buscar no estado final
+            # Extrair resultado final - usar métodos do flow para acessar o estado
+            formatter_output = None
+            
+            # Tentar acessar através dos métodos do flow
+            if hasattr(flow, '_get_state_value'):
+                formatter_output = flow._get_state_value('formatter_output')
+            
+            # Tentar acessar através do resultado direto
+            if not formatter_output and hasattr(result, 'formatter_output'):
+                formatter_output = result.formatter_output
+            
+            # Tentar acessar através do state do flow
+            if not formatter_output and hasattr(flow, 'state'):
+                if hasattr(flow.state, 'get'):
+                    formatter_output = flow.state.get('formatter_output')
+                else:
+                    formatter_output = getattr(flow.state, 'formatter_output', None)
+            
+            # Tentar acessar através do __dict__ do resultado
+            if not formatter_output and hasattr(result, '__dict__'):
                 state_dict = result.__dict__
-                if 'formatter_output' in state_dict:
-                    return state_dict['formatter_output']
+                formatter_output = state_dict.get('formatter_output')
+            
+            # Se encontrou o formatter_output, usar ele
+            if formatter_output:
+                self.logger.log_step_end("questao_flow_execution")
+                self.logger.info("Formatter output encontrado com sucesso")
+                return formatter_output
             
             # Se não encontrou, tentar construir questão final a partir dos dados disponíveis
             self.logger.warning("Output do formatter não encontrado, tentando construir questão final")
-            return self._construir_questao_final(result, flow_input.disciplina, flow_input.id_materia)
+            return self._construir_questao_final(flow, flow_input.disciplina, flow_input.id_materia)
             
         except Exception as e:
-            self.logger.error(f"Erro na execução do QuestaoFlow: {str(e)}")
-            # Tentar criar fallback final
-            return self._criar_questao_fallback_absoluto(flow_input.disciplina, flow_input.id_materia)
+            # Categorizar erro específico
+            if "api" in str(e).lower() or "token" in str(e).lower():
+                raise LLMAPIError(f"Erro na API: {str(e)}", api_provider="openai")
+            elif "data" in str(e).lower() or "format" in str(e).lower():
+                raise DataProcessingError(f"Erro no processamento: {str(e)}", data_type="questao_flow")
+            else:
+                raise  # Re-lança erro original para tratamento upstream
+    
+    @error_handler_decorator(
+        category=ErrorCategory.VALIDATION,
+        severity=ErrorSeverity.MEDIUM,
+        suppress=False
+    )
+    def _validar_disciplina(self, disciplina: str) -> str:
+        """
+        Valida se a disciplina é suportada pelo sistema.
+        
+        Args:
+            disciplina: Nome da disciplina a validar
+            
+        Returns:
+            Disciplina validada
+            
+        Raises:
+            ConfigurationError: Se disciplina não é suportada
+        """
+        if not disciplina or not disciplina.strip():
+            raise ConfigurationError("Disciplina não pode estar vazia", config_key="disciplina")
+        
+        disciplina_normalizada = disciplina.strip()
+        
+        if disciplina_normalizada not in MATERIAS:
+            disciplinas_disponiveis = list(MATERIAS.keys())
+            raise ConfigurationError(
+                f"Disciplina '{disciplina_normalizada}' não é suportada. "
+                f"Disciplinas disponíveis: {disciplinas_disponiveis}",
+                config_key="disciplinas_suportadas"
+            )
+        
+        return disciplina_normalizada
     
     def _construir_questao_final(
         self, 
-        flow_result: Any, 
+        flow: QuestaoFlow, 
         disciplina: str, 
         id_materia: str
     ) -> Optional[QuestaoJuridica]:
@@ -162,7 +284,7 @@ class FlowManager:
         Constrói questão final a partir dos resultados disponíveis do flow.
         
         Args:
-            flow_result: Resultado do flow
+            flow: Flow de geração de questão
             disciplina: Disciplina jurídica
             id_materia: ID da matéria
             
@@ -178,11 +300,37 @@ class FlowManager:
             answer_output = None
             quesitos_especificos = []
             
-            if hasattr(flow_result, '__dict__'):
-                state_dict = flow_result.__dict__
+            # Tentar extrair dados através de diferentes métodos
+            # Método 1: Se flow_result é o próprio flow com métodos de estado
+            if hasattr(flow, '_get_state_value'):
+                question_output = flow._get_state_value('question_output')
+                answer_output = flow._get_state_value('answer_output')
+                quesitos_especificos = flow._get_state_value('quesitos_especificos', [])
+                self.logger.info("Dados extraídos através dos métodos do flow")
+            
+            # Método 2: Se flow_result tem estado acessível
+            elif hasattr(flow, 'state'):
+                if hasattr(flow.state, 'get'):
+                    question_output = flow.state.get('question_output')
+                    answer_output = flow.state.get('answer_output')  
+                    quesitos_especificos = flow.state.get('quesitos_especificos', [])
+                else:
+                    question_output = getattr(flow.state, 'question_output', None)
+                    answer_output = getattr(flow.state, 'answer_output', None)
+                    quesitos_especificos = getattr(flow.state, 'quesitos_especificos', [])
+                self.logger.info("Dados extraídos através do estado do flow")
+            
+            # Método 3: Acessar através do __dict__
+            elif hasattr(flow, '__dict__'):
+                state_dict = flow.__dict__
                 question_output = state_dict.get('question_output')
                 answer_output = state_dict.get('answer_output')
                 quesitos_especificos = state_dict.get('quesitos_especificos', [])
+                self.logger.info("Dados extraídos através do __dict__")
+                
+            self.logger.info(f"Question output encontrado: {question_output is not None}")
+            self.logger.info(f"Answer output encontrado: {answer_output is not None}")
+            self.logger.info(f"Quesitos específicos encontrados: {len(quesitos_especificos) if quesitos_especificos else 0}")
             
             # Se não temos quesitos específicos, tentar gerar
             if not quesitos_especificos and question_output:
@@ -197,21 +345,28 @@ class FlowManager:
                             texto_apoio=texto_apoio,
                             logger=self.logger
                         )
+                        self.logger.info(f"Quesitos específicos gerados via LLM: {len(quesitos_especificos)}")
                 except Exception as e:
                     self.logger.warning(f"Erro ao gerar quesitos específicos: {str(e)}")
                     quesitos_especificos = []
             
             # Se temos os dados básicos, tentar formatação determinística
             if question_output and answer_output:
-                return formatar_questao_juridica_deterministicamente(
+                self.logger.info("Tentando formatação determinística com dados completos")
+                questao_final = formatar_questao_juridica_deterministicamente(
                     question_output=question_output,
                     answer_output=answer_output,
                     quesitos_especificos=quesitos_especificos,
                     disciplina=disciplina,
                     id_materia=id_materia
                 )
+                self.logger.info("Formatação determinística concluída com sucesso")
+                return questao_final
+            else:
+                self.logger.warning("Dados insuficientes para formatação determinística")
             
             # Fallback para dados incompletos
+            self.logger.warning("Usando fallback absoluto devido a dados incompletos")
             return self._criar_questao_fallback_absoluto(disciplina, id_materia)
             
         except Exception as e:

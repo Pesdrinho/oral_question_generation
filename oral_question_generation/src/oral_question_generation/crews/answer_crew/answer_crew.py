@@ -137,7 +137,7 @@ class AnswerCrew:
         
         return Agent(
             config=config_source,
-            llm=deepseek_chat,
+            llm=gemini_flash,
             tools=tools,
             verbose=True,
             allow_delegation=False,

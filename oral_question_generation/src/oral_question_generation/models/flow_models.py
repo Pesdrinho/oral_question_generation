@@ -18,16 +18,18 @@ class CrewType(str, Enum):
 class ExecutionStatus(str, Enum):
     """Status de execução das etapas."""
     PENDING = "pending"
-    RUNNING = "running"
+    RUNNING = "running" 
     COMPLETED = "completed"
     FAILED = "failed"
     SKIPPED = "skipped"
 
 class FlowInput(BaseModel):
     """
-    Modelo de input para inicialização do fluxo.
+    Modelo de input para inicialização do fluxo de questões orais.
     """
     disciplina: str = Field(description="Disciplina jurídica para a questão")
+    numero_perguntas: int = Field(description="Número de perguntas a gerar", default=2)
+    environment: str = Field(description="Ambiente de execução", default="prod")
     id_materia: str = Field(description="ID único da matéria", default="")
 
 class FlowMetadata(BaseModel):
@@ -38,9 +40,9 @@ class FlowMetadata(BaseModel):
         description="ID único do fluxo",
         default_factory=lambda: str(uuid.uuid4())
     )
-    start_time: datetime = Field(
+    start_time: Optional[datetime] = Field(
         description="Timestamp de início da execução",
-        default_factory=datetime.now
+        default=None
     )
     end_time: Optional[datetime] = Field(
         description="Timestamp de fim da execução",
@@ -54,7 +56,7 @@ class FlowMetadata(BaseModel):
         description="Tempo total de execução em segundos",
         default=None
     )
-
+    
 class ExecutionStep(BaseModel):
     """
     Modelo para representar uma etapa de execução.
@@ -84,7 +86,7 @@ class ExecutionStep(BaseModel):
 
 class FlowState(BaseModel):
     """
-    Estado simplificado do fluxo de geração de questões.
+    Estado simplificado do fluxo de geração de questões orais.
     """
     state_id: str = Field(
         description="ID único do estado",
@@ -131,12 +133,14 @@ class FlowState(BaseModel):
 
 class FlowOutput(BaseModel):
     """
-    Output final do fluxo de geração.
+    Output final do fluxo de geração de questões orais.
     """
     questao: Optional[Any] = Field(
-        description="Questão jurídica gerada",
+        description="Questão jurídica oral gerada",
         default=None
     )
+    status: str = Field(description="Status da execução", default="success")
+    mensagem: str = Field(description="Mensagem descritiva do resultado", default="")
     success: bool = Field(description="Indica se a execução foi bem-sucedida")
     error_message: Optional[str] = Field(
         description="Mensagem de erro, se houver",
@@ -145,5 +149,6 @@ class FlowOutput(BaseModel):
     execution_info: Dict[str, Any] = Field(
         description="Informações de execução",
         default_factory=dict
-    )
-    flow_metadata: FlowMetadata = Field(description="Metadados da execução") 
+    ) 
+    flow_metadata: FlowMetadata = Field(description="Metadados da execução")
+    arquivo_salvo: Optional[str] = Field(description="Caminho do arquivo salvo", default=None) 

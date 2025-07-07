@@ -150,10 +150,10 @@ OUTPUT_CONFIG = {
 
 # Configurações de sistema
 SYSTEM_CONFIG = {
-    "debug": True,
-    "save_intermediate": False,
-    "log_level": "INFO",
-    "mock_apis": False
-}
+        "debug": True,
+        "save_intermediate": False,
+        "log_level": "INFO", 
+        "mock_apis": False
+    }
 
  

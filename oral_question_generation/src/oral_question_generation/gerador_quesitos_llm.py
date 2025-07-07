@@ -127,39 +127,35 @@ class GeradorQuesitosLLM:
         for i, pergunta in enumerate(perguntas, 1):
             perguntas_texto += f"Pergunta {i}: {pergunta}\n"
         
-        prompt = f"""Você é um especialista em avaliação de provas orais jurídicas.
+        prompt = f"""Você é um especialista em avaliação jurídica para concursos orais.
+
+Baseado nas perguntas abaixo sobre {disciplina}, gere quesitos específicos de avaliação.
+
+PERGUNTAS:
+{perguntas_texto}
 
 {contexto}
 
-{perguntas_texto}
-
-Sua tarefa é criar EXATAMENTE 1 quesito específico para cada pergunta (total: {len(perguntas)} quesitos).
-
-Cada quesito deve:
-1. Ser específico para o conteúdo da pergunta
-2. Avaliar conhecimento técnico-jurídico relevante
-3. Ter 4 níveis de conceito (0, 1, 2, 3)
-
-FORMATO DE RESPOSTA (JSON):
+FORMATO DE RESPOSTA OBRIGATÓRIO:
 {{
   "quesitos": [
     {{
-      "quesito_variavel": "Título específico do quesito 1",
-      "criterios": {{
-        "conceito_0": "Descrição conceito 0",
-        "conceito_1": "Descrição conceito 1", 
-        "conceito_2": "Descrição conceito 2",
-        "conceito_3": "Descrição conceito 3"
-      }}
+      "pergunta_relacionada": "Primeira pergunta específica",
+      "criterio_especifico": "Critério específico de avaliação para esta pergunta", 
+      "conceitos_avaliacao": [
+        "Conceito para conhecimento inadequado/insuficiente",
+        "Conceito para conhecimento parcial/básico",
+        "Conceito para conhecimento adequado/completo"
+      ]
     }},
     {{
-      "quesito_variavel": "Título específico do quesito 2",
-      "criterios": {{
-        "conceito_0": "Descrição conceito 0",
-        "conceito_1": "Descrição conceito 1",
-        "conceito_2": "Descrição conceito 2", 
-        "conceito_3": "Descrição conceito 3"
-      }}
+      "pergunta_relacionada": "Segunda pergunta específica",
+      "criterio_especifico": "Critério específico de avaliação para esta pergunta",
+      "conceitos_avaliacao": [
+        "Conceito para conhecimento inadequado/insuficiente", 
+        "Conceito para conhecimento parcial/básico",
+        "Conceito para conhecimento adequado/completo"
+      ]
     }}
   ]
 }}
@@ -265,13 +261,13 @@ Retorne APENAS o JSON, sem explicações adicionais."""
         quesitos = []
         for i, pergunta in enumerate(perguntas, 1):
             quesito = QuesitoPergunta(
-                quesito_variavel=f"Capacidade de responder à pergunta {i} sobre {disciplina}",
-                criterios=QuesitoCriterio(
-                    conceito_0="Não aborda os aspectos essenciais da pergunta",
-                    conceito_1="Aborda superficialmente os aspectos da pergunta",
-                    conceito_2="Aborda satisfatoriamente os aspectos da pergunta",
-                    conceito_3="Aborda com profundidade e precisão todos os aspectos da pergunta"
-                )
+                pergunta_relacionada=f"Analise a capacidade de responder à pergunta {i} sobre {disciplina}",
+                criterio_especifico=f"Deve demonstrar conhecimento adequado sobre {disciplina} para responder à pergunta de forma completa",
+                conceitos_avaliacao=[
+                    "Não aborda os aspectos essenciais da pergunta ou demonstra conhecimento inadequado",
+                    "Aborda superficialmente os aspectos da pergunta com conhecimento básico",
+                    "Aborda satisfatoriamente todos os aspectos da pergunta com conhecimento adequado"
+                ]
             )
             quesitos.append(quesito)
         
@@ -290,13 +286,13 @@ Retorne APENAS o JSON, sem explicações adicionais."""
         quesitos_extras = []
         for i in range(quantidade):
             quesito = {
-                "quesito_variavel": f"Conhecimento complementar {i+1}",
-                "criterios": {
-                    "conceito_0": "Conhecimento insuficiente",
-                    "conceito_1": "Conhecimento básico",
-                    "conceito_2": "Conhecimento satisfatório", 
-                    "conceito_3": "Conhecimento avançado"
-                }
+                "pergunta_relacionada": f"Analise conhecimento complementar {i+1}",
+                "criterio_especifico": f"Deve demonstrar conhecimento jurídico complementar adequado",
+                "conceitos_avaliacao": [
+                    "Conhecimento insuficiente ou inadequado",
+                    "Conhecimento básico com análise superficial",
+                    "Conhecimento satisfatório com análise adequada"
+                ]
             }
             quesitos_extras.append(quesito)
         
@@ -313,13 +309,13 @@ Retorne APENAS o JSON, sem explicações adicionais."""
             QuesitoPergunta genérico
         """
         return QuesitoPergunta(
-            quesito_variavel=f"Avaliação geral da pergunta {numero}",
-            criterios=QuesitoCriterio(
-                conceito_0="Resposta inadequada ou incorreta",
-                conceito_1="Resposta parcialmente correta",
-                conceito_2="Resposta correta e adequada",
-                conceito_3="Resposta exemplar e completa"
-            )
+            pergunta_relacionada=f"Analise a avaliação geral da pergunta {numero}",
+            criterio_especifico="Deve demonstrar conhecimento jurídico adequado e capacidade de análise",
+            conceitos_avaliacao=[
+                "Resposta inadequada ou incorreta com conhecimento insuficiente",
+                "Resposta parcialmente correta com conhecimento básico",
+                "Resposta correta e adequada com conhecimento completo"
+            ]
         )
 
 

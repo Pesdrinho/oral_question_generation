@@ -2,336 +2,457 @@
 import json
 import logging
 import os
+import sys
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, Any, Optional, Union
+from typing import Any, Dict, List, Optional, Union
+from enum import Enum
 
-# Imports locais
-from ..models.flow_models import FlowState, ExecutionStep, CrewType
+# Imports de terceiros
+from pydantic import BaseModel, Field
+
+class LogLevel(Enum):
+    """Níveis de log customizados."""
+    TRACE = 5
+    DEBUG = 10
+    INFO = 20
+    WARNING = 30
+    ERROR = 40
+    CRITICAL = 50
+
+class LogContext(BaseModel):
+    """Contexto estruturado para logging."""
+    
+    correlation_id: Optional[str] = Field(default=None, description="ID de correlação para rastreamento")
+    user_id: Optional[str] = Field(default=None, description="ID do usuário")
+    session_id: Optional[str] = Field(default=None, description="ID da sessão")
+    request_id: Optional[str] = Field(default=None, description="ID da requisição")
+    component: Optional[str] = Field(default=None, description="Componente que gerou o log")
+    operation: Optional[str] = Field(default=None, description="Operação sendo executada")
+    disciplina: Optional[str] = Field(default=None, description="Disciplina jurídica em processamento")
+    step: Optional[str] = Field(default=None, description="Etapa do fluxo")
+    metadata: Dict[str, Any] = Field(default_factory=dict, description="Metadados adicionais")
+
+class StructuredLogRecord(BaseModel):
+    """Registro de log estruturado."""
+    
+    timestamp: datetime = Field(default_factory=datetime.now)
+    level: str = Field(description="Nível do log")
+    message: str = Field(description="Mensagem do log")
+    logger_name: str = Field(description="Nome do logger")
+    module: Optional[str] = Field(default=None, description="Módulo de origem")
+    function: Optional[str] = Field(default=None, description="Função de origem")
+    line_number: Optional[int] = Field(default=None, description="Número da linha")
+    context: Optional[LogContext] = Field(default=None, description="Contexto do log")
+    extra_data: Dict[str, Any] = Field(default_factory=dict, description="Dados extras")
+    exception_info: Optional[str] = Field(default=None, description="Informações de exceção")
 
 class FlowLogger:
     """
     Logger principal para o fluxo de execução.
     
-    Fornece logging estruturado com context específico para
-    crews, steps e dados intermediários.
+    Fornece logging estruturado, contextual e configurável
+    para todo o sistema de geração de questões jurídicas.
     """
     
     def __init__(
         self, 
-        name: str = "questao_flow",
-        log_level: str = "INFO",
-        log_dir: str = "logs",
-        save_intermediate: bool = True
+        name: str = "oral_question_generation",
+        level: Union[str, int] = logging.INFO,
+        log_dir: Optional[str] = None,
+        structured_logging: bool = True,
+        console_output: bool = True,
+        file_output: bool = True,
+        max_file_size: int = 10 * 1024 * 1024,  # 10MB
+        backup_count: int = 5,
+        context: Optional[LogContext] = None
     ):
-        """
-        Inicializa o FlowLogger.
-        
-        Args:
-            name: Nome do logger
-            log_level: Nível de logging (DEBUG, INFO, WARNING, ERROR)
-            log_dir: Diretório para salvar logs
-            save_intermediate: Se deve salvar dados intermediários
-        """
         self.name = name
-        self.log_dir = Path(log_dir)
-        self.save_intermediate = save_intermediate
+        self.structured_logging = structured_logging
+        self.context = context or LogContext()
+        self.log_records: List[StructuredLogRecord] = []
+        self.max_records = 1000
         
-        # Criar diretório de logs se não existir
-        self.log_dir.mkdir(exist_ok=True)
+        # Configurar logger base
+        self.logger = logging.getLogger(name)
+        self.logger.setLevel(level)
         
-        # Configurar logger
-        self.logger = self._setup_logger(log_level)
+        # Limpar handlers existentes para evitar duplicação
+        self.logger.handlers.clear()
         
-        # Arquivo para dados intermediários
-        self.intermediate_dir = self.log_dir / "intermediate"
-        if self.save_intermediate:
-            self.intermediate_dir.mkdir(exist_ok=True)
+        # Configurar formatters
+        self._setup_formatters()
+        
+        # Configurar handlers
+        if console_output:
+            self._setup_console_handler()
+        
+        if file_output:
+            self._setup_file_handler(log_dir, max_file_size, backup_count)
+        
+        # Adicionar handler personalizado para captura estruturada
+        if structured_logging:
+            self._setup_structured_handler()
+        
+        # Log inicial
+        self.info("FlowLogger initialized", extra={"config": {
+            "structured_logging": structured_logging,
+            "console_output": console_output,
+            "file_output": file_output,
+            "level": level
+        }})
     
-    def _setup_logger(self, log_level: str) -> logging.Logger:
-        """Configura o logger com formatação estruturada."""
-        logger = logging.getLogger(self.name)
-        logger.setLevel(getattr(logging, log_level.upper()))
+    def _setup_formatters(self):
+        """Configura formatters para diferentes tipos de output."""
         
-        # Evitar duplicação de handlers
-        if logger.handlers:
-            return logger
-        
-        # Handler para arquivo
-        log_file = self.log_dir / f"{self.name}_{datetime.now().strftime('%Y%m%d')}.log"
-        file_handler = logging.FileHandler(log_file, encoding='utf-8')
-        file_handler.setLevel(getattr(logging, log_level.upper()))
-        
-        # Handler para console
-        console_handler = logging.StreamHandler()
-        console_handler.setLevel(getattr(logging, log_level.upper()))
-        
-        # Formatador estruturado
-        formatter = logging.Formatter(
-            '%(asctime)s | %(levelname)-8s | %(name)s | %(funcName)s:%(lineno)d | %(message)s',
+        # Formatter para console (mais limpo)
+        self.console_formatter = logging.Formatter(
+            fmt='%(asctime)s | %(levelname)-8s | %(name)s | %(message)s',
             datefmt='%Y-%m-%d %H:%M:%S'
         )
         
-        file_handler.setFormatter(formatter)
-        console_handler.setFormatter(formatter)
-        
-        logger.addHandler(file_handler)
-        logger.addHandler(console_handler)
-        
-        return logger
-    
-    def flow_started(self, flow_state: FlowState):
-        """Log do início do fluxo."""
-        # Verificar valores antes de formatar
-        state_id = getattr(flow_state, 'state_id', 'unknown')
-        disciplina = getattr(flow_state, 'disciplina', 'N/A')
-        id_materia = getattr(flow_state, 'id_materia', '') or 'N/A'
-        
-        self.logger.info(
-            f"🚀 FLUXO INICIADO | "
-            f"ID: {state_id} | "
-            f"Disciplina: {disciplina} | "
-            f"Matéria: {id_materia}"
+        # Formatter para arquivo (mais detalhado)
+        self.file_formatter = logging.Formatter(
+            fmt='%(asctime)s | %(levelname)-8s | %(name)s | %(funcName)s:%(lineno)d | %(message)s',
+            datefmt='%Y-%m-%d %H:%M:%S'
         )
         
-        if self.save_intermediate:
-            self._save_state_snapshot(flow_state, "flow_start")
+        # Formatter para logs estruturados (JSON)
+        self.json_formatter = JsonFormatter()
     
-    def flow_completed(self, flow_state: FlowState):
-        """Log da conclusão do fluxo."""
-        # Verificar valores antes de formatar
-        state_id = getattr(flow_state, 'state_id', 'unknown')
+    def _setup_console_handler(self):
+        """Configura handler para saída no console."""
         
-        duration = None
-        if (hasattr(flow_state, 'metadata') and flow_state.metadata and
-            hasattr(flow_state.metadata, 'execution_end') and flow_state.metadata.execution_end and
-            hasattr(flow_state.metadata, 'execution_start') and flow_state.metadata.execution_start):
-            duration = (flow_state.metadata.execution_end - flow_state.metadata.execution_start).total_seconds()
+        console_handler = logging.StreamHandler(sys.stdout)
+        console_handler.setFormatter(self.console_formatter)
         
-        duration_str = f"{duration:.2f}s" if duration is not None else "N/A"
+        # Filtro para cores no console (se suportado)
+        if hasattr(sys.stdout, 'isatty') and sys.stdout.isatty():
+            console_handler.addFilter(ColorLogFilter())
         
-        tokens_used = 0
-        if (hasattr(flow_state, 'metadata') and flow_state.metadata and
-            hasattr(flow_state.metadata, 'total_tokens_used')):
-            tokens_used = flow_state.metadata.total_tokens_used or 0
+        self.logger.addHandler(console_handler)
+    
+    def _setup_file_handler(self, log_dir: Optional[str], max_file_size: int, backup_count: int):
+        """Configura handler para saída em arquivo."""
         
-        is_completed = getattr(flow_state, 'is_completed', False)
-        has_errors = getattr(flow_state, 'has_errors', True)
+        from logging.handlers import RotatingFileHandler
         
-        self.logger.info(
-            f"✅ FLUXO CONCLUÍDO | "
-            f"ID: {state_id} | "
-            f"Duração: {duration_str} | "
-            f"Tokens: {tokens_used} | "
-            f"Sucesso: {is_completed and not has_errors}"
+        # Determinar diretório de logs
+        if log_dir is None:
+            log_dir = os.path.join(os.getcwd(), "logs")
+        
+        # Criar diretório se não existir
+        Path(log_dir).mkdir(parents=True, exist_ok=True)
+        
+        # Configurar arquivo de log principal
+        log_file = os.path.join(log_dir, f"{self.name}.log")
+        file_handler = RotatingFileHandler(
+            log_file,
+            maxBytes=max_file_size,
+            backupCount=backup_count,
+            encoding='utf-8'
+        )
+        file_handler.setFormatter(self.file_formatter)
+        
+        self.logger.addHandler(file_handler)
+        
+        # Configurar arquivo de log estruturado (JSON)
+        if self.structured_logging:
+            json_log_file = os.path.join(log_dir, f"{self.name}_structured.log")
+            json_handler = RotatingFileHandler(
+                json_log_file,
+                maxBytes=max_file_size,
+                backupCount=backup_count,
+                encoding='utf-8'
+            )
+            json_handler.setFormatter(self.json_formatter)
+            self.logger.addHandler(json_handler)
+    
+    def _setup_structured_handler(self):
+        """Configura handler para captura estruturada em memória."""
+        
+        class StructuredMemoryHandler(logging.Handler):
+            def __init__(self, flow_logger):
+                super().__init__()
+                self.flow_logger = flow_logger
+            
+            def emit(self, record):
+                self.flow_logger._add_structured_record(record)
+        
+        structured_handler = StructuredMemoryHandler(self)
+        self.logger.addHandler(structured_handler)
+    
+    def _add_structured_record(self, record: logging.LogRecord):
+        """Adiciona registro estruturado à memória."""
+        
+        # Extrair informações do record
+        structured_record = StructuredLogRecord(
+            level=record.levelname,
+            message=record.getMessage(),
+            logger_name=record.name,
+            module=getattr(record, 'module', None),
+            function=getattr(record, 'funcName', None),
+            line_number=getattr(record, 'lineno', None),
+            context=self.context,
+            extra_data=getattr(record, 'extra_data', {}),
+            exception_info=record.exc_text if record.exc_info else None
         )
         
-        if self.save_intermediate:
-            self._save_state_snapshot(flow_state, "flow_complete")
-    
-    def step_started(self, step: ExecutionStep, flow_state: FlowState):
-        """Log do início de uma etapa."""
-        # Verificar valores antes de formatar
-        crew_type = getattr(step, 'crew_type', None)
-        crew_type_str = crew_type.value if crew_type and hasattr(crew_type, 'value') else 'unknown'
-        step_id = getattr(step, 'step_id', 'unknown')
-        state_id = getattr(flow_state, 'state_id', 'unknown')
+        self.log_records.append(structured_record)
         
-        self.logger.info(
-            f"🔄 ETAPA INICIADA | "
-            f"Crew: {crew_type_str} | "
-            f"Step ID: {step_id} | "
-            f"Flow: {state_id}"
+        # Limitar número de registros em memória
+        if len(self.log_records) > self.max_records:
+            self.log_records = self.log_records[-self.max_records:]
+    
+    def set_context(self, **kwargs):
+        """Define contexto para logs subsequentes."""
+        
+        for key, value in kwargs.items():
+            if hasattr(self.context, key):
+                setattr(self.context, key, value)
+            else:
+                self.context.metadata[key] = value
+    
+    def update_context(self, context: LogContext):
+        """Atualiza contexto completo."""
+        self.context = context
+    
+    def with_context(self, **kwargs) -> 'FlowLogger':
+        """Retorna novo logger com contexto temporário."""
+        
+        new_context = LogContext(**self.context.model_dump())
+        for key, value in kwargs.items():
+            if hasattr(new_context, key):
+                setattr(new_context, key, value)
+            else:
+                new_context.metadata[key] = value
+        
+        new_logger = FlowLogger(
+            name=f"{self.name}.contextualized",
+            level=self.logger.level,
+            structured_logging=self.structured_logging,
+            context=new_context
         )
         
-        # Log dos dados de entrada (sem mostrar conteúdo completo)
-        if hasattr(step, 'input_data') and step.input_data:
-            input_summary = self._summarize_data(step.input_data)
-            self.logger.debug(f"📥 Input Data Summary: {input_summary}")
+        return new_logger
     
-    def step_completed(self, step: ExecutionStep, flow_state: FlowState, output_data: Dict[str, Any]):
-        """Log da conclusão de uma etapa."""
-        # Verificar valores antes de formatar
-        crew_type = getattr(step, 'crew_type', None)
-        crew_type_str = crew_type.value if crew_type and hasattr(crew_type, 'value') else 'unknown'
-        
-        duration = getattr(step, 'duration_seconds', 0) or 0
-        tokens_used = getattr(step, 'tokens_used', 0) or 0
-        
-        status = getattr(step, 'status', None)
-        status_str = status.value if status and hasattr(status, 'value') else 'unknown'
-        
-        self.logger.info(
-            f"✅ ETAPA CONCLUÍDA | "
-            f"Crew: {crew_type_str} | "
-            f"Duração: {duration:.2f}s | "
-            f"Tokens: {tokens_used} | "
-            f"Status: {status_str}"
-        )
-        
-        # Log do resumo dos dados de saída
-        output_summary = self._summarize_data(output_data)
-        self.logger.debug(f"📤 Output Data Summary: {output_summary}")
-        
-        if self.save_intermediate:
-            self._save_step_data(step, output_data, getattr(flow_state, 'state_id', 'unknown'))
+    def trace(self, message: str, **kwargs):
+        """Log nivel TRACE (mais detalhado que DEBUG)."""
+        self._log(LogLevel.TRACE.value, message, **kwargs)
     
-    def step_failed(self, step: ExecutionStep, flow_state: FlowState, error: str):
-        """Log de falha em uma etapa."""
-        # Verificar valores antes de formatar
-        crew_type = getattr(step, 'crew_type', None)
-        crew_type_str = crew_type.value if crew_type and hasattr(crew_type, 'value') else 'unknown'
-        step_id = getattr(step, 'step_id', 'unknown')
-        retry_count = getattr(step, 'retry_count', 0) or 0
-        
-        self.logger.error(
-            f"❌ ETAPA FALHOU | "
-            f"Crew: {crew_type_str} | "
-            f"Step ID: {step_id} | "
-            f"Erro: {error} | "
-            f"Retry: {retry_count}"
-        )
-        
-        if self.save_intermediate:
-            self._save_error_data(step, error, getattr(flow_state, 'state_id', 'unknown'))
+    def debug(self, message: str, **kwargs):
+        """Log nivel DEBUG."""
+        self._log(logging.DEBUG, message, **kwargs)
     
-    def data_transfer(self, source: str, target: str, data: Any, flow_id: str):
-        """Log da transferência de dados entre componentes."""
-        data_summary = self._summarize_data(data)
-        
-        self.logger.info(
-            f"📡 TRANSFERÊNCIA DE DADOS | "
-            f"{source} → {target} | "
-            f"Tipo: {type(data).__name__} | "
-            f"Resumo: {data_summary} | "
-            f"Flow: {flow_id}"
-        )
-        
-        if self.save_intermediate:
-            self._save_transfer_data(source, target, data, flow_id)
+    def info(self, message: str, **kwargs):
+        """Log nivel INFO."""
+        self._log(logging.INFO, message, **kwargs)
     
-    def validation_result(self, validation_type: str, success: bool, details: str, flow_id: str):
-        """Log de resultados de validação."""
-        status = "✅ PASSOU" if success else "❌ FALHOU"
-        
-        self.logger.info(
-            f"🔍 VALIDAÇÃO | "
-            f"Tipo: {validation_type} | "
-            f"Status: {status} | "
-            f"Detalhes: {details} | "
-            f"Flow: {flow_id}"
-        )
+    def warning(self, message: str, **kwargs):
+        """Log nivel WARNING."""
+        self._log(logging.WARNING, message, **kwargs)
     
-    def _summarize_data(self, data: Any) -> str:
-        """Cria um resumo dos dados para logging."""
-        if data is None:
-            return "None"
-        
-        if isinstance(data, dict):
-            keys = list(data.keys())[:5]  # Primeiras 5 chaves
-            return f"Dict({len(data)} keys: {keys})"
-        
-        if isinstance(data, list):
-            return f"List({len(data)} items)"
-        
-        if isinstance(data, str):
-            return f"String({len(data)} chars)"
-        
-        if hasattr(data, 'model_dump'):  # Pydantic model
-            return f"{type(data).__name__}(Pydantic)"
-        
-        return f"{type(data).__name__}"
+    def error(self, message: str, **kwargs):
+        """Log nivel ERROR."""
+        self._log(logging.ERROR, message, **kwargs)
     
-    def _save_state_snapshot(self, flow_state: FlowState, suffix: str):
-        """Salva snapshot do estado do fluxo."""
-        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-        filename = f"state_{flow_state.state_id}_{suffix}_{timestamp}.json"
-        filepath = self.intermediate_dir / filename
+    def critical(self, message: str, **kwargs):
+        """Log nivel CRITICAL."""
+        self._log(logging.CRITICAL, message, **kwargs)
+    
+    def _log(self, level: int, message: str, **kwargs):
+        """Método interno para logging com contexto."""
+        
+        # Adicionar contexto aos kwargs
+        extra_data = kwargs.pop('extra', {})
+        extra_data.update(kwargs)
+        
+        # Incluir contexto atual
+        if self.context:
+            extra_data['context'] = self.context.model_dump()
+        
+        self.logger.log(level, message, extra={'extra_data': extra_data})
+    
+    def log_step_start(self, step_name: str, **kwargs):
+        """Log específico para início de etapa."""
+        
+        self.set_context(step=step_name, operation="step_start")
+        self.info(f"🚀 Iniciando etapa: {step_name}", **kwargs)
+    
+    def log_step_end(self, step_name: str, duration: Optional[float] = None, **kwargs):
+        """Log específico para fim de etapa."""
+        
+        self.set_context(step=step_name, operation="step_end")
+        duration_msg = f" (duração: {duration:.2f}s)" if duration else ""
+        self.info(f"✅ Etapa concluída: {step_name}{duration_msg}", **kwargs)
+    
+    def log_step_error(self, step_name: str, error: Exception, **kwargs):
+        """Log específico para erro em etapa."""
+        
+        self.set_context(step=step_name, operation="step_error")
+        self.error(f"❌ Erro na etapa {step_name}: {str(error)}", 
+                  extra={"error_type": type(error).__name__, "error_details": str(error)}, **kwargs)
+    
+    def log_llm_call(self, provider: str, model: str, tokens_used: Optional[int] = None, **kwargs):
+        """Log específico para chamadas LLM."""
+        
+        self.set_context(operation="llm_call")
+        tokens_msg = f" (tokens: {tokens_used})" if tokens_used else ""
+        self.info(f"🤖 Chamada LLM: {provider}/{model}{tokens_msg}", 
+                 extra={"llm_provider": provider, "llm_model": model, "tokens": tokens_used}, **kwargs)
+    
+    def log_data_validation(self, data_type: str, validation_result: bool, **kwargs):
+        """Log específico para validação de dados."""
+        
+        self.set_context(operation="data_validation")
+        status = "✅ válido" if validation_result else "❌ inválido"
+        self.info(f"📋 Validação {data_type}: {status}", 
+                 extra={"data_type": data_type, "valid": validation_result}, **kwargs)
+    
+    def log_performance_metric(self, metric_name: str, value: Union[int, float], unit: str = "", **kwargs):
+        """Log específico para métricas de performance."""
+        
+        self.set_context(operation="performance_metric")
+        self.info(f"📊 Métrica {metric_name}: {value}{unit}", 
+                 extra={"metric_name": metric_name, "metric_value": value, "metric_unit": unit}, **kwargs)
+    
+    def get_logs_summary(self) -> Dict[str, Any]:
+        """Retorna resumo dos logs capturados."""
+        
+        if not self.log_records:
+            return {"total_logs": 0, "levels": {}, "recent_logs": []}
+        
+        # Contar por nível
+        levels = {}
+        for record in self.log_records:
+            level = record.level
+            levels[level] = levels.get(level, 0) + 1
+        
+        # Logs mais recentes
+        recent_logs = [
+            {
+                "timestamp": record.timestamp.isoformat(),
+                "level": record.level,
+                "message": record.message,
+                "function": record.function
+            }
+            for record in self.log_records[-10:]
+        ]
+        
+        return {
+            "total_logs": len(self.log_records),
+            "levels": levels,
+            "recent_logs": recent_logs,
+            "time_span": {
+                "first": self.log_records[0].timestamp.isoformat(),
+                "last": self.log_records[-1].timestamp.isoformat()
+            } if self.log_records else None
+        }
+    
+    def export_logs(self, format: str = "json", file_path: Optional[str] = None) -> Optional[str]:
+        """Exporta logs para arquivo."""
+        
+        if not self.log_records:
+            self.warning("Nenhum log para exportar")
+            return None
+        
+        if file_path is None:
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            file_path = f"logs_export_{timestamp}.{format}"
         
         try:
-            with open(filepath, 'w', encoding='utf-8') as f:
-                json.dump(flow_state.model_dump(), f, indent=2, default=str)
+            if format.lower() == "json":
+                data = [record.model_dump() for record in self.log_records]
+                with open(file_path, 'w', encoding='utf-8') as f:
+                    json.dump(data, f, indent=2, default=str)
             
-            self.logger.debug(f"💾 Estado salvo: {filename}")
+            elif format.lower() == "csv":
+                import csv
+                with open(file_path, 'w', newline='', encoding='utf-8') as f:
+                    if self.log_records:
+                        writer = csv.DictWriter(f, fieldnames=self.log_records[0].model_dump().keys())
+                        writer.writeheader()
+                        for record in self.log_records:
+                            writer.writerow(record.model_dump())
+            
+            else:
+                raise ValueError(f"Formato não suportado: {format}")
+            
+            self.info(f"Logs exportados para: {file_path}")
+            return file_path
+            
         except Exception as e:
-            self.logger.error(f"❌ Erro ao salvar estado: {e}")
+            self.error(f"Erro ao exportar logs: {str(e)}")
+            return None
     
-    def _save_step_data(self, step: ExecutionStep, output_data: Dict[str, Any], flow_id: str):
-        """Salva dados de uma etapa específica."""
-        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-        filename = f"step_{step.crew_type.value}_{step.step_id}_{timestamp}.json"
-        filepath = self.intermediate_dir / filename
+    def clear_logs(self):
+        """Limpa logs da memória."""
+        self.log_records.clear()
+        self.info("Cache de logs limpo")
+
+class JsonFormatter(logging.Formatter):
+    """Formatter para output JSON estruturado."""
+    
+    def format(self, record: logging.LogRecord) -> str:
+        """Formata record como JSON."""
         
-        step_data = {
-            "step_info": step.model_dump(),
-            "output_data": output_data,
-            "flow_id": flow_id
+        log_data = {
+            "timestamp": datetime.fromtimestamp(record.created).isoformat(),
+            "level": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+            "module": record.module if hasattr(record, 'module') else None,
+            "function": record.funcName,
+            "line": record.lineno,
+            "extra": getattr(record, 'extra_data', {})
         }
         
-        try:
-            with open(filepath, 'w', encoding='utf-8') as f:
-                json.dump(step_data, f, indent=2, default=str)
-            
-            self.logger.debug(f"💾 Dados da etapa salvos: {filename}")
-        except Exception as e:
-            self.logger.error(f"❌ Erro ao salvar dados da etapa: {e}")
-    
-    def _save_transfer_data(self, source: str, target: str, data: Any, flow_id: str):
-        """Salva dados de transferência entre componentes."""
-        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-        filename = f"transfer_{source}_to_{target}_{timestamp}.json"
-        filepath = self.intermediate_dir / filename
+        if record.exc_info:
+            log_data["exception"] = self.formatException(record.exc_info)
         
-        transfer_data = {
-            "source": source,
-            "target": target,
-            "timestamp": timestamp,
-            "flow_id": flow_id,
-            "data": data if isinstance(data, (dict, list, str, int, float, bool)) else str(data)
-        }
+        return json.dumps(log_data, ensure_ascii=False, default=str)
+
+class ColorLogFilter(logging.Filter):
+    """Filtro para adicionar cores aos logs no console."""
+    
+    COLORS = {
+        'DEBUG': '\033[36m',      # Cyan
+        'INFO': '\033[32m',       # Green
+        'WARNING': '\033[33m',    # Yellow
+        'ERROR': '\033[31m',      # Red
+        'CRITICAL': '\033[41m',   # Red background
+        'RESET': '\033[0m'        # Reset
+    }
+    
+    def filter(self, record: logging.LogRecord) -> bool:
+        """Adiciona cores ao record."""
         
-        try:
-            with open(filepath, 'w', encoding='utf-8') as f:
-                json.dump(transfer_data, f, indent=2, default=str)
-            
-            self.logger.debug(f"💾 Transferência salva: {filename}")
-        except Exception as e:
-            self.logger.error(f"❌ Erro ao salvar transferência: {e}")
-    
-    def _save_error_data(self, step: ExecutionStep, error: str, flow_id: str):
-        """Salva dados de erro para debugging."""
-        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-        filename = f"error_{step.crew_type.value}_{step.step_id}_{timestamp}.json"
-        filepath = self.intermediate_dir / filename
+        level_color = self.COLORS.get(record.levelname, '')
+        reset_color = self.COLORS['RESET']
         
-        error_data = {
-            "step_info": step.model_dump(),
-            "error_message": error,
-            "flow_id": flow_id,
-            "timestamp": timestamp
-        }
+        # Colorir o nível
+        record.levelname = f"{level_color}{record.levelname}{reset_color}"
         
-        try:
-            with open(filepath, 'w', encoding='utf-8') as f:
-                json.dump(error_data, f, indent=2, default=str)
-            
-            self.logger.debug(f"💾 Erro salvo: {filename}")
-        except Exception as e:
-            self.logger.error(f"❌ Erro ao salvar dados de erro: {e}")
-    
-    # Métodos de conveniência para diferentes níveis
-    def debug(self, message: str):
-        """Log de debug."""
-        self.logger.debug(message)
-    
-    def info(self, message: str):
-        """Log de informação."""
-        self.logger.info(message)
-    
-    def warning(self, message: str):
-        """Log de aviso."""
-        self.logger.warning(message)
-    
-    def error(self, message: str):
-        """Log de erro."""
-        self.logger.error(message) 
+        return True
+
+# Instância global para uso conveniente
+global_logger = FlowLogger()
+
+# Funções de conveniência
+def get_logger(name: str = None) -> FlowLogger:
+    """Obtém logger com nome específico."""
+    if name:
+        return FlowLogger(name=f"oral_question_generation.{name}")
+    return global_logger
+
+def log_info(message: str, **kwargs):
+    """Função de conveniência para log info."""
+    global_logger.info(message, **kwargs)
+
+def log_error(message: str, **kwargs):
+    """Função de conveniência para log error."""
+    global_logger.error(message, **kwargs)
+
+def log_debug(message: str, **kwargs):
+    """Função de conveniência para log debug."""
+    global_logger.debug(message, **kwargs) 

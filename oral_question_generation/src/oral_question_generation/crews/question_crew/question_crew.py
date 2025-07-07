@@ -121,7 +121,7 @@ class QuestionCrew:
         
         return Agent(
             config=config_source,
-            llm=deepseek_chat,
+            llm=gemini_flash,
             verbose=True,
             allow_delegation=False,
         )

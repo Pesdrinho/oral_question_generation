@@ -69,23 +69,7 @@ gerar_perguntas_estruturadas:
        - Indique o nível de relevância (alta/média/baixa)
 
     4. **Modelo de Saída OBRIGATÓRIO:**
-       Seu output DEVE seguir exatamente a estrutura QuestionCrewOutput:
-       ```json
-       {
-         "id_materia": "string - código identificador da matéria",
-         "disciplina": "string - disciplina jurídica exata",
-         "texto_apoio": "string - texto completo da tarefa anterior",
-         "tipo_texto_apoio": "string - tipo do texto",
-         "perguntas": ["lista de strings com as perguntas"],
-         "topicos_avaliacao": [
-           {
-             "topico_principal": "string",
-             "subtopicos": ["lista de strings"],
-             "relevancia": "alta/média/baixa"
-           }
-         ]
-       }
-       ```
+       Seu output DEVE seguir exatamente a estrutura QuestionCrewOutput com id_materia definido como {id_materia}
 
     **CRITÉRIOS DE QUALIDADE:**
     - Coerência entre texto de apoio e perguntas
@@ -98,8 +82,8 @@ gerar_perguntas_estruturadas:
     
     IMPORTANTE: Retorne APENAS o JSON, sem texto adicional, comentários ou formatação markdown.
     
-    Exemplo de estrutura (adapte o conteúdo à disciplina específica):
-    {
+    Estrutura obrigatória (use exatamente estes valores):
+    {{
       "id_materia": "{id_materia}",
       "disciplina": "{disciplina}",
       "texto_apoio": "Texto completo gerado na tarefa anterior...",
@@ -110,13 +94,13 @@ gerar_perguntas_estruturadas:
         "Pergunta 3 sobre aspectos controvertidos..."
       ],
       "topicos_avaliacao": [
-        {
+        {{
           "topico_principal": "Conceitos Fundamentais",
           "subtopicos": ["Definições", "Elementos", "Características"],
           "relevancia": "alta"
-        }
+        }}
       ]
-    }
+    }}
 
 # revisar_questao:
 #   description: >

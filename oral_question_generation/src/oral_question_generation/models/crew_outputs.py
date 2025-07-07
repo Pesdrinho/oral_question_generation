@@ -57,11 +57,6 @@ class AnswerCrewOutput(BaseModel):
     Esta crew recebe o output da Question Crew e produz os padrões
     de resposta para cada pergunta formulada.
     """
-    # Referência ao input
-    question_crew_id: str = Field(
-        description="ID único do output da Question Crew que originou este resultado"
-    )
-    
     # Conteúdo principal
     padrao_resposta_geral: str = Field(
         description="Padrão de resposta geral que integra todas as perguntas"

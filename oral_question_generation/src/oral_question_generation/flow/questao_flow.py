@@ -13,6 +13,10 @@ from ..crews.question_crew.question_crew import QuestionCrew
 from ..formatador_deterministico import formatar_questao_juridica_deterministicamente
 from ..gerador_quesitos_llm import gerar_quesitos_via_llm
 from ..logging import FlowLogger
+from ..utils.error_handler import (
+    ErrorHandler, ErrorContext, ErrorCategory, ErrorSeverity,
+    error_handler_decorator, LLMAPIError, DataProcessingError
+)
 
 class QuestaoFlow(Flow):
     """
@@ -31,25 +35,37 @@ class QuestaoFlow(Flow):
         """
         super().__init__()
         self.logger = logger or FlowLogger()
+        self.error_handler = ErrorHandler(self.logger)
+        
+        # Configurar contexto específico do flow
+        self.logger.set_context(
+            component="QuestaoFlow",
+            operation="initialization"
+        )
+        
+        self.logger.info("QuestaoFlow inicializado com sistema de tratamento de erros")
         
     @start()
+    @error_handler_decorator(
+        category=ErrorCategory.BUSINESS_LOGIC,
+        severity=ErrorSeverity.HIGH,
+        suppress=False
+    )
     def inicializar_fluxo(self):
         """
-        Inicializa o fluxo e identifica a matéria.
+        Inicializa o fluxo extraindo disciplina e id_materia do estado.
         
-        Ponto de entrada do flow que configura o estado inicial
-        e identifica a disciplina jurídica a ser trabalhada.
+        Configura o estado inicial e valida os parâmetros de entrada
+        necessários para a execução das crews.
         """
-        # Acessar dados do state usando getattr() para compatibilidade
-        # O state pode ser StateWithId (objeto) ou dict dependendo da versão do CrewAI
-        if hasattr(self.state, 'get'):
-            # Estado como dicionário
-            disciplina = self.state.get("disciplina", "Direito Civil")
-            id_materia = self.state.get("id_materia", "")
-        else:
-            # Estado como objeto (StateWithId)
-            disciplina = getattr(self.state, "disciplina", "Direito Civil")
-            id_materia = getattr(self.state, "id_materia", "")
+        # Extrair dados do estado de forma compatível
+        disciplina = self._get_state_value("disciplina", "")
+        id_materia = self._get_state_value("id_materia", "")
+        
+        self.logger.set_context(
+            operation="inicializar_fluxo",
+            disciplina=disciplina
+        )
         
         try:
             # Validar e configurar disciplina
@@ -79,11 +95,21 @@ class QuestaoFlow(Flow):
             return disciplina_validada
             
         except Exception as e:
-            error_msg = f"Erro na inicialização: {str(e)}"
-            self.logger.error(error_msg)
+            error_context = ErrorContext(
+                function_name="inicializar_fluxo",
+                input_data={"disciplina": disciplina, "id_materia": id_materia},
+                system_state={"flow_step": "initialization"}
+            )
+            
+            self.error_handler.handle_error(e, error_context, suppress=False)
             raise
     
     @listen(inicializar_fluxo)
+    @error_handler_decorator(
+        category=ErrorCategory.LLM_API,
+        severity=ErrorSeverity.HIGH,
+        suppress=False
+    )
     def gerar_questao_base(self, disciplina):
         """
         Executa a Question Crew para gerar a base da questão.
@@ -95,6 +121,11 @@ class QuestaoFlow(Flow):
         disciplina_state = self._get_state_value("disciplina", disciplina)
         id_materia_state = self._get_state_value("id_materia", "")
         
+        self.logger.set_context(
+            operation="gerar_questao_base",
+            disciplina=disciplina_state
+        )
+        
         try:
             # Instanciar e executar Question Crew
             question_crew = QuestionCrew()
@@ -104,7 +135,9 @@ class QuestaoFlow(Flow):
                 "id_materia": id_materia_state
             }
             
+            self.logger.log_step_start("question_crew", disciplina=disciplina_state)
             self.logger.info(f"Executando Question Crew com inputs: {crew_inputs}")
+            
             result = question_crew.crew().kickoff(inputs=crew_inputs)
             
             # Processar resultado
@@ -113,53 +146,75 @@ class QuestaoFlow(Flow):
             # Salvar no estado
             self._set_state_value("question_output", question_output)
             
+            self.logger.log_step_end("question_crew")
             self.logger.info("Question Crew executada com sucesso")
             
             return question_output
             
         except Exception as e:
-            error_msg = f"Erro na Question Crew: {str(e)}"
-            self.logger.error(error_msg)
+            error_context = ErrorContext(
+                function_name="gerar_questao_base",
+                input_data={"disciplina": disciplina_state, "id_materia": id_materia_state},
+                system_state={"flow_step": "question_crew", "crew_type": "question"}
+            )
+            
+            # Categorizar erro específico da crew
+            if "api" in str(e).lower() or "openai" in str(e).lower():
+                raise LLMAPIError(f"Erro na Question Crew API: {str(e)}", api_provider="openai")
+            elif "crew" in str(e).lower() or "agent" in str(e).lower():
+                raise DataProcessingError(f"Erro na execução da Question Crew: {str(e)}", data_type="crew_execution")
+            
+            self.error_handler.handle_error(e, error_context, suppress=False)
             raise
     
     @listen(gerar_questao_base)
-    def gerar_respostas(self, question_output):
+    @error_handler_decorator(
+        category=ErrorCategory.LLM_API,
+        severity=ErrorSeverity.HIGH,
+        suppress=False
+    )
+    def gerar_respostas_avaliacao(self, question_output):
         """
-        Executa a Answer Crew para gerar padrões de resposta.
+        Executa a Answer Crew para gerar respostas padrão e critérios de avaliação.
         
-        Recebe o output da Question Crew e produz respostas
-        detalhadas para cada pergunta formulada.
+        Recebe o output da Question Crew e produz o padrão de resposta
+        e os critérios de avaliação para a questão.
         """
-        if not question_output:
-            raise ValueError("Output da Question Crew não encontrado")
-        
-        # Obter valores do estado
-        disciplina_state = self._get_state_value("disciplina", "Direito Civil")
-        id_materia_state = self._get_state_value("id_materia", "")
+        self.logger.set_context(
+            operation="gerar_respostas_avaliacao"
+        )
         
         try:
+        # Obter valores do estado
+            disciplina = self._get_state_value("disciplina", "")
+            id_materia = self._get_state_value("id_materia", "")
+        
             # Instanciar e executar Answer Crew
             answer_crew = AnswerCrew()
             
-            # Preparar dados para a Answer Crew
+            # Converter question_output para dict para compatibilidade com CrewAI
+            question_output_dict = {}
             if question_output and hasattr(question_output, 'model_dump'):
-                # Usar model_dump com serialização para lidar com datetime
-                question_data = question_output.model_dump(mode='json')
-            else:
-                # Fallback para dados básicos
-                question_data = {
-                    "disciplina": "Direito Civil",
-                    "texto_apoio": "Texto de apoio não disponível",
-                    "perguntas": ["Pergunta não disponível"]
-                }
+                # Usar mode='json' para serializar datetime automaticamente
+                question_output_dict = question_output.model_dump(mode='json')
+            elif question_output and hasattr(question_output, '__dict__'):
+                question_output_dict = question_output.__dict__
+                # Converter datetime manualmente se necessário
+                for key, value in question_output_dict.items():
+                    if hasattr(value, 'isoformat'):  # É datetime
+                        question_output_dict[key] = value.isoformat()
+            elif isinstance(question_output, dict):
+                question_output_dict = question_output
             
             crew_inputs = {
-                "question_data": question_data,
-                "disciplina": self._get_state_value("disciplina", "Direito Civil"),
-                "id_materia": self._get_state_value("id_materia", "")
+                "disciplina": disciplina,
+                "id_materia": id_materia,
+                "question_crew_output": question_output_dict
             }
             
-            self.logger.info("Executando Answer Crew")
+            self.logger.log_step_start("answer_crew", disciplina=disciplina)
+            self.logger.info(f"Executando Answer Crew com inputs preparados")
+            
             result = answer_crew.crew().kickoff(inputs=crew_inputs)
             
             # Processar resultado
@@ -168,47 +223,70 @@ class QuestaoFlow(Flow):
             # Salvar no estado
             self._set_state_value("answer_output", answer_output)
             
+            self.logger.log_step_end("answer_crew")
             self.logger.info("Answer Crew executada com sucesso")
             
             return answer_output
             
         except Exception as e:
-            error_msg = f"Erro na Answer Crew: {str(e)}"
-            self.logger.error(error_msg)
+            error_context = ErrorContext(
+                function_name="gerar_respostas_avaliacao",
+                input_data={"question_output_present": question_output is not None},
+                system_state={"flow_step": "answer_crew", "crew_type": "answer"}
+            )
+            
+            # Categorizar erro específico da crew
+            if "api" in str(e).lower() or "openai" in str(e).lower():
+                raise LLMAPIError(f"Erro na Answer Crew API: {str(e)}", api_provider="openai")
+            elif "crew" in str(e).lower() or "agent" in str(e).lower():
+                raise DataProcessingError(f"Erro na execução da Answer Crew: {str(e)}", data_type="crew_execution")
+            
+            self.error_handler.handle_error(e, error_context, suppress=False)
             raise
     
-    @listen(gerar_respostas)
+    @listen(gerar_respostas_avaliacao)
+    @error_handler_decorator(
+        category=ErrorCategory.LLM_API,
+        severity=ErrorSeverity.MEDIUM,
+        suppress=False
+    )
     def gerar_quesitos_especificos(self, answer_output):
         """
-        Executa geração de quesitos específicos via LLM.
+        Gera quesitos específicos da disciplina via LLM.
         
-        Analisa as perguntas geradas e cria quesitos de avaliação
-        específicos e contextualizados usando LLM.
+        Utiliza o contexto das crews anteriores para gerar quesitos
+        customizados para a disciplina específica.
         """
+        self.logger.set_context(
+            operation="gerar_quesitos_especificos"
+        )
+        
         try:
-            # Obter dados necessários do estado
+            # Obter contexto do estado
+            disciplina = self._get_state_value("disciplina", "")
             question_output = self._get_state_value("question_output", None)
-            disciplina = self._get_state_value("disciplina", "Direito Civil")
             
-            # Verificar se temos dados necessários
-            if not question_output:
-                self.logger.warning("Question output não encontrado, usando dados dummy")
-                perguntas = ["Pergunta genérica sobre a matéria"]
-                texto_apoio = None
-            else:
-                # Extrair perguntas do question_output
-                if hasattr(question_output, 'perguntas') and question_output.perguntas:
+            self.logger.log_step_start("quesitos_especificos", disciplina=disciplina)
+            self.logger.info("Gerando quesitos específicos via LLM")
+            
+            # Extrair dados do question_output para o LLM
+            perguntas = []
+            texto_apoio = None
+            
+            if question_output:
+                if hasattr(question_output, 'perguntas'):
                     perguntas = question_output.perguntas
-                else:
-                    perguntas = ["Pergunta genérica sobre a matéria"]
+                elif isinstance(question_output, dict):
+                    perguntas = question_output.get('perguntas', [])
                 
-                # Extrair texto de apoio se disponível
                 if hasattr(question_output, 'texto_apoio'):
                     texto_apoio = question_output.texto_apoio
-                else:
-                    texto_apoio = None
+                elif isinstance(question_output, dict):
+                    texto_apoio = question_output.get('texto_apoio')
             
-            self.logger.info(f"Gerando quesitos específicos para {len(perguntas)} perguntas")
+            # Garantir que temos pelo menos uma pergunta
+            if not perguntas:
+                perguntas = ["Discorra sobre os principais aspectos da matéria, demonstrando conhecimento teórico e aplicação prática."]
             
             # Gerar quesitos via LLM
             quesitos_especificos = gerar_quesitos_via_llm(
@@ -221,48 +299,54 @@ class QuestaoFlow(Flow):
             # Salvar no estado
             self._set_state_value("quesitos_especificos", quesitos_especificos)
             
-            self.logger.info(f"Gerados {len(quesitos_especificos)} quesitos específicos via LLM")
+            self.logger.log_step_end("quesitos_especificos")
+            self.logger.info(f"Gerados {len(quesitos_especificos) if quesitos_especificos else 0} quesitos específicos")
             
             return quesitos_especificos
             
         except Exception as e:
-            error_msg = f"Erro na geração de quesitos específicos: {str(e)}"
-            self.logger.error(error_msg)
-            # Em caso de erro, continuar com lista vazia (só quesitos fixos)
-            quesitos_especificos = []
-            self._set_state_value("quesitos_especificos", quesitos_especificos)
-            return quesitos_especificos
-    
+            error_context = ErrorContext(
+                function_name="gerar_quesitos_especificos",
+                input_data={"disciplina": disciplina, "answer_output_present": answer_output is not None},
+                system_state={"flow_step": "quesitos_llm"}
+            )
+            
+            # Categorizar erro específico
+            if "api" in str(e).lower() or "openai" in str(e).lower():
+                raise LLMAPIError(f"Erro na geração de quesitos via LLM: {str(e)}", api_provider="openai")
+            
+            self.error_handler.handle_error(e, error_context, suppress=False)
+            raise
+
     @listen(gerar_quesitos_especificos)
+    @error_handler_decorator(
+        category=ErrorCategory.DATA_PROCESSING,
+        severity=ErrorSeverity.HIGH,
+        suppress=False
+    )
     def formatar_questao_final(self, quesitos_especificos):
         """
-        Executa formatação determinística final.
+        Formata a questão final usando formatação determinística.
         
-        Combina todos os outputs anteriores usando formatação 100% determinística
-        sem LLM adicional, garantindo consistência.
+        Combina todos os outputs das etapas anteriores em uma QuestaoJuridica
+        estruturada e validada.
         """
+        self.logger.set_context(
+            operation="formatar_questao_final"
+        )
+        
         try:
-            # Obter dados necessários do estado
+            # Obter todos os dados do estado
+            disciplina = self._get_state_value("disciplina", "")
+            id_materia = self._get_state_value("id_materia", "")
             question_output = self._get_state_value("question_output", None)
             answer_output = self._get_state_value("answer_output", None)
-            disciplina = self._get_state_value("disciplina", "Direito Civil")
-            id_materia = self._get_state_value("id_materia", "")
             
-            # Verificar se temos os outputs necessários
-            if not question_output:
-                self.logger.warning("Question output não encontrado no estado")
-                # Criar um output dummy para continuar
-                question_output = self._create_dummy_question_output()
+            self.logger.log_step_start("formatacao_final", disciplina=disciplina)
+            self.logger.info("Formatando questão final determinística")
             
-            if not answer_output:
-                self.logger.warning("Answer output não fornecido")
-                # Criar um output dummy para continuar
-                answer_output = self._create_dummy_answer_output()
-            
-            # Executar formatação determinística (substitui FormatterCrew)
-            self.logger.info("Executando formatação determinística")
-            
-            formatter_output = formatar_questao_juridica_deterministicamente(
+            # Formatação determinística
+            questao_final = formatar_questao_juridica_deterministicamente(
                 question_output=question_output,
                 answer_output=answer_output,
                 quesitos_especificos=quesitos_especificos,
@@ -271,20 +355,39 @@ class QuestaoFlow(Flow):
             )
             
             # Salvar no estado
-            self._set_state_value("formatter_output", formatter_output)
+            self._set_state_value("formatter_output", questao_final)
             
-            self.logger.info("Formatação determinística executada com sucesso")
+            self.logger.log_step_end("formatacao_final")
+            self.logger.info("Questão final formatada com sucesso")
             
-            return formatter_output
+            return questao_final
             
         except Exception as e:
-            error_msg = f"Erro na formatação final: {str(e)}"
-            self.logger.error(error_msg)
-            # Criar uma questão de fallback mínima
-            fallback_questao = self._create_questao_juridica_fallback()
-            self._set_state_value("formatter_output", fallback_questao)
-            return fallback_questao
-    
+            error_context = ErrorContext(
+                function_name="formatar_questao_final",
+                input_data={
+                    "disciplina": disciplina,
+                    "quesitos_count": len(quesitos_especificos) if quesitos_especificos else 0
+                },
+                system_state={"flow_step": "formatacao_final"}
+            )
+            
+            self.logger.log_step_error("formatacao_final", e)
+            
+            # Tentar criar uma questão de fallback
+            try:
+                fallback_questao = self._create_questao_juridica_fallback()
+                self._set_state_value("formatter_output", fallback_questao)
+                
+                self.logger.warning("Usando questão de fallback devido a erro na formatação")
+                return fallback_questao
+                
+            except Exception as fallback_error:
+                # Se até o fallback falhar, propagar erro original
+                error_context.system_state["fallback_failed"] = True
+                self.error_handler.handle_error(e, error_context, suppress=False)
+                raise
+
     # ===================================================================================================== #
     #                                         MÉTODOS AUXILIARES                                            #
     # ===================================================================================================== #
@@ -390,7 +493,7 @@ class QuestaoFlow(Flow):
         except Exception as e:
             self.logger.error(f"Erro ao processar resultado da Question Crew: {str(e)}")
             raise
-
+    
     def _processar_resultado_answer_crew(self, result):
         """
         Processa o resultado da Answer Crew para extrair dados estruturados.
@@ -416,7 +519,6 @@ class QuestaoFlow(Flow):
             if json_data:
                 # Garantir campos obrigatórios
                 default_data = {
-                    "question_crew_id": "quest_" + str(hash(str(json_data)) % 10000),
                     "padrao_resposta_geral": json_data.get("padrao_resposta_geral", "Padrão de resposta geral")
                 }
                 
@@ -425,7 +527,6 @@ class QuestaoFlow(Flow):
                 self.logger.warning("Não foi possível extrair JSON válido da Answer Crew")
                 # Retornar instância padrão
                 return AnswerCrewOutput(
-                    question_crew_id="quest_default",
                     padrao_resposta_geral="Padrão de resposta não disponível"
                 )
                 
@@ -436,7 +537,7 @@ class QuestaoFlow(Flow):
     def _create_questao_juridica_fallback(self):
         """
         Cria uma questão jurídica de fallback em caso de erro completo.
-        
+            
         Returns:
             QuestaoJuridica básica e funcional
         """
@@ -463,7 +564,7 @@ class QuestaoFlow(Flow):
             versao_sistema="1.0.0",
             validacao_estrutural=True
         )
-
+    
     def _extrair_json_de_texto(self, texto: str):
         """
         Extrai dados JSON de um texto que pode conter outros elementos.
@@ -487,13 +588,13 @@ class QuestaoFlow(Flow):
             # Padrão para encontrar JSON entre chaves
             json_pattern = r'\{.*?\}'
             matches = re.findall(json_pattern, texto, re.DOTALL)
-            
-            for match in matches:
-                try:
-                    return json.loads(match)
-                except json.JSONDecodeError:
-                    continue
-            
+        
+        for match in matches:
+            try:
+                return json.loads(match)
+            except json.JSONDecodeError:
+                continue
+        
             # Se não encontrar JSON válido, tentar extrair campos específicos
             data = {}
             
@@ -509,7 +610,7 @@ class QuestaoFlow(Flow):
             
             # Se encontrou pelo menos alguns campos, retornar
             return data if data else None
-
+    
     def _create_dummy_question_output(self):
         """Cria um output dummy da Question Crew."""
         class DummyQuestionOutput:
@@ -530,18 +631,17 @@ class QuestaoFlow(Flow):
                 }
         
         return DummyQuestionOutput()
-
+    
     def _create_dummy_answer_output(self):
         """Cria um output dummy da Answer Crew."""
         class DummyAnswerOutput:
             def __init__(self):
-                self.question_crew_id = "dummy_question"
                 self.padrao_resposta_geral = "Padrão de resposta não disponível"
                 
             def model_dump(self):
                 return {
-                    "question_crew_id": self.question_crew_id,
+
                     "padrao_resposta_geral": self.padrao_resposta_geral
                 }
         
-        return DummyAnswerOutput() 
+        return DummyAnswerOutput()
