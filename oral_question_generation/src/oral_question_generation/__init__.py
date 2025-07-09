@@ -9,10 +9,7 @@ __version__ = "2.1.0"
 
 # Importar as funções principais para facilitar o acesso
 from .main import (
-    main as sistema_principal,
-    executar_fluxo_principal,
-    solicitar_disciplina,
-    exibir_resultado
+    executar_fluxo_principal
 )
 
 # Importar os modelos principais
@@ -23,10 +20,7 @@ from .api import app as api_app
 
 __all__ = [
     # Funções principais
-    "sistema_principal",
     "executar_fluxo_principal",
-    "solicitar_disciplina",
-    "exibir_resultado",
     
     # Modelos
     "FlowInput",

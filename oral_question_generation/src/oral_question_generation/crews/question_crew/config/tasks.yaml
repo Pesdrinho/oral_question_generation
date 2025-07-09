@@ -4,39 +4,32 @@
 
 gerar_texto_apoio:
   description: |
-    Com base na disciplina de '{disciplina}', você deve gerar um texto de apoio envolvente e contextualizado 
+    Com base na disciplina de '{disciplina}', gere um texto de apoio envolvente e contextualizado 
     para uma questão de concurso oral jurídico.
 
-    **INSTRUÇÕES ESPECÍFICAS:**
+    **TIPO DE TEXTO:** Escolha entre:
+    - Situação hipotética (caso prático fictício)
+    - Caso concreto (baseado em situação real)
+    - Evento contextualizador (fato histórico ou atual relevante)
     
-    1. **Tipo de Texto:** Escolha um dos seguintes tipos:
-       - Situação hipotética (caso prático fictício)
-       - Caso concreto (baseado em situação real)
-       - Evento contextualizador (fato histórico ou atual relevante)
+    **CARACTERÍSTICAS:**
+    - Entre 200-400 palavras
+    - Linguagem técnica apropriada ao nível do concurso
+    - Contexto que permita explorar múltiplos aspectos da disciplina
+    - Situação que demande análise jurídica aprofundada
     
-    2. **Características do Texto:**
-       - Entre 200-400 palavras
-       - Linguagem técnica apropriada ao nível do concurso
-       - Contexto que permita explorar múltiplos aspectos da disciplina
-       - Situação que demande análise jurídica aprofundada
+    **UTILIZE FERRAMENTAS DE PESQUISA** para garantir:
+    - Atualidade da legislação mencionada
+    - Precisão de referências jurisprudenciais
+    - Relevância dos temas abordados
     
-    3. **Utilize suas ferramentas de pesquisa** para garantir:
-       - Atualidade da legislação mencionada
-       - Precisão de referências jurisprudenciais
-       - Relevância dos temas abordados
-    
-    4. **Foco na Disciplina:** O texto deve estar diretamente relacionado aos principais 
-       tópicos e institutos de {disciplina}.
-
-    **IMPORTANTE:** Este texto será usado como base para formular perguntas específicas, 
-    então certifique-se de que contenha elementos suficientes para explorar diferentes 
-    aspectos da matéria.
+    O texto deve estar diretamente relacionado aos principais tópicos de {disciplina}.
 
   expected_output: |
     Um texto de apoio estruturado no seguinte formato:
 
     **TEXTO DE APOIO**
-    [Texto narrativo contextualizado aqui - entre 200-400 palavras]
+    [Texto narrativo contextualizado entre 200-400 palavras]
 
     **TIPO:** [Situação hipotética/Caso concreto/Evento contextualizador]
 
@@ -47,60 +40,51 @@ gerar_texto_apoio:
 
 gerar_perguntas_estruturadas:
   description: |
-    Com base no texto de apoio fornecido pelo contexto da tarefa anterior, você deve elaborar 
-    uma estrutura completa de questão seguindo rigorosamente o modelo QuestionCrewOutput.
+    Com base no texto de apoio fornecido, elabore uma estrutura completa de questão 
+    seguindo rigorosamente o modelo QuestionCrewOutput.
 
-    **INSTRUÇÕES DETALHADAS:**
+    **ELABORAÇÃO DAS PERGUNTAS (SEMPRE 2 perguntas):**
+    - Perguntas claras, específicas e tecnicamente precisas
+    - Graduação de dificuldade (básico ao complexo)
+    - Explorem diferentes aspectos do texto de apoio
+    - Permitam respostas elaboradas e argumentativas
 
-    1. **Análise do Contexto:**
-       - Analise cuidadosamente o texto de apoio gerado
-       - Identifique os principais institutos jurídicos presentes
-       - Determine os tópicos e subtópicos que podem ser explorados
+    **TÓPICOS DE AVALIAÇÃO:**
+    - Estruture os tópicos de forma hierárquica
+    - Cada tópico principal deve ter subtópicos específicos
+    - Indique o nível de relevância (alta/média/baixa)
 
-    2. **Elaboração das Perguntas (3 perguntas):**
-       - Perguntas claras, específicas e tecnicamente precisas
-       - Graduação de dificuldade (do mais básico ao mais complexo)
-       - Explorem diferentes aspectos do texto de apoio
-       - Permitam respostas elaboradas e argumentativas
-
-    3. **Tópicos de Avaliação:**
-       - Estruture os tópicos de forma hierárquica
-       - Cada tópico principal deve ter subtópicos específicos
-       - Indique o nível de relevância (alta/média/baixa)
-
-    4. **Modelo de Saída OBRIGATÓRIO:**
-       Seu output DEVE seguir exatamente a estrutura QuestionCrewOutput com id_materia definido como {id_materia}
-
-    **CRITÉRIOS DE QUALIDADE:**
-    - Coerência entre texto de apoio e perguntas
-    - Exploração adequada da disciplina jurídica
-    - Clareza e precisão técnica das perguntas
-    - Estruturação lógica dos tópicos de avaliação
+    **MODELO DE SAÍDA OBRIGATÓRIO:**
+    Seu output DEVE seguir exatamente a estrutura QuestionCrewOutput com id_materia {id_materia}
 
   expected_output: |
-    Um objeto JSON válido seguindo exatamente o modelo QuestionCrewOutput.
+    RETORNE APENAS UM OBJETO JSON VÁLIDO, SEM TEXTO ADICIONAL, COMENTÁRIOS OU FORMATAÇÃO MARKDOWN.
     
-    IMPORTANTE: Retorne APENAS o JSON, sem texto adicional, comentários ou formatação markdown.
+    IMPORTANTE: Não use ```json nem qualquer formatação de código. Retorne apenas o JSON puro.
     
-    Estrutura obrigatória (use exatamente estes valores):
-    {{
+    Formato obrigatório - JSON válido seguindo exatamente o modelo QuestionCrewOutput:
+    {
       "id_materia": "{id_materia}",
       "disciplina": "{disciplina}",
-      "texto_apoio": "Texto completo gerado na tarefa anterior...",
-      "tipo_texto_apoio": "Situação hipotética",
+      "texto_apoio": "Texto completo gerado na tarefa anterior com situação contextualizada e detalhada...",
+      "tipo_texto_apoio": "situação hipotética",
       "perguntas": [
-        "Pergunta 1 explorando conceito fundamental...",
-        "Pergunta 2 sobre aplicação prática...",
-        "Pergunta 3 sobre aspectos controvertidos..."
+        "Pergunta 1 explorando conceito fundamental e sua aplicação prática...",
+        "Pergunta 2 sobre aspectos controvertidos e jurisprudência relevante..."
       ],
       "topicos_avaliacao": [
-        {{
+        {
           "topico_principal": "Conceitos Fundamentais",
           "subtopicos": ["Definições", "Elementos", "Características"],
           "relevancia": "alta"
-        }}
+        },
+        {
+          "topico_principal": "Aplicação Prática",
+          "subtopicos": ["Casos concretos", "Procedimentos", "Efeitos"],
+          "relevancia": "alta"
+        }
       ]
-    }}
+    }
 
 # revisar_questao:
 #   description: >

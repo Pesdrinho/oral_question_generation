@@ -10,7 +10,7 @@ from pydantic import ValidationError
 
 # Imports locais
 from .llms import gemini_flash
-from .logging import FlowLogger
+from .log_utils import FlowLogger
 from .models.base import QuesitoPergunta, QuesitoCriterio
 
 # Configurar LiteLLM
@@ -65,7 +65,7 @@ class GeradorQuesitosLLM:
             texto_apoio: Texto de apoio da questão (opcional)
             
         Returns:
-            Lista com um quesito para cada pergunta (total: 2 quesitos)
+            Lista com exatamente 2 quesitos específicos (fixo)
         """
         try:
             self.logger.info(f"Gerando quesitos via LLM para {len(perguntas)} perguntas")
@@ -188,14 +188,14 @@ Retorne APENAS o JSON, sem explicações adicionais."""
             
             quesitos_data = json_data["quesitos"]
             
-            # Garantir que temos o número correto de quesitos
-            if len(quesitos_data) != len(perguntas):
-                self.logger.warning(f"Número de quesitos ({len(quesitos_data)}) diferente do número de perguntas ({len(perguntas)})")
-                # Ajustar se necessário
-                if len(quesitos_data) < len(perguntas):
-                    quesitos_data.extend(self._gerar_quesitos_extras(len(perguntas) - len(quesitos_data)))
+            # Garantir que temos exatamente 2 quesitos (fixo)
+            if len(quesitos_data) != 2:
+                self.logger.warning(f"Número de quesitos ({len(quesitos_data)}) diferente de 2 (fixo)")
+                # Ajustar para exatamente 2
+                if len(quesitos_data) < 2:
+                    quesitos_data.extend(self._gerar_quesitos_extras(2 - len(quesitos_data)))
                 else:
-                    quesitos_data = quesitos_data[:len(perguntas)]
+                    quesitos_data = quesitos_data[:2]
             
             # Converter para modelos Pydantic
             quesitos = []
@@ -247,26 +247,26 @@ Retorne APENAS o JSON, sem explicações adicionais."""
         disciplina: str
     ) -> List[QuesitoPergunta]:
         """
-        Gera quesitos genéricos em caso de falha do LLM.
+        Gera exatamente 2 quesitos genéricos em caso de falha do LLM.
         
         Args:
-            perguntas: Lista de perguntas
+            perguntas: Lista de perguntas (ignorada, sempre gera 2)
             disciplina: Disciplina jurídica
             
         Returns:
-            Lista de quesitos genéricos
+            Lista com exatamente 2 quesitos genéricos
         """
-        self.logger.warning("Usando quesitos genéricos de fallback")
+        self.logger.warning("Usando quesitos genéricos de fallback (fixo: 2 quesitos)")
         
         quesitos = []
-        for i, pergunta in enumerate(perguntas, 1):
+        for i in range(2):  # Sempre exatamente 2 quesitos
             quesito = QuesitoPergunta(
-                pergunta_relacionada=f"Analise a capacidade de responder à pergunta {i} sobre {disciplina}",
-                criterio_especifico=f"Deve demonstrar conhecimento adequado sobre {disciplina} para responder à pergunta de forma completa",
+                pergunta_relacionada=f"Analise a capacidade de responder à questão {i+1} sobre {disciplina}",
+                criterio_especifico=f"Deve demonstrar conhecimento adequado sobre {disciplina} para responder à questão de forma completa",
                 conceitos_avaliacao=[
-                    "Não aborda os aspectos essenciais da pergunta ou demonstra conhecimento inadequado",
-                    "Aborda superficialmente os aspectos da pergunta com conhecimento básico",
-                    "Aborda satisfatoriamente todos os aspectos da pergunta com conhecimento adequado"
+                    "Não aborda os aspectos essenciais da questão ou demonstra conhecimento inadequado",
+                    "Aborda superficialmente os aspectos da questão com conhecimento básico",
+                    "Aborda satisfatoriamente todos os aspectos da questão com conhecimento adequado"
                 ]
             )
             quesitos.append(quesito)

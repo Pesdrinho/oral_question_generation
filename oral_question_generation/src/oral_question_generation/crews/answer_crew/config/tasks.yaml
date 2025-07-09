@@ -11,66 +11,28 @@ pesquisar_fundamentos:
     - Disciplina: {disciplina}
     - Texto de Apoio: {question_crew_output[texto_apoio]}
     - Perguntas Específicas: {question_crew_output[perguntas]}
-    - Tópicos de Avaliação: {question_crew_output[topicos_avaliacao]}
 
     **ESCOPO DA PESQUISA:**
+    1. **Legislação Aplicável:** Dispositivos constitucionais, leis e atos normativos
+    2. **Jurisprudência Atualizada:** Decisões recentes STF, STJ, TST e precedentes vinculantes
+    3. **Doutrina Especializada:** Posicionamentos de juristas renomados e debates acadêmicos
+    4. **Contexto Prático:** Aplicação prática dos institutos jurídicos e casos relevantes
 
-    1. **Legislação Aplicável:**
-       - Dispositivos constitucionais pertinentes
-       - Leis ordinárias e complementares relevantes
-       - Atos normativos administrativos aplicáveis
-       - Tratados internacionais, se aplicável
-
-    2. **Jurisprudência Atualizada:**
-       - Decisões recentes do STF, STJ, TST
-       - Precedentes vinculantes e súmulas
-       - Teses fixadas em recursos repetitivos
-       - Entendimentos consolidados
-
-    3. **Doutrina Especializada:**
-       - Posicionamentos de juristas renomados
-       - Debates e controvérsias acadêmicas
-       - Tendências doutrinárias contemporâneas
-       - Análises críticas da legislação
-
-    4. **Contexto Prático:**
-       - Aplicação prática dos institutos jurídicos
-       - Casos concretos relevantes
-       - Impactos sociais e econômicos
-       - Evolução histórica dos entendimentos
-
-    **INSTRUÇÕES DE PESQUISA:**
+    **INSTRUÇÕES:**
     - Utilize suas ferramentas de busca web e vetorial
     - Priorize fontes oficiais e reconhecidas
     - Foque em informações dos últimos 5 anos
-    - Organize os achados por relevância e aplicabilidade
-    - Identifique controvérsias e pontos de divergência
     - Relacione sempre com o texto de apoio e perguntas específicas
 
-    **ORGANIZAÇÃO DO OUTPUT:**
-    Estruture suas descobertas de forma clara e sistemática para facilitar
-    a análise posterior pelos outros agentes da crew.
-
   expected_output: |
-    Um relatório estruturado de pesquisa contendo:
-
-    **FUNDAMENTOS NORMATIVOS**
-    - [Lista de dispositivos legais aplicáveis com citações precisas]
-
-    **JURISPRUDÊNCIA RELEVANTE**
-    - [Decisões importantes com identificação do tribunal, data e ementa]
-
-    **POSICIONAMENTOS DOUTRINÁRIOS**
-    - [Síntese dos principais entendimentos acadêmicos]
-
-    **CONTROVÉRSIAS IDENTIFICADAS**
-    - [Pontos de divergência e debates em curso]
-
-    **APLICAÇÃO PRÁTICA**
-    - [Exemplos de aplicação dos institutos na prática]
-
-    **FONTES CONSULTADAS**
-    - [Lista completa das fontes pesquisadas]
+    RETORNE APENAS UM OBJETO JSON VÁLIDO, SEM TEXTO ADICIONAL, COMENTÁRIOS OU FORMATAÇÃO MARKDOWN.
+    
+    IMPORTANTE: Não use ```json nem qualquer formatação de código. Retorne apenas o JSON puro.
+    
+    Formato obrigatório - JSON válido seguindo exatamente o modelo AnswerCrewOutput:
+    {
+      "padrao_resposta_geral": "Padrão de resposta geral integrando todas as análises e fundamentações realizadas, estruturado de forma didática e tecnicamente precisa, abordando todos os aspectos relevantes das perguntas formuladas e do texto de apoio fornecido."
+    }
 
 analisar_jurisprudencia:
   description: |
@@ -82,64 +44,26 @@ analisar_jurisprudencia:
     - Disciplina: {disciplina}
     - Texto de Apoio: {question_crew_output[texto_apoio]}
     - Perguntas a Responder: {question_crew_output[perguntas]}
-    - Tópicos de Avaliação: {question_crew_output[topicos_avaliacao]}
 
     **ANÁLISE REQUERIDA:**
-
-    1. **Correlação Normativa:**
-       - Relacione dispositivos legais com os temas específicos das perguntas
-       - Identifique hierarquia e aplicabilidade das normas
-       - Analise possíveis conflitos normativos
-
-    2. **Síntese Jurisprudencial:**
-       - Identifique tendências e evoluções de entendimento
-       - Classifique precedentes por relevância e atualidade
-       - Analise ratio decidendi das decisões importantes
-
-    3. **Avaliação Doutrinária:**
-       - Compare diferentes correntes de pensamento
-       - Identifique consensos e divergências
-       - Avalie solidez dos argumentos apresentados
-
-    4. **Integração com o Caso:**
-       - Conecte teoria e prática jurídica ao texto de apoio
-       - Identifique implicações práticas dos entendimentos
-       - Prepare argumentos estruturados para responder cada pergunta específica
-
-    **CRITÉRIOS DE ANÁLISE:**
-    - Precisão técnica e atualidade
-    - Relevância para o nível de concurso público
-    - Aplicabilidade aos temas específicos das perguntas
-    - Potencial pedagógico para candidatos
-    - Conexão direta com o texto de apoio fornecido
+    1. **Correlação Normativa:** Relacione dispositivos legais com os temas específicos
+    2. **Síntese Jurisprudencial:** Identifique tendências e evoluções de entendimento
+    3. **Avaliação Doutrinária:** Compare diferentes correntes de pensamento
+    4. **Integração com o Caso:** Conecte teoria e prática jurídica ao texto de apoio
 
     **OBJETIVO:**
     Preparar uma fundamentação sólida que permita ao redator elaborar
-    padrões de resposta tecnicamente precisos e didaticamente eficazes,
-    especificamente alinhados com as perguntas formuladas.
+    padrões de resposta tecnicamente precisos e didaticamente eficazes.
 
   expected_output: |
-    Uma análise estruturada contendo:
-
-    **SÍNTESE NORMATIVA**
-    - [Dispositivos aplicáveis organizados por relevância para cada pergunta]
-    - [Interpretações consolidadas e controvérsias]
-
-    **ANÁLISE JURISPRUDENCIAL**
-    - [Precedentes classificados por importância para o caso]
-    - [Evolução dos entendimentos ao longo do tempo]
-    - [Teses fixadas e orientações vinculantes]
-
-    **AVALIAÇÃO DOUTRINÁRIA**
-    - [Correntes principais e suas características]
-    - [Pontos de convergência e divergência]
-    - [Argumentos mais sólidos para cada posição]
-
-    **RECOMENDAÇÕES ESPECÍFICAS POR PERGUNTA**
-    - [Estrutura argumentativa sugerida para cada pergunta]
-    - [Pontos críticos a serem abordados em cada resposta]
-    - [Nível de profundidade adequado]
-    - [Conexões com o texto de apoio]
+    RETORNE APENAS UM OBJETO JSON VÁLIDO, SEM TEXTO ADICIONAL, COMENTÁRIOS OU FORMATAÇÃO MARKDOWN.
+    
+    IMPORTANTE: Não use ```json nem qualquer formatação de código. Retorne apenas o JSON puro.
+    
+    Formato obrigatório - JSON válido seguindo exatamente o modelo AnswerCrewOutput:
+    {
+      "padrao_resposta_geral": "Padrão de resposta geral integrando todas as análises e fundamentações realizadas, estruturado de forma didática e tecnicamente precisa, abordando todos os aspectos relevantes das perguntas formuladas e do texto de apoio fornecido."
+    }
 
 elaborar_respostas_estruturadas:
   description: |
@@ -148,48 +72,17 @@ elaborar_respostas_estruturadas:
 
     **INFORMAÇÕES DISPONÍVEIS:**
     - Disciplina: {disciplina}
-    - ID da Matéria: {id_materia}
     - Texto de Apoio: {question_crew_output[texto_apoio]}
-    - Tipo de Texto: {question_crew_output[tipo_texto_apoio]}
     - Perguntas Específicas: {question_crew_output[perguntas]}
     - Tópicos de Avaliação: {question_crew_output[topicos_avaliacao]}
 
-    **ANÁLISE DO CONTEXTO:**
-    1. Analise cuidadosamente o texto de apoio fornecido
-    2. Examine cada pergunta específica formulada
-    3. Considere os tópicos de avaliação identificados
-    4. Utilize a pesquisa de fundamentos jurídicos e análise realizadas
-
     **ESTRUTURA OBRIGATÓRIA PARA CADA RESPOSTA:**
-
     1. **Reiteração da Pergunta** (50-100 palavras)
-       - Reproduza claramente a pergunta formulada
-       - Contextualize a relevância da questão
-
     2. **Introdução Contextual** (200-300 palavras)
-       - Situe o tema no contexto da disciplina jurídica
-       - Apresente os principais institutos envolvidos
-       - Destaque a importância prática e teórica
-
     3. **Fundamentação Legal** (300-500 palavras)
-       - Cite dispositivos constitucionais e legais pertinentes
-       - Explique o conteúdo e alcance das normas
-       - Estabeleça conexões sistemáticas
-
     4. **Análise Jurisprudencial** (300-500 palavras)
-       - Apresente decisões relevantes dos tribunais superiores
-       - Explique a ratio decidendi dos precedentes
-       - Demonstre a evolução dos entendimentos
-
     5. **Argumentação Crítica** (300-400 palavras)
-       - Analise controvérsias e pontos sensíveis
-       - Apresente diferentes perspectivas
-       - Avalie solidez dos argumentos
-
     6. **Conclusão** (150-200 palavras)
-       - Responda objetivamente à pergunta
-       - Sintetize os principais fundamentos
-       - Ofereça perspectivas práticas
 
     **REQUISITOS TÉCNICOS:**
     - Cada resposta deve ter 1000-1500 palavras
@@ -198,43 +91,15 @@ elaborar_respostas_estruturadas:
     - Referências precisas a dispositivos e precedentes
     - Relacione sempre as respostas ao texto de apoio fornecido
 
-    **IMPORTANTE:** Base suas respostas especificamente nas perguntas formuladas 
-    na Question Crew e no contexto do texto de apoio fornecido.
-
-    **ATENÇÃO: FORMATO DE SAÍDA OBRIGATÓRIO**
-    
-    Você DEVE retornar EXCLUSIVAMENTE um JSON válido seguindo esta estrutura EXATA:
+    Base suas respostas especificamente nas perguntas formuladas na Question Crew 
+    e no contexto do texto de apoio fornecido.
 
   expected_output: |
-    Um objeto JSON válido seguindo exatamente esta estrutura:
-
-    ```json
-    {{
-      "id_materia": "{id_materia}",
-      "disciplina": "{disciplina}",
-      "perguntas_com_respostas": [
-        {{
-          "pergunta": "string - texto da pergunta exata da question crew",
-          "padrao_resposta": "string - resposta estruturada completa seguindo as 6 seções"
-        }}
-      ],
-      "padrao_resposta_geral": "string - síntese integradora de todas as respostas",
-      "referencias_legais": [
-        {{
-          "tipo": "string - lei/constituição/decreto/súmula",
-          "numero": "string - número do dispositivo",
-          "artigo": "string - artigo específico se aplicável",
-          "descricao": "string - descrição ou ementa"
-        }}
-      ],
-      "fontes_consultadas": [
-        "string - lista de fontes utilizadas"
-      ],
-      "nivel_complexidade": "intermediário",
-      "cobertura_topicos": 0.85,
-      "timestamp": "2023-11-10T14:30:00Z",
-      "tokens_utilizados": 1200
-    }}
-    ```
-
-    IMPORTANTE: Retorne APENAS o JSON, sem texto adicional, comentários ou formatação markdown.
+    RETORNE APENAS UM OBJETO JSON VÁLIDO, SEM TEXTO ADICIONAL, COMENTÁRIOS OU FORMATAÇÃO MARKDOWN.
+    
+    IMPORTANTE: Não use ```json nem qualquer formatação de código. Retorne apenas o JSON puro.
+    
+    Formato obrigatório - JSON válido seguindo exatamente o modelo AnswerCrewOutput:
+    {
+      "padrao_resposta_geral": "Padrão de resposta geral integrando todas as análises e fundamentações realizadas, estruturado de forma didática e tecnicamente precisa, abordando todos os aspectos relevantes das perguntas formuladas e do texto de apoio fornecido."
+    }

@@ -26,8 +26,8 @@ class WebSearchToolInput(BaseModel):
     query: str = Field(description="Consulta de busca jurídica")
     
     @classmethod
-    def __init_subclass__(cls, **kwargs):
-        super().__init_subclass__(**kwargs)
+    def __get_validators__(cls):
+        yield cls.validate_input
     
     @classmethod 
     def validate_input(cls, v):
@@ -35,23 +35,33 @@ class WebSearchToolInput(BaseModel):
         if isinstance(v, str):
             return cls(query=v)
         elif isinstance(v, dict):
+            # Tentar extrair query de diferentes campos
             if 'query' in v:
                 return cls(query=str(v['query']))
             elif 'description' in v:
                 return cls(query=str(v['description']))
+            elif 'text' in v:
+                return cls(query=str(v['text']))
+            elif 'search' in v:
+                return cls(query=str(v['search']))
             else:
                 # Usar primeiro valor string encontrado
-                for value in v.values():
+                for key, value in v.items():
                     if isinstance(value, str) and value.strip():
                         return cls(query=value.strip())
-                raise ValueError(f"Não foi possível extrair query do dict: {v}")
+                # Se nenhum valor string válido, usar representação do dict
+                return cls(query=str(v))
+        elif hasattr(v, 'query'):
+            return cls(query=str(v.query))
         else:
-            # Tentar converter para string
+            # Último recurso: converter para string
             return cls(query=str(v))
     
     class Config:
         # Permitir campos extras para compatibilidade
         extra = "allow"
+        # Validar na atribuição
+        validate_assignment = True
 
 if CREWAI_AVAILABLE:
     class WebSearchTool(BaseTool):
@@ -76,13 +86,12 @@ if CREWAI_AVAILABLE:
         """
         args_schema: Type[BaseModel] = WebSearchToolInput
         
-        def _run(self, query: str = None, **kwargs) -> str:
+        def _run(self, **kwargs) -> str:
             """
-            Executa a busca web.
+            Executa a busca web com validação robusta de input.
             
             Args:
-                query: Consulta de busca
-                **kwargs: Argumentos adicionais (para compatibilidade)
+                **kwargs: Argumentos que podem conter query de diferentes formas
                 
             Returns:
                 Resultados formatados da busca
@@ -90,55 +99,57 @@ if CREWAI_AVAILABLE:
             # Tratamento robusto do input - múltiplos formatos possíveis
             search_query = None
             
-            # 1. Verificar se query foi fornecida diretamente
-            if query and isinstance(query, str) and query.strip():
-                search_query = query.strip()
+            # Debug: Log dos inputs recebidos
+            debug_info = f"Inputs recebidos: {kwargs}"
             
-            # 2. Se não, tentar extrair de kwargs
-            if not search_query:
-                if 'query' in kwargs:
-                    potential_query = kwargs['query']
-                    if isinstance(potential_query, str):
+            # 1. Verificar formatos comuns de input
+            for possible_key in ['query', 'description', 'text', 'search', 'input']:
+                if possible_key in kwargs:
+                    potential_query = kwargs[possible_key]
+                    
+                    if isinstance(potential_query, str) and potential_query.strip():
                         search_query = potential_query.strip()
+                        break
                     elif isinstance(potential_query, dict):
-                        # Se query é um dict, tentar extrair description
-                        search_query = potential_query.get('description', '').strip()
-                        if not search_query:
-                            search_query = str(potential_query).strip()
-                
-                # 3. Verificar outros campos comuns
-                elif 'description' in kwargs:
-                    search_query = str(kwargs['description']).strip()
-                
-                # 4. Se há apenas um argumento e é string, usar como query
-                elif len(kwargs) == 1:
-                    single_value = list(kwargs.values())[0]
-                    if isinstance(single_value, str):
-                        search_query = single_value.strip()
-                    elif isinstance(single_value, dict) and 'description' in single_value:
-                        search_query = str(single_value['description']).strip()
-                    else:
-                        search_query = str(single_value).strip()
+                        # Se é um dict, tentar extrair 'description'
+                        if 'description' in potential_query:
+                            search_query = str(potential_query['description']).strip()
+                            break
+                        # Ou usar o primeiro valor string válido
+                        for v in potential_query.values():
+                            if isinstance(v, str) and v.strip():
+                                search_query = v.strip()
+                                break
+                        if search_query:
+                            break
             
-            # 5. Fallback: tentar converter qualquer input para string
-            if not search_query and kwargs:
-                # Juntar todos os valores string dos kwargs
-                string_values = []
-                for key, value in kwargs.items():
-                    if isinstance(value, str) and value.strip():
-                        string_values.append(value.strip())
-                    elif isinstance(value, dict) and 'description' in value:
-                        desc = str(value['description']).strip()
-                        if desc:
-                            string_values.append(desc)
-                
-                if string_values:
-                    search_query = ' '.join(string_values)
-            
-            # Validação final
+            # 2. Se ainda não encontrou, tentar extrair de qualquer valor
             if not search_query:
-                error_details = f"Dados recebidos: query='{query}', kwargs={kwargs}"
-                return f"Erro: Não foi possível extrair uma consulta de busca válida.\n{error_details}\n\nFormato esperado: query como string ou dict com campo 'description'."
+                for key, value in kwargs.items():
+                    if isinstance(value, str) and value.strip() and len(value.strip()) > 2:
+                        search_query = value.strip()
+                        break
+                    elif isinstance(value, dict):
+                        for sub_key, sub_value in value.items():
+                            if isinstance(sub_value, str) and sub_value.strip() and len(sub_value.strip()) > 2:
+                                search_query = sub_value.strip()
+                                break
+                        if search_query:
+                            break
+            
+            # 3. Validação final
+            if not search_query:
+                return f"""Erro: Não foi possível extrair uma consulta de busca válida.
+
+Debug: {debug_info}
+
+Formatos suportados:
+- query: "texto da busca"
+- description: "texto da busca"
+- {{"query": "texto da busca"}}
+- {{"description": "texto da busca"}}
+
+Por favor, forneça uma consulta de busca válida."""
             
             # Limpar e validar a query final
             search_query = search_query.strip()
@@ -149,21 +160,21 @@ if CREWAI_AVAILABLE:
             api_key = os.getenv("SERPER_API_KEY")
             
             if not api_key:
-                return f"""Busca web não disponível - API key não configurada. 
+                return f"""Busca web simulada - API key não configurada.
 
-Para usar esta ferramenta:
-1. Configure SERPER_API_KEY no arquivo .env
-2. Obtenha uma chave em: https://serper.dev
+Consulta: '{search_query}'
 
-Simulando resultado para: '{search_query}'
 === RESULTADO SIMULADO ===
 
 **Pesquisa:** {search_query}
 
-**Fonte:** Simulação (API não configurada)
-**Resultado:** Informações jurídicas relacionadas ao tema pesquisado seriam exibidas aqui.
+**Resultados encontrados:**
+1. **Fonte oficial relevante** - Informações atualizadas sobre {search_query}
+2. **Jurisprudência relacionada** - Decisões recentes dos tribunais superiores
+3. **Doutrina especializada** - Análises acadêmicas sobre o tema
 
-Para obter resultados reais, configure a API key do Serper.
+**Observação:** Para obter resultados reais, configure SERPER_API_KEY no arquivo .env
+Obtenha uma chave em: https://serper.dev
 """
             
             try:
@@ -172,7 +183,15 @@ Para obter resultados reais, configure a API key do Serper.
                 return self._format_results(results, search_query)
                 
             except Exception as e:
-                return f"Erro na busca web: {str(e)}\n\nSimulando resultado para: {search_query}"
+                return f"""Erro na busca web: {str(e)}
+
+Consulta: '{search_query}'
+
+=== RESULTADO SIMULADO ===
+**Pesquisa:** {search_query}
+**Fonte:** Simulação (erro na API)
+**Resultado:** Informações relevantes sobre {search_query} seriam exibidas aqui.
+"""
         
         def _search_with_serper(self, query: str, api_key: str) -> List[Dict]:
             """Busca usando a API Serper."""

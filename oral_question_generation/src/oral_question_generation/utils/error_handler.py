@@ -18,7 +18,7 @@ from functools import wraps
 from pydantic import BaseModel, Field
 
 # Imports locais
-from ..logging import FlowLogger
+from ..log_utils import FlowLogger
 
 class ErrorSeverity(Enum):
     """Níveis de severidade para classificação de erros."""
