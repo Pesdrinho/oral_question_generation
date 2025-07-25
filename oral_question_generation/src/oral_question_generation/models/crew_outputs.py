@@ -58,7 +58,7 @@ class AnswerCrewOutput(BaseModel):
     de resposta para cada pergunta formulada.
     """
     # Conteúdo principal
-    padrao_resposta_geral: str = Field(
+    padrao_resposta: str = Field(
         description="Padrão de resposta geral que integra todas as perguntas"
     )
     

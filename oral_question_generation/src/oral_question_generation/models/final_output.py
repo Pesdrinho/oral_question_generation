@@ -43,7 +43,7 @@ class QuestaoJuridica(BaseModel):
 
     
     # Padrão de resposta integrado
-    padrao_resposta_geral: str = Field(
+    padrao_resposta: str = Field(
         description="Texto explicativo com o padrão de resposta esperado que integra todas as perguntas"
     )
     
@@ -113,7 +113,7 @@ class QuestaoJuridica(BaseModel):
                 "texto_apoio": self.texto_apoio,
                 "tipo_texto_apoio": self.tipo_texto_apoio,
                 "perguntas": self.perguntas,
-                "padrao_resposta_geral": self.padrao_resposta_geral
+                "padrao_resposta": self.padrao_resposta
             },
             "avaliacao": {
                 "topicos_avaliacao": [t.model_dump() for t in self.topicos_avaliacao],
