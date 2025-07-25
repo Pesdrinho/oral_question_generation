@@ -188,7 +188,7 @@ class FlowManager:
                 "Discorra sobre os principais aspectos da matéria, demonstrando conhecimento teórico e aplicação prática.",
                 "Analise as implicações jurídicas e a aplicação dos institutos na prática profissional."
             ],
-            padrao_resposta_geral="O candidato deve demonstrar conhecimento dos conceitos fundamentais da disciplina, capacidade de articulação lógica e aplicação prática dos institutos jurídicos.",
+            padrao_resposta="O candidato deve demonstrar conhecimento dos conceitos fundamentais da disciplina, capacidade de articulação lógica e aplicação prática dos institutos jurídicos.",
             quesitos_fixos=obter_quesitos_fixos(),
             quesitos_especificos=[],
             topicos_avaliacao=[],

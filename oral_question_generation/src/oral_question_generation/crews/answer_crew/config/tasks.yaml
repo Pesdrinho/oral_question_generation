@@ -31,7 +31,7 @@ pesquisar_fundamentos:
     
     Formato obrigatório - JSON válido seguindo exatamente o modelo AnswerCrewOutput:
     {
-      "padrao_resposta_geral": "Padrão de resposta geral integrando todas as análises e fundamentações realizadas, estruturado de forma didática e tecnicamente precisa, abordando todos os aspectos relevantes das perguntas formuladas e do texto de apoio fornecido."
+      "padrao_resposta": "Padrão de resposta geral integrando todas as análises e fundamentações realizadas, estruturado de forma didática e tecnicamente precisa, abordando todos os aspectos relevantes das perguntas formuladas e do texto de apoio fornecido."
     }
 
 analisar_jurisprudencia:
@@ -62,7 +62,7 @@ analisar_jurisprudencia:
     
     Formato obrigatório - JSON válido seguindo exatamente o modelo AnswerCrewOutput:
     {
-      "padrao_resposta_geral": "Padrão de resposta geral integrando todas as análises e fundamentações realizadas, estruturado de forma didática e tecnicamente precisa, abordando todos os aspectos relevantes das perguntas formuladas e do texto de apoio fornecido."
+      "padrao_resposta": "Padrão de resposta geral integrando todas as análises e fundamentações realizadas, estruturado de forma didática e tecnicamente precisa, abordando todos os aspectos relevantes das perguntas formuladas e do texto de apoio fornecido."
     }
 
 elaborar_respostas_estruturadas:
@@ -101,5 +101,5 @@ elaborar_respostas_estruturadas:
     
     Formato obrigatório - JSON válido seguindo exatamente o modelo AnswerCrewOutput:
     {
-      "padrao_resposta_geral": "Padrão de resposta geral integrando todas as análises e fundamentações realizadas, estruturado de forma didática e tecnicamente precisa, abordando todos os aspectos relevantes das perguntas formuladas e do texto de apoio fornecido."
+      "padrao_resposta": "Padrão de resposta geral integrando todas as análises e fundamentações realizadas, estruturado de forma didática e tecnicamente precisa, abordando todos os aspectos relevantes das perguntas formuladas e do texto de apoio fornecido."
     }

@@ -246,7 +246,7 @@ class QuestaoFlow(Flow):
         
         class SimpleAnswerOutput:
             def __init__(self):
-                self.padrao_resposta_geral = f"Padrão de resposta para {disciplina}: demonstrar conhecimento dos conceitos fundamentais."
+                self.padrao_resposta = f"Padrão de resposta para {disciplina}: demonstrar conhecimento dos conceitos fundamentais."
         
         return SimpleAnswerOutput()
     
@@ -269,7 +269,7 @@ class QuestaoFlow(Flow):
         """Cria output da Answer Crew a partir de dados JSON."""
         class AnswerOutputFromData:
             def __init__(self, data):
-                self.padrao_resposta_geral = data.get("padrao_resposta_geral", "Padrão de resposta não disponível")
+                self.padrao_resposta = data.get("padrao_resposta", "Padrão de resposta não disponível")
         
         return AnswerOutputFromData(data)
     
