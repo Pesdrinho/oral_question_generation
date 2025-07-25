@@ -64,7 +64,7 @@ def mock_questao_juridica(mock_quesitos_fixos):
         texto_apoio="Situação hipotética para avaliação constitucional...",
         tipo_texto_apoio="situação hipotética",
         perguntas=["Analise os aspectos constitucionais da situação apresentada"],
-        padrao_resposta_geral="O candidato deve demonstrar conhecimento dos princípios constitucionais...",
+        padrao_resposta="O candidato deve demonstrar conhecimento dos princípios constitucionais...",
         quesitos_fixos=mock_quesitos_fixos,
         quesitos_especificos=[],
         topicos_avaliacao=[],
@@ -262,7 +262,7 @@ def test_validacao_completa_estrutura_resposta():
                 texto_apoio="Texto para validação completa...",
                 tipo_texto_apoio="situação hipotética",
                 perguntas=["Pergunta de validação"],
-                padrao_resposta_geral="Resposta de validação...",
+                padrao_resposta="Resposta de validação...",
                                     quesitos_fixos=QuesitosFixos(
                         argumentacao=QuesitoCriterio(
                             conceito_0="Ausência total de argumentação jurídica adequada",

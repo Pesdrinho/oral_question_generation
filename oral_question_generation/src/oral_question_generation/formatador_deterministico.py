@@ -51,7 +51,7 @@ def formatar_questao_juridica_deterministicamente(
     perguntas = _extrair_perguntas(question_output)
     
     # Extrair dados do answer_output
-    padrao_resposta_geral = _extrair_padrao_resposta(answer_output)
+    padrao_resposta = _extrair_padrao_resposta(answer_output)
     
     # ==========================================
     # 2. GERAÇÃO DETERMINÍSTICA DE METADADOS
@@ -85,7 +85,7 @@ def formatar_questao_juridica_deterministicamente(
         texto_apoio=texto_apoio,
         tipo_texto_apoio=tipo_texto_apoio,
         perguntas=perguntas,
-        padrao_resposta_geral=padrao_resposta_geral,
+        padrao_resposta=padrao_resposta,
         
         # Quesitos de avaliação
         quesitos_fixos=quesitos_fixos,
@@ -130,8 +130,8 @@ def _extrair_perguntas(question_output: QuestionCrewOutput) -> List[str]:
 
 def _extrair_padrao_resposta(answer_output: AnswerCrewOutput) -> str:
     """Extrai padrão de resposta do output da Answer Crew."""
-    if hasattr(answer_output, 'padrao_resposta_geral') and answer_output.padrao_resposta_geral:
-        return answer_output.padrao_resposta_geral
+    if hasattr(answer_output, 'padrao_resposta') and answer_output.padrao_resposta:
+        return answer_output.padrao_resposta
     return "Padrão de resposta não disponível"
 
 def obter_estatisticas_questao(questao: QuestaoJuridica) -> Dict[str, Any]:
@@ -150,7 +150,7 @@ def obter_estatisticas_questao(questao: QuestaoJuridica) -> Dict[str, Any]:
         "total_quesitos_variaveis": len(questao.quesitos_especificos),
         "total_topicos": len(questao.topicos_avaliacao),
         "tamanho_texto_apoio": len(questao.texto_apoio),
-        "tamanho_padrao_resposta": len(questao.padrao_resposta_geral),
+        "tamanho_padrao_resposta": len(questao.padrao_resposta),
         "id_gerado": questao.id_questao,
         "timestamp_geracao": questao.data_geracao.isoformat(),
         "validacao_passou": questao.validacao_estrutural

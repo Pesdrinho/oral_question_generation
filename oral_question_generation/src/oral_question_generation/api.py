@@ -45,13 +45,7 @@ class PayloadEntrada(BaseModel):
         description="Disciplina jurídica para geração da questão oral",
         example="Direito Constitucional"
     )
-    numero_perguntas: int = Field(
-        description="Número de perguntas a serem geradas",
-        default=2,
-        ge=1,
-        le=5,
-        example=2
-    )
+
     environment: str = Field(
         description="Ambiente de execução",
         default="prod",
@@ -87,7 +81,6 @@ async def gerar_questao(payload: PayloadEntrada):
     """
     api_logger.info(f"📡 RECEBIDA REQUISIÇÃO VIA API")
     api_logger.info(f"📚 Disciplina: {payload.disciplina}")
-    api_logger.info(f"🔢 Número de perguntas: {payload.numero_perguntas}")
     
     try:
         # Validação da disciplina
@@ -101,7 +94,6 @@ async def gerar_questao(payload: PayloadEntrada):
         # Converter payload para dict (mesmo formato do run.py)
         payload_dict = {
             "disciplina": payload.disciplina,
-            "numero_perguntas": payload.numero_perguntas,
             "environment": payload.environment
         }
         
@@ -214,18 +206,6 @@ async def verificar_status_tarefa(task_id: str):
     
     return tarefas_em_andamento[task_id]
 
-@app.post("/gerar-questao-simples/{disciplina}")
-async def gerar_questao_simples(disciplina: str, numero_perguntas: int = 3):
-    """
-    Endpoint simplificado para geração rápida.
-    
-    Equivale a executar: python -m src.oral_question_generation.run
-    """
-    payload = PayloadEntrada(
-        disciplina=disciplina,
-        numero_perguntas=numero_perguntas
-    )
-    return await gerar_questao(payload)
 
 # ===================================================================================================== #
 #                                     FUNÇÕES AUXILIARES                                               #
@@ -247,7 +227,6 @@ async def executar_tarefa_background(task_id: str, payload: PayloadEntrada):
         # Converter para dict
         payload_dict = {
             "disciplina": payload.disciplina,
-            "numero_perguntas": payload.numero_perguntas,
             "environment": payload.environment
         }
         
@@ -294,7 +273,6 @@ async def root():
         "endpoints": {
             "gerar_questao": "/gerar-questao",
             "gerar_questao_async": "/gerar-questao-async",
-            "gerar_questao_simples": "/gerar-questao-simples/{disciplina}",
             "verificar_status": "/status/{task_id}",
             "disciplinas": "/disciplinas",
             "health": "/health"
@@ -309,7 +287,6 @@ async def health_check():
         # Teste rápido do sistema
         payload_teste = {
             "disciplina": "Direito Constitucional",
-            "numero_perguntas": 1
         }
         
         # Não executar geração completa, apenas verificar imports
@@ -354,7 +331,6 @@ async def testar_correspondencia_run_api():
         # Payload de teste
         payload_teste = {
             "disciplina": "Direito Constitucional",
-            "numero_perguntas": 2
         }
         
         # Executar via interface unificada
@@ -440,13 +416,11 @@ if __name__ == "__main__":
     # Criar payload exemplo (mesmo usado em run.py)
     payload_exemplo = {
         "disciplina": "Direito Constitucional",
-        "numero_perguntas": 2
     }
     
     def exemplo_unificado():
         print(f"📋 Testando interface...")
         print(f"   Disciplina: {payload_exemplo['disciplina']}")
-        print(f"   Número de perguntas: {payload_exemplo['numero_perguntas']}")
         print(f"   Tipo: ORAL (exclusivo)")
         
         try:

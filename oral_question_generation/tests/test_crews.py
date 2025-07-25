@@ -118,14 +118,14 @@ class TestAnswerCrew:
     def mock_answer_crew_output(self):
         """Output mock da Answer Crew (estrutura simplificada)."""
         return {
-            "padrao_resposta_geral": "O candidato deve demonstrar conhecimento dos princípios constitucionais do federalismo brasileiro, explicando a distribuição de competências entre os entes federativos..."
+            "padrao_resposta": "O candidato deve demonstrar conhecimento dos princípios constitucionais do federalismo brasileiro, explicando a distribuição de competências entre os entes federativos..."
         }
     
     def test_answer_crew_output_validation(self, mock_answer_crew_output):
         """Testa se o output da Answer Crew é válido."""
         output = AnswerCrewOutput.model_validate(mock_answer_crew_output)
         
-        assert "federalismo" in output.padrao_resposta_geral.lower()
+        assert "federalismo" in output.padrao_resposta.lower()
     
     def test_answer_crew_required_fields(self):
         """Testa campos obrigatórios da Answer Crew."""
@@ -135,11 +135,11 @@ class TestAnswerCrew:
     def test_answer_crew_minimal_valid_data(self):
         """Testa com dados mínimos válidos."""
         minimal_data = {
-            "padrao_resposta_geral": "Resposta padrão mínima para teste de validação."
+            "padrao_resposta": "Resposta padrão mínima para teste de validação."
         }
         output = AnswerCrewOutput.model_validate(minimal_data)
         
-        assert output.padrao_resposta_geral == "Resposta padrão mínima para teste de validação."
+        assert output.padrao_resposta == "Resposta padrão mínima para teste de validação."
     
     def test_answer_crew_timestamps(self, mock_answer_crew_output):
         """Testa se timestamps são gerados automaticamente."""
@@ -176,13 +176,13 @@ class TestCrewIntegration:
         
         # Answer Crew deve conseguir processar o output da Question Crew
         answer_data = {
-            "padrao_resposta_geral": "O candidato deve abordar os aspectos constitucionais relevantes..."
+            "padrao_resposta": "O candidato deve abordar os aspectos constitucionais relevantes..."
         }
         
         answer_output = AnswerCrewOutput.model_validate(answer_data)
         
         # Verificar compatibilidade
-        assert answer_output.padrao_resposta_geral is not None
+        assert answer_output.padrao_resposta is not None
     
     def test_crew_outputs_serialization_compatibility(self):
         """Testa compatibilidade de serialização entre crews."""
@@ -199,7 +199,7 @@ class TestCrewIntegration:
         
         # Answer Crew deve conseguir usar dados serializados da Question Crew
         answer_data = {
-            "padrao_resposta_geral": "Análise deve considerar os elementos da responsabilidade civil..."
+            "padrao_resposta": "Análise deve considerar os elementos da responsabilidade civil..."
         }
         
         answer_output = AnswerCrewOutput.model_validate(answer_data)
@@ -216,7 +216,7 @@ class TestCrewIntegration:
         "perguntas": ["Analise os aspectos empresariais"]
     }),
     ("answer", {
-        "padrao_resposta_geral": "Resposta deve abordar legislação empresarial..."
+        "padrao_resposta": "Resposta deve abordar legislação empresarial..."
     })
 ])
 def test_parametrized_crew_validation(crew_type, valid_data):
@@ -249,12 +249,12 @@ def test_full_crew_pipeline():
     
     # Segunda etapa: Answer Crew
     answer_input = {
-        "padrao_resposta_geral": "A análise deve considerar a CLT, especialmente os artigos sobre jornada de trabalho..."
+        "padrao_resposta": "A análise deve considerar a CLT, especialmente os artigos sobre jornada de trabalho..."
     }
     
     answer_output = AnswerCrewOutput.model_validate(answer_input)
     
     # Verificar pipeline completo
 
-    assert "CLT" in answer_output.padrao_resposta_geral
+    assert "CLT" in answer_output.padrao_resposta
     assert question_output.disciplina == "Direito do Trabalho" 

@@ -439,7 +439,7 @@ class TestPerguntaComRespostaValidators:
         """Testa que pergunta com resposta válida passa na validação."""
         par = PerguntaComResposta(
             pergunta="Analise os princípios constitucionais do federalismo brasileiro",
-            padrao_resposta="O candidato deve demonstrar conhecimento dos princípios fundamentais que regem a organização federativa do Estado brasileiro, incluindo autonomia, participação e cooperação entre os entes federativos, bem como a repartição de competências estabelecida pela Constituição Federal de 1988 e seus reflexos na estrutura político-administrativa.",
+           padrao_resposta="O candidato deve demonstrar conhecimento dos princípios fundamentais que regem a organização federativa do Estado brasileiro, incluindo autonomia, participação e cooperação entre os entes federativos, bem como a repartição de competências estabelecida pela Constituição Federal de 1988 e seus reflexos na estrutura político-administrativa.",
             pontos_chave=["Autonomia", "Competências", "Cooperação"]
         )
         
@@ -452,7 +452,7 @@ class TestPerguntaComRespostaValidators:
         with pytest.raises(ValidationError):
             PerguntaComResposta(
                 pergunta="Este é apenas um texto sem comando",  # Sem indicadores
-                padrao_resposta="O candidato deve demonstrar conhecimento adequado sobre o tema abordado na questão, considerando os aspectos principais."
+               padrao_resposta="O candidato deve demonstrar conhecimento adequado sobre o tema abordado na questão, considerando os aspectos principais."
             )
     
     def test_padrao_resposta_muito_curto_deve_falhar(self):
@@ -460,7 +460,7 @@ class TestPerguntaComRespostaValidators:
         with pytest.raises(ValidationError):
             PerguntaComResposta(
                 pergunta="Analise os aspectos constitucionais",
-                padrao_resposta="Resposta muito curta"  # Muito curta
+               padrao_resposta="Resposta muito curta"  # Muito curta
             )
     
     def test_pontos_chave_muito_longos_devem_falhar(self):
@@ -470,7 +470,7 @@ class TestPerguntaComRespostaValidators:
         with pytest.raises(ValidationError):
             PerguntaComResposta(
                 pergunta="Analise os aspectos constitucionais",
-                padrao_resposta="O candidato deve demonstrar conhecimento adequado sobre o tema abordado na questão, considerando os aspectos principais da matéria.",
+               padrao_resposta="O candidato deve demonstrar conhecimento adequado sobre o tema abordado na questão, considerando os aspectos principais da matéria.",
                 pontos_chave=[ponto_longo]
             )
     
@@ -478,7 +478,7 @@ class TestPerguntaComRespostaValidators:
         """Testa que pontos-chave duplicados são removidos."""
         par = PerguntaComResposta(
             pergunta="Analise os aspectos constitucionais",
-            padrao_resposta="O candidato deve demonstrar conhecimento adequado sobre o tema abordado na questão, considerando os aspectos principais da matéria constitucional brasileira, incluindo princípios fundamentais, direitos e garantias constitucionais, organização dos poderes e estrutura federativa do Estado brasileiro.",
+           padrao_resposta="O candidato deve demonstrar conhecimento adequado sobre o tema abordado na questão, considerando os aspectos principais da matéria constitucional brasileira, incluindo princípios fundamentais, direitos e garantias constitucionais, organização dos poderes e estrutura federativa do Estado brasileiro.",
             pontos_chave=["Autonomia", "Competências", "autonomia", "AUTONOMIA", "Cooperação"]
         )
         
@@ -493,7 +493,7 @@ class TestPerguntaComRespostaValidators:
         """Testa que pontos-chave vazios são removidos."""
         par = PerguntaComResposta(
             pergunta="Analise os aspectos constitucionais",
-            padrao_resposta="O candidato deve demonstrar conhecimento adequado sobre o tema abordado na questão, considerando os aspectos principais da matéria constitucional brasileira, incluindo princípios fundamentais, direitos e garantias constitucionais, organização dos poderes e estrutura federativa do Estado brasileiro.",
+           padrao_resposta="O candidato deve demonstrar conhecimento adequado sobre o tema abordado na questão, considerando os aspectos principais da matéria constitucional brasileira, incluindo princípios fundamentais, direitos e garantias constitucionais, organização dos poderes e estrutura federativa do Estado brasileiro.",
             pontos_chave=["Autonomia", "", "   ", "A", "Competências"]  # Vazios e muito curtos
         )
         
@@ -549,7 +549,7 @@ class TestValidadoresIntegracao:
         # Criar pergunta com resposta válida
         pergunta_resposta = PerguntaComResposta(
             pergunta="Analise os princípios do federalismo brasileiro",
-            padrao_resposta="O candidato deve demonstrar conhecimento dos princípios fundamentais que regem a organização federativa do Estado brasileiro, incluindo autonomia, participação e cooperação entre os entes federativos, bem como a repartição de competências estabelecida pela Constituição Federal de 1988 e seus reflexos na estrutura político-administrativa.",
+           padrao_resposta="O candidato deve demonstrar conhecimento dos princípios fundamentais que regem a organização federativa do Estado brasileiro, incluindo autonomia, participação e cooperação entre os entes federativos, bem como a repartição de competências estabelecida pela Constituição Federal de 1988 e seus reflexos na estrutura político-administrativa.",
             pontos_chave=["Autonomia", "Competências", "Cooperação"]
         )
         
@@ -568,7 +568,7 @@ class TestValidadoresIntegracao:
         
         pergunta_resposta = PerguntaComResposta(
             pergunta=pergunta,
-            padrao_resposta="O candidato deve demonstrar conhecimento dos aspectos constitucionais que regem a organização federativa brasileira, incluindo os princípios fundamentais do federalismo, a distribuição de competências entre os entes federativos e os mecanismos de cooperação estabelecidos pela Constituição Federal.",
+           padrao_resposta="O candidato deve demonstrar conhecimento dos aspectos constitucionais que regem a organização federativa brasileira, incluindo os princípios fundamentais do federalismo, a distribuição de competências entre os entes federativos e os mecanismos de cooperação estabelecidos pela Constituição Federal.",
             pontos_chave=["Constituição", "Federação", "Organização"]
         )
         

@@ -38,7 +38,7 @@ class TestFormatadorDeterministico:
         )
         
         answer_output = AnswerCrewOutput(
-            padrao_resposta_geral="O candidato deve demonstrar conhecimento sobre direitos fundamentais..."
+            padrao_resposta="O candidato deve demonstrar conhecimento sobre direitos fundamentais..."
         )
         
         quesitos_especificos = [
@@ -72,7 +72,7 @@ class TestFormatadorDeterministico:
         assert resultado.texto_apoio == "Situação hipotética sobre direitos fundamentais..."
         assert resultado.tipo_texto_apoio == "situação hipotética"
         assert len(resultado.perguntas) == 2
-        assert resultado.padrao_resposta_geral == "O candidato deve demonstrar conhecimento sobre direitos fundamentais..."
+        assert resultado.padrao_resposta == "O candidato deve demonstrar conhecimento sobre direitos fundamentais..."
         assert len(resultado.quesitos_especificos) == 1
         assert resultado.data_geracao == timestamp
         assert resultado.versao_sistema == "1.0.0"
@@ -90,7 +90,7 @@ class TestFormatadorDeterministico:
         )
         
         answer_output = AnswerCrewOutput(
-            padrao_resposta_geral="Resposta básica"
+            padrao_resposta="Resposta básica"
         )
         
         # Act
@@ -108,7 +108,7 @@ class TestFormatadorDeterministico:
         assert resultado.texto_apoio == "Texto básico"
         assert resultado.tipo_texto_apoio == "situação hipotética"
         assert resultado.perguntas == ["Pergunta básica"]
-        assert resultado.padrao_resposta_geral == "Resposta básica"
+        assert resultado.padrao_resposta == "Resposta básica"
         assert len(resultado.quesitos_especificos) == 0
         assert len(resultado.topicos_avaliacao) == 1
     
@@ -124,7 +124,7 @@ class TestFormatadorDeterministico:
         )
         
         answer_output = AnswerCrewOutput(
-            padrao_resposta_geral="Padrão de resposta para teste automático"
+            padrao_resposta="Padrão de resposta para teste automático"
         )
         
         # Act
@@ -155,7 +155,7 @@ class TestFormatadorDeterministico:
         )
         
         answer_output = AnswerCrewOutput(
-            padrao_resposta_geral="Padrão de resposta para teste de ID"
+            padrao_resposta="Padrão de resposta para teste de ID"
         )
         
         timestamp = datetime(2025, 1, 18, 12, 0, 0)
@@ -189,7 +189,7 @@ class TestFormatadorDeterministico:
         )
         
         answer_output = AnswerCrewOutput(
-            padrao_resposta_geral="Padrão de resposta para teste de tópicos"
+            padrao_resposta="Padrão de resposta para teste de tópicos"
         )
         
         # Act
@@ -321,7 +321,7 @@ class TestFuncoesExtracao:
         """Testa extração de padrão de resposta válido."""
         # Arrange
         answer_output = AnswerCrewOutput(
-            padrao_resposta_geral="Padrão de resposta específico"
+            padrao_resposta="Padrão de resposta específico"
         )
         
         # Act
@@ -334,7 +334,7 @@ class TestFuncoesExtracao:
         """Testa valor padrão quando padrão de resposta não está definido."""
         # Arrange
         answer_output = AnswerCrewOutput(
-            padrao_resposta_geral="Padrão de resposta geral padrão"
+            padrao_resposta="Padrão de resposta geral padrão"
         )
         
         # Act
@@ -359,7 +359,7 @@ class TestEstatisticasQuestao:
             texto_apoio="Texto de apoio para estatísticas",
             tipo_texto_apoio="situação hipotética",
             perguntas=["Pergunta 1", "Pergunta 2"],
-            padrao_resposta_geral="Padrão de resposta para estatísticas",
+            padrao_resposta="Padrão de resposta para estatísticas",
             quesitos_fixos=obter_quesitos_fixos(),
             quesitos_especificos=[
                 QuesitoPergunta(
@@ -406,7 +406,7 @@ class TestEstatisticasQuestao:
             texto_apoio="",
             tipo_texto_apoio="situação hipotética",
             perguntas=[],
-            padrao_resposta_geral="",
+            padrao_resposta="",
             quesitos_fixos=obter_quesitos_fixos(),
             quesitos_especificos=[],
             topicos_avaliacao=[],
@@ -445,7 +445,7 @@ class TestIntegracaoFormatadorDeterministico:
         )
         
         answer_output = AnswerCrewOutput(
-            padrao_resposta_geral="Mesmo padrão de resposta"
+            padrao_resposta="Mesmo padrão de resposta"
         )
         
         timestamp = datetime(2025, 1, 18, 14, 30, 0)
@@ -490,7 +490,7 @@ class TestIntegracaoFormatadorDeterministico:
         )
         
         answer_output = AnswerCrewOutput(
-            padrao_resposta_geral="Padrão grande " * 200
+            padrao_resposta="Padrão grande " * 200
         )
         
         quesitos_muitos = [
