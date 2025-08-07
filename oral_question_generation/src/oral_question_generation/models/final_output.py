@@ -41,7 +41,6 @@ class QuestaoJuridica(BaseModel):
         description="Lista de perguntas que compõem o núcleo da questão"
     )
 
-    
     # Padrão de resposta integrado
     padrao_resposta: str = Field(
         description="Texto explicativo com o padrão de resposta esperado que integra todas as perguntas"
@@ -52,8 +51,6 @@ class QuestaoJuridica(BaseModel):
         description="Tópicos e subtópicos abordados na questão de forma estruturada",
         default_factory=list
     )
-    
-
     
     # Quesitos de avaliação
     quesitos_fixos: QuesitosFixos = Field(

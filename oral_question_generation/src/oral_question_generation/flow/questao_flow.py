@@ -241,14 +241,82 @@ class QuestaoFlow(Flow):
         return SimpleQuestionOutput()
     
     def _create_simple_answer_output(self):
-        """Cria output simples da Answer Crew."""
+        """Cria output mais elaborado da Answer Crew quando o processamento falha."""
         disciplina = self._get_state_value("disciplina", "Direito Civil")
         
-        class SimpleAnswerOutput:
-            def __init__(self):
-                self.padrao_resposta = f"Padrão de resposta para {disciplina}: demonstrar conhecimento dos conceitos fundamentais."
+        # Tentar obter perguntas do estado para personalizar a resposta
+        question_output = self._get_state_value("question_output", None)
+        perguntas = []
+        if question_output and hasattr(question_output, 'perguntas'):
+            perguntas = question_output.perguntas
         
-        return SimpleAnswerOutput()
+        # Gerar padrão de resposta contextualizado
+        if perguntas:
+            padrao_contextualizado = self._gerar_padrao_personalizado(disciplina, perguntas)
+        else:
+            padrao_contextualizado = self._gerar_padrao_disciplina(disciplina)
+        
+        class SimpleAnswerOutput:
+            def __init__(self, padrao):
+                self.padrao_resposta = padrao
+        
+        return SimpleAnswerOutput(padrao_contextualizado)
+    
+    def _gerar_padrao_personalizado(self, disciplina: str, perguntas: list) -> str:
+        """Gera padrão de resposta personalizado baseado nas perguntas."""
+        elementos_esperados = []
+        
+        for pergunta in perguntas:
+            pergunta_lower = pergunta.lower()
+            
+            # Identificar elementos chave baseados na pergunta
+            if any(word in pergunta_lower for word in ['analise', 'analyze']):
+                elementos_esperados.append("análise crítica dos institutos jurídicos")
+            if any(word in pergunta_lower for word in ['princípio', 'principle']):
+                elementos_esperados.append("demonstração dos princípios fundamentais")
+            if any(word in pergunta_lower for word in ['aplicação', 'application', 'aplique']):
+                elementos_esperados.append("aplicação prática ao caso concreto")
+            if any(word in pergunta_lower for word in ['responsabilidade', 'liability']):
+                elementos_esperados.append("identificação dos elementos da responsabilidade")
+            if any(word in pergunta_lower for word in ['procedimento', 'process']):
+                elementos_esperados.append("conhecimento dos procedimentos legais")
+            if any(word in pergunta_lower for word in ['direito', 'lei', 'legal']):
+                elementos_esperados.append("fundamentação legal adequada")
+        
+        # Se não identificou elementos específicos, usar genéricos da disciplina
+        if not elementos_esperados:
+            return self._gerar_padrao_disciplina(disciplina)
+        
+        # Construir padrão personalizado
+        padrao = f"O candidato deve demonstrar: {', '.join(elementos_esperados)}. "
+        padrao += f"A resposta deve evidenciar conhecimento sólido de {disciplina}, "
+        padrao += "capacidade de articulação lógica dos argumentos e aplicação adequada "
+        padrao += "dos institutos jurídicos ao contexto apresentado na questão."
+        
+        return padrao
+    
+    def _gerar_padrao_disciplina(self, disciplina: str) -> str:
+        """Gera padrão de resposta específico por disciplina."""
+        padroes = {
+            "Direito Civil": "O candidato deve demonstrar conhecimento dos institutos fundamentais do direito civil, capacidade de análise de relações jurídicas entre particulares e aplicação adequada das normas às situações concretas.",
+            
+            "Direito Constitucional": "O candidato deve demonstrar conhecimento dos princípios constitucionais fundamentais, compreensão da estrutura do Estado e aplicação adequada dos direitos e garantias fundamentais.",
+            
+            "Direito Administrativo": "O candidato deve demonstrar conhecimento dos princípios da administração pública, compreensão dos atos administrativos e aplicação adequada do regime jurídico-administrativo.",
+            
+            "Direito Processual Civil": "O candidato deve demonstrar conhecimento dos institutos processuais, compreensão dos procedimentos judiciais e aplicação adequada das normas processuais.",
+            
+            "Direito Penal": "O candidato deve demonstrar conhecimento da teoria geral do crime, compreensão dos tipos penais e aplicação adequada das normas penais.",
+            
+            "Direito Tributário": "O candidato deve demonstrar conhecimento do sistema tributário nacional, compreensão das espécies tributárias e aplicação adequada da legislação fiscal.",
+            
+            "Direito do Trabalho": "O candidato deve demonstrar conhecimento das relações de trabalho, compreensão dos direitos trabalhistas e aplicação adequada da legislação laboral."
+        }
+        
+        return padroes.get(disciplina, 
+            f"O candidato deve demonstrar conhecimento dos institutos fundamentais de {disciplina}, "
+            "capacidade de análise jurídica e aplicação adequada das normas às situações práticas."
+        )
     
     def _create_question_output_from_data(self, data):
         """Cria output da Question Crew a partir de dados JSON."""

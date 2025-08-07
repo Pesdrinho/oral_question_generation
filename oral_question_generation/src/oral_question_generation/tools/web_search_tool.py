@@ -22,46 +22,12 @@ class SearchResult(BaseModel):
     relevance_score: Optional[float] = Field(description="Score de relevância", default=None)
 
 class WebSearchToolInput(BaseModel):
-    """Input para a ferramenta de busca web."""
+    """Input simplificado para a ferramenta de busca web."""
     query: str = Field(description="Consulta de busca jurídica")
     
-    @classmethod
-    def __get_validators__(cls):
-        yield cls.validate_input
-    
-    @classmethod 
-    def validate_input(cls, v):
-        """Validação customizada que aceita diferentes formatos."""
-        if isinstance(v, str):
-            return cls(query=v)
-        elif isinstance(v, dict):
-            # Tentar extrair query de diferentes campos
-            if 'query' in v:
-                return cls(query=str(v['query']))
-            elif 'description' in v:
-                return cls(query=str(v['description']))
-            elif 'text' in v:
-                return cls(query=str(v['text']))
-            elif 'search' in v:
-                return cls(query=str(v['search']))
-            else:
-                # Usar primeiro valor string encontrado
-                for key, value in v.items():
-                    if isinstance(value, str) and value.strip():
-                        return cls(query=value.strip())
-                # Se nenhum valor string válido, usar representação do dict
-                return cls(query=str(v))
-        elif hasattr(v, 'query'):
-            return cls(query=str(v.query))
-        else:
-            # Último recurso: converter para string
-            return cls(query=str(v))
-    
     class Config:
-        # Permitir campos extras para compatibilidade
+        # Permitir campos extras para máxima compatibilidade
         extra = "allow"
-        # Validar na atribuição
-        validate_assignment = True
 
 if CREWAI_AVAILABLE:
     class WebSearchTool(BaseTool):
@@ -86,75 +52,35 @@ if CREWAI_AVAILABLE:
         """
         args_schema: Type[BaseModel] = WebSearchToolInput
         
-        def _run(self, **kwargs) -> str:
+        def _run(self, query: str = "", **kwargs) -> str:
             """
-            Executa a busca web com validação robusta de input.
+            Executa a busca web de forma simplificada.
             
             Args:
-                **kwargs: Argumentos que podem conter query de diferentes formas
+                query: Consulta de busca
+                **kwargs: Argumentos adicionais (ignorados)
                 
             Returns:
                 Resultados formatados da busca
             """
-            # Tratamento robusto do input - múltiplos formatos possíveis
-            search_query = None
+            # Tratamento simplificado - usar query diretamente
+            search_query = query.strip() if query else ""
             
-            # Debug: Log dos inputs recebidos
-            debug_info = f"Inputs recebidos: {kwargs}"
-            
-            # 1. Verificar formatos comuns de input
-            for possible_key in ['query', 'description', 'text', 'search', 'input']:
-                if possible_key in kwargs:
-                    potential_query = kwargs[possible_key]
-                    
-                    if isinstance(potential_query, str) and potential_query.strip():
-                        search_query = potential_query.strip()
+            # Se não veio query, tentar extrair de kwargs
+            if not search_query and kwargs:
+                # Tentar chaves comuns
+                for key in ['query', 'description', 'text']:
+                    if key in kwargs and isinstance(kwargs[key], str):
+                        search_query = kwargs[key].strip()
                         break
-                    elif isinstance(potential_query, dict):
-                        # Se é um dict, tentar extrair 'description'
-                        if 'description' in potential_query:
-                            search_query = str(potential_query['description']).strip()
-                            break
-                        # Ou usar o primeiro valor string válido
-                        for v in potential_query.values():
-                            if isinstance(v, str) and v.strip():
-                                search_query = v.strip()
-                                break
-                        if search_query:
-                            break
             
-            # 2. Se ainda não encontrou, tentar extrair de qualquer valor
-            if not search_query:
-                for key, value in kwargs.items():
-                    if isinstance(value, str) and value.strip() and len(value.strip()) > 2:
-                        search_query = value.strip()
-                        break
-                    elif isinstance(value, dict):
-                        for sub_key, sub_value in value.items():
-                            if isinstance(sub_value, str) and sub_value.strip() and len(sub_value.strip()) > 2:
-                                search_query = sub_value.strip()
-                                break
-                        if search_query:
-                            break
-            
-            # 3. Validação final
-            if not search_query:
-                return f"""Erro: Não foi possível extrair uma consulta de busca válida.
-
-Debug: {debug_info}
-
-Formatos suportados:
-- query: "texto da busca"
-- description: "texto da busca"
-- {{"query": "texto da busca"}}
-- {{"description": "texto da busca"}}
-
-Por favor, forneça uma consulta de busca válida."""
-            
-            # Limpar e validar a query final
-            search_query = search_query.strip()
-            if len(search_query) < 3:
-                return f"Erro: Consulta muito curta: '{search_query}'. Mínimo 3 caracteres."
+            # Validação básica
+            if not search_query or len(search_query) < 3:
+                return """Erro: Consulta de busca inválida ou muito curta.
+                
+Forneça uma consulta com pelo menos 3 caracteres.
+Exemplo: "jurisprudência responsabilidade civil"
+"""
             
             # Configurações básicas
             api_key = os.getenv("SERPER_API_KEY")

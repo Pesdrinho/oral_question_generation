@@ -91,6 +91,9 @@ elaborar_respostas_estruturadas:
     - Referências precisas a dispositivos e precedentes
     - Relacione sempre as respostas ao texto de apoio fornecido
 
+    **IMPORTANTE:**
+    - O JSON retornado deve conter apenas o campo "padrao_resposta" e nada mais.
+
     Base suas respostas especificamente nas perguntas formuladas na Question Crew 
     e no contexto do texto de apoio fornecido.
 

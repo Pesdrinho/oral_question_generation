@@ -268,7 +268,8 @@ Retorne APENAS o JSON, sem explicações adicionais."""
                     QuesitoCriterio(
                         conceito_0="Nível mais baixo do quesito, apresentando falhas grotescas ou ausência total",
                         conceito_1="Nível intermediário, com falhas de estrutura ou lógica",
-                        conceito_2="Nível médio, com falhas de estrutura ou lógica"
+                        conceito_2="Nível médio, com falhas de estrutura ou lógica",
+                        conceito_3="Nível alto, demonstrando excelente conhecimento e domínio técnico"
                     )
                 ]
             )
