@@ -6,63 +6,6 @@ from typing import Dict, List
 # Imports locais
 from .models.base import QuesitosFixos, QuesitoCriterio
 
-# ==========================================
-# QUESITOS FIXOS PARA QUESTÕES ORAIS
-# ==========================================
-
-# 5 quesitos fixos que se aplicam a todas as questões orais
-QUESITOS_FIXOS_PADRAO = {
-    "clareza_exposicao": {
-        "titulo": "Clareza na exposição",
-        "descricao": "Avalia a capacidade do candidato de se expressar de forma clara, objetiva e compreensível",
-        "criterios": [
-            "Organização das ideias",
-            "Uso adequado da linguagem técnica",
-            "Sequência lógica do raciocínio",
-            "Capacidade de síntese"
-        ]
-    },
-    "dominio_tecnico": {
-        "titulo": "Domínio técnico",
-        "descricao": "Avalia o conhecimento técnico-jurídico demonstrado pelo candidato",
-        "criterios": [
-            "Precisão conceitual",
-            "Conhecimento da legislação aplicável",
-            "Atualização jurisprudencial",
-            "Fundamentação teórica"
-        ]
-    },
-    "aplicacao_pratica": {
-        "titulo": "Aplicação prática",
-        "descricao": "Avalia a capacidade de aplicar o conhecimento teórico em situações práticas",
-        "criterios": [
-            "Resolução de casos concretos",
-            "Identificação de problemas jurídicos",
-            "Proposição de soluções",
-            "Viabilidade das propostas"
-        ]
-    },
-    "estrutura_argumentativa": {
-        "titulo": "Estrutura argumentativa",
-        "descricao": "Avalia a organização e lógica dos argumentos apresentados",
-        "criterios": [
-            "Sequência lógica dos argumentos",
-            "Fundamentação adequada",
-            "Coerência interna",
-            "Conclusões consistentes"
-        ]
-    },
-    "tempestividade": {
-        "titulo": "Tempestividade",
-        "descricao": "Avalia o uso adequado do tempo e a capacidade de resposta objetiva",
-        "criterios": [
-            "Gestão eficiente do tempo",
-            "Respostas diretas e objetivas",
-            "Profundidade adequada",
-            "Distribuição equilibrada entre as perguntas"
-        ]
-    }
-}
 
 # ==========================================
 # FUNÇÕES DETERMINÍSTICAS

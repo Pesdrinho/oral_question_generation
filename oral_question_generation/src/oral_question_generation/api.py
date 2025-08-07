@@ -13,7 +13,9 @@ from pydantic import BaseModel, Field
 from typing import Optional, Dict, Any
 import time
 import logging
+import asyncio
 from datetime import datetime
+from concurrent.futures import ThreadPoolExecutor
 
 from .models.flow_models import FlowInput, FlowOutput
 from .main import executar_fluxo_por_payload
@@ -34,6 +36,9 @@ app = FastAPI(
 
 # Armazenamento de tarefas em background
 tarefas_em_andamento = {}
+
+# Executor de threads para funções síncronas
+executor = ThreadPoolExecutor(max_workers=4)
 
 # ===================================================================================================== #
 #                                       MODELOS DE ENTRADA                                             #
@@ -97,11 +102,13 @@ async def gerar_questao(payload: PayloadEntrada):
             "environment": payload.environment
         }
         
-        # Executar usando EXATAMENTE a mesma função que run.py
+        # Executar usando EXATAMENTE a mesma função que run.py em thread separada
         api_logger.info("🔗 Executando via interface unificada (mesmo que run.py)...")
         start_time = time.time()
         
-        resultado = executar_fluxo_por_payload(payload_dict)
+        # Executar função síncrona em thread separada para evitar conflito de event loop
+        loop = asyncio.get_event_loop()
+        resultado = await loop.run_in_executor(executor, executar_fluxo_por_payload, payload_dict)
         
         execution_time = time.time() - start_time
         
@@ -230,8 +237,9 @@ async def executar_tarefa_background(task_id: str, payload: PayloadEntrada):
             "environment": payload.environment
         }
         
-        # Executar usando interface unificada
-        resultado = executar_fluxo_por_payload(payload_dict)
+        # Executar usando interface unificada em thread separada
+        loop = asyncio.get_event_loop()
+        resultado = await loop.run_in_executor(executor, executar_fluxo_por_payload, payload_dict)
         
         # Atualizar com resultado
         tarefas_em_andamento[task_id].update({
@@ -333,9 +341,10 @@ async def testar_correspondencia_run_api():
             "disciplina": "Direito Constitucional",
         }
         
-        # Executar via interface unificada
+        # Executar via interface unificada em thread separada
         start_time = time.time()
-        resultado = executar_fluxo_por_payload(payload_teste)
+        loop = asyncio.get_event_loop()
+        resultado = await loop.run_in_executor(executor, executar_fluxo_por_payload, payload_teste)
         execution_time = time.time() - start_time
         
         # Verificar resultado
@@ -407,40 +416,40 @@ def iniciar_api(host: str = "0.0.0.0", port: int = 8000):
 # ===================================================================================================== #
 
 if __name__ == "__main__":
-    # Exemplo de uso unificado
-    from pprint import pprint
+#     # Exemplo de uso unificado
+#     from pprint import pprint
     
-    print("🔗 EXEMPLO DE USO DA INTERFACE ORAL")
-    print("="*50)
+#     print("🔗 EXEMPLO DE USO DA INTERFACE ORAL")
+#     print("="*50)
     
-    # Criar payload exemplo (mesmo usado em run.py)
-    payload_exemplo = {
-        "disciplina": "Direito Constitucional",
-    }
+#     # Criar payload exemplo (mesmo usado em run.py)
+#     payload_exemplo = {
+#         "disciplina": "Direito Constitucional",
+#     }
     
-    def exemplo_unificado():
-        print(f"📋 Testando interface...")
-        print(f"   Disciplina: {payload_exemplo['disciplina']}")
-        print(f"   Tipo: ORAL (exclusivo)")
+#     def exemplo_unificado():
+#         print(f"📋 Testando interface...")
+#         print(f"   Disciplina: {payload_exemplo['disciplina']}")
+#         print(f"   Tipo: ORAL (exclusivo)")
         
-        try:
-            # Usar EXATAMENTE a mesma função que run.py
-            resultado = executar_fluxo_por_payload(payload_exemplo)
+#         try:
+#             # Usar EXATAMENTE a mesma função que run.py
+#             resultado = executar_fluxo_por_payload(payload_exemplo)
             
-            print(f"\n✅ RESULTADO:")
-            print(f"   Status: {resultado.status}")
-            print(f"   Mensagem: {resultado.mensagem}")
+#             print(f"\n✅ RESULTADO:")
+#             print(f"   Status: {resultado.status}")
+#             print(f"   Mensagem: {resultado.mensagem}")
             
-            if resultado.questao:
-                print(f"   Questão ID: {resultado.questao.id_questao}")
+#             if resultado.questao:
+#                 print(f"   Questão ID: {resultado.questao.id_questao}")
             
-            print(f"\n🎯 CORRESPONDÊNCIA GARANTIDA: run.py ↔️ api")
+#             print(f"\n🎯 CORRESPONDÊNCIA GARANTIDA: run.py ↔️ api")
             
-        except Exception as e:
-            print(f"❌ Erro: {e}")
+#         except Exception as e:
+#             print(f"❌ Erro: {e}")
     
-    # Executar exemplo
-    exemplo_unificado()
+#     # Executar exemplo
+#     exemplo_unificado()
     
     print(f"\n🚀 Iniciando API...")
     iniciar_api() 

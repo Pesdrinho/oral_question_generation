@@ -140,21 +140,23 @@ FORMATO DE RESPOSTA OBRIGATÓRIO:
 {{
   "quesitos": [
     {{
-      "pergunta_relacionada": "Primeira pergunta específica",
-      "criterio_especifico": "Critério específico de avaliação para esta pergunta", 
-      "conceitos_avaliacao": [
-        "Conceito para conhecimento inadequado/insuficiente",
-        "Conceito para conhecimento parcial/básico",
-        "Conceito para conhecimento adequado/completo"
+      "pergunta_relacionada": "Cópia da pergunta",
+      "quesitos_avaliacao": [
+        {{
+          "conceito_0": "Nível mais baixo do quesito, apresentando falhas grotescas ou ausência total",
+          "conceito_1": "Nível intermediário, com falhas de estrutura ou lógica",
+          "conceito_2": "Nível médio, com falhas de estrutura ou lógica"
+        }}
       ]
     }},
     {{
-      "pergunta_relacionada": "Segunda pergunta específica",
-      "criterio_especifico": "Critério específico de avaliação para esta pergunta",
-      "conceitos_avaliacao": [
-        "Conceito para conhecimento inadequado/insuficiente", 
-        "Conceito para conhecimento parcial/básico",
-        "Conceito para conhecimento adequado/completo"
+      "pergunta_relacionada": "Cópia da pergunta",
+      "quesitos_avaliacao": [
+        {{
+          "conceito_0": "Nível mais baixo do quesito, apresentando falhas grotescas ou ausência total",
+          "conceito_1": "Nível intermediário, com falhas de estrutura ou lógica",
+          "conceito_2": "Nível médio, com falhas de estrutura ou lógica"
+        }}
       ]
     }}
   ]
@@ -262,11 +264,12 @@ Retorne APENAS o JSON, sem explicações adicionais."""
         for i in range(2):  # Sempre exatamente 2 quesitos
             quesito = QuesitoPergunta(
                 pergunta_relacionada=f"Analise a capacidade de responder à questão {i+1} sobre {disciplina}",
-                criterio_especifico=f"Deve demonstrar conhecimento adequado sobre {disciplina} para responder à questão de forma completa",
-                conceitos_avaliacao=[
-                    "Não aborda os aspectos essenciais da questão ou demonstra conhecimento inadequado",
-                    "Aborda superficialmente os aspectos da questão com conhecimento básico",
-                    "Aborda satisfatoriamente todos os aspectos da questão com conhecimento adequado"
+                quesitos_avaliacao=[
+                    QuesitoCriterio(
+                        conceito_0="Nível mais baixo do quesito, apresentando falhas grotescas ou ausência total",
+                        conceito_1="Nível intermediário, com falhas de estrutura ou lógica",
+                        conceito_2="Nível médio, com falhas de estrutura ou lógica"
+                    )
                 ]
             )
             quesitos.append(quesito)
@@ -287,11 +290,12 @@ Retorne APENAS o JSON, sem explicações adicionais."""
         for i in range(quantidade):
             quesito = {
                 "pergunta_relacionada": f"Analise conhecimento complementar {i+1}",
-                "criterio_especifico": f"Deve demonstrar conhecimento jurídico complementar adequado",
-                "conceitos_avaliacao": [
-                    "Conhecimento insuficiente ou inadequado",
-                    "Conhecimento básico com análise superficial",
-                    "Conhecimento satisfatório com análise adequada"
+                "quesitos_avaliacao": [
+                    {
+                        "conceito_0": "Conhecimento insuficiente ou inadequado",
+                        "conceito_1": "Conhecimento básico com análise superficial",
+                        "conceito_2": "Conhecimento satisfatório com análise adequada"
+                    }
                 ]
             }
             quesitos_extras.append(quesito)
@@ -310,11 +314,12 @@ Retorne APENAS o JSON, sem explicações adicionais."""
         """
         return QuesitoPergunta(
             pergunta_relacionada=f"Analise a avaliação geral da pergunta {numero}",
-            criterio_especifico="Deve demonstrar conhecimento jurídico adequado e capacidade de análise",
-            conceitos_avaliacao=[
-                "Resposta inadequada ou incorreta com conhecimento insuficiente",
-                "Resposta parcialmente correta com conhecimento básico",
-                "Resposta correta e adequada com conhecimento completo"
+            quesitos_avaliacao=[
+                QuesitoCriterio(
+                    conceito_0="Resposta inadequada ou incorreta com conhecimento insuficiente",
+                    conceito_1="Resposta parcialmente correta com conhecimento básico",
+                    conceito_2="Resposta correta e adequada com conhecimento completo"
+                )
             ]
         )
 

@@ -138,15 +138,10 @@ class QuesitoPergunta(BaseModel):
         min_length=10,
         max_length=1000
     )
-    criterio_especifico: str = Field(
-        description="Critério específico de avaliação para esta pergunta",
-        min_length=20,
-        max_length=500
-    )
-    conceitos_avaliacao: List[str] = Field(
-        description="Lista de conceitos ordenados para avaliação (0 a 2)",
-        min_length=3,
-        max_length=3
+    quesitos_avaliacao: List[QuesitoCriterio] = Field(
+        description="Lista de conceitos ordenados para avaliação",
+        min_length=1,
+        max_length=5
     )
     
     @field_validator('pergunta_relacionada')
@@ -167,55 +162,20 @@ class QuesitoPergunta(BaseModel):
         
         return v
     
-    @field_validator('criterio_especifico')
+    @field_validator('quesitos_avaliacao')
     @classmethod
-    def validar_criterio(cls, v: str) -> str:
-        """Valida o critério específico."""
-        v = v.strip()
-        
+    def validar_quesitos_avaliacao(cls, v: List[QuesitoCriterio]) -> List[QuesitoCriterio]:
+        """Valida a lista de quesitos de avaliação."""
         if not v:
-            raise ValueError("Critério específico não pode estar vazio")
+            raise ValueError("Lista de quesitos de avaliação não pode estar vazia")
         
-        # Verificar que contém vocabulário jurídico/avaliativo
-        palavras_esperadas = [
-            'deve', 'demonstrar', 'conhecimento', 'análise', 'aplicação',
-            'interpretação', 'fundamentação', 'articulação', 'legislação',
-            'jurisprudência', 'doutrina', 'princípio', 'instituto'
-        ]
+        if len(v) < 1:
+            raise ValueError("Deve conter pelo menos 1 quesito de avaliação")
         
-        if not any(palavra in v.lower() for palavra in palavras_esperadas):
-            # Aviso suave - pode ser critério válido mesmo sem essas palavras
-            pass
+        if len(v) > 5:
+            raise ValueError("Deve conter no máximo 5 quesitos de avaliação")
         
         return v
-    
-    @field_validator('conceitos_avaliacao')
-    @classmethod
-    def validar_conceitos_avaliacao(cls, v: List[str]) -> List[str]:
-        """Valida a lista de conceitos de avaliação."""
-        if len(v) != 3:
-            raise ValueError("Deve conter exatamente 3 conceitos de avaliação")
-        
-        # Normalizar e validar cada conceito
-        conceitos_validados = []
-        for i, conceito in enumerate(v):
-            conceito = conceito.strip()
-            if not conceito:
-                raise ValueError(f"Conceito {i} não pode estar vazio")
-            
-            if len(conceito) < 10:
-                raise ValueError(f"Conceito {i} muito curto (mínimo 10 caracteres)")
-            
-            if len(conceito) > 200:
-                raise ValueError(f"Conceito {i} muito longo (máximo 200 caracteres)")
-            
-            conceitos_validados.append(conceito)
-        
-        # Verificar que são únicos
-        if len(set(conceitos_validados)) != 3:
-            raise ValueError("Conceitos de avaliação devem ser únicos")
-        
-        return conceitos_validados
 
 class ReferenciaLegal(BaseModel):
     """
