@@ -59,56 +59,107 @@ class GeradorQuesitosLLM:
         """
         Gera quesitos específicos para cada pergunta usando LLM.
         
+        Faz uma chamada separada para cada pergunta garantindo exatamente 
+        1 quesito por pergunta (total: 2 quesitos para 2 perguntas).
+        
         Args:
-            perguntas: Lista de perguntas da questão
+            perguntas: Lista de perguntas da questão (sempre 2)
             disciplina: Disciplina jurídica
             texto_apoio: Texto de apoio da questão (opcional)
             
         Returns:
-            Lista com exatamente 2 quesitos específicos (fixo)
+            Lista com exatamente 2 quesitos específicos (1 por pergunta)
         """
-        try:
-            # Construir prompt
-            prompt = self._construir_prompt(perguntas, disciplina, texto_apoio)
-            
-            # Chamar LLM
-            response = litellm.completion(
-                model=self.model,
-                api_base=self.api_base,
-                api_key=self.api_key,
-                messages=[
-                    {
-                        "role": "user",
-                        "content": prompt
-                    }
-                ],
-                **DEFAULT_LLM_CONFIG
-            )
-            
-            # Extrair resposta
-            content = response.choices[0].message.content
-            
-            # Processar resposta
-            quesitos = self._processar_resposta_llm(content, perguntas)
-            
-            return quesitos
-            
-        except Exception as e:
-            # Fallback para quesitos genéricos
-            return self._gerar_quesitos_fallback(perguntas, disciplina)
+        quesitos_gerados = []
+        
+        # Garantir que sempre temos exatamente 2 perguntas
+        perguntas_processadas = perguntas[:2] if len(perguntas) >= 2 else perguntas + [""] * (2 - len(perguntas))
+        
+        self.logger.info(f"Gerando quesitos para {len(perguntas_processadas)} perguntas")
+        
+        # Gerar um quesito para cada pergunta separadamente
+        for i, pergunta in enumerate(perguntas_processadas, 1):
+            try:
+                if pergunta.strip():  # Se a pergunta não está vazia
+                    quesito = self._gerar_quesito_individual(pergunta, disciplina, i, texto_apoio)
+                else:
+                    # Pergunta vazia - gerar quesito genérico
+                    quesito = self._criar_quesito_generico(i, disciplina)
+                
+                quesitos_gerados.append(quesito)
+                self.logger.info(f"Quesito {i} gerado com sucesso")
+                
+            except Exception as e:
+                self.logger.error(f"Erro ao gerar quesito {i}: {str(e)}")
+                # Fallback para quesito genérico
+                quesito_fallback = self._criar_quesito_generico(i, disciplina)
+                quesitos_gerados.append(quesito_fallback)
+        
+        # Garantir que sempre retornamos exatamente 2 quesitos
+        while len(quesitos_gerados) < 2:
+            quesito_extra = self._criar_quesito_generico(len(quesitos_gerados) + 1, disciplina)
+            quesitos_gerados.append(quesito_extra)
+        
+        return quesitos_gerados[:2]  # Garantir máximo de 2
     
-    def _construir_prompt(
+    def _gerar_quesito_individual(
         self, 
-        perguntas: List[str], 
-        disciplina: str,
+        pergunta: str, 
+        disciplina: str, 
+        numero: int,
+        texto_apoio: Optional[str] = None
+    ) -> QuesitoPergunta:
+        """
+        Gera um quesito individual para uma pergunta específica.
+        
+        Args:
+            pergunta: Pergunta específica
+            disciplina: Disciplina jurídica
+            numero: Número da pergunta
+            texto_apoio: Texto de apoio (opcional)
+            
+        Returns:
+            QuesitoPergunta individual
+        """
+        # Construir prompt simplificado para pergunta individual
+        prompt = self._construir_prompt_individual(pergunta, disciplina, numero, texto_apoio)
+        
+        # Chamar LLM
+        response = litellm.completion(
+            model=self.model,
+            api_base=self.api_base,
+            api_key=self.api_key,
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ],
+            **DEFAULT_LLM_CONFIG
+        )
+        
+        # Extrair resposta
+        content = response.choices[0].message.content
+        
+        # Processar resposta individual
+        quesito = self._processar_resposta_individual(content, pergunta, numero, disciplina)
+        
+        return quesito
+    
+    def _construir_prompt_individual(
+        self, 
+        pergunta: str, 
+        disciplina: str, 
+        numero: int,
         texto_apoio: Optional[str] = None
     ) -> str:
         """
-        Constrói o prompt para o LLM.
+        Constrói prompt simplificado para uma pergunta individual.
         
         Args:
-            perguntas: Lista de perguntas
+            pergunta: Pergunta específica
             disciplina: Disciplina jurídica
+            numero: Número da pergunta
             texto_apoio: Texto de apoio (opcional)
             
         Returns:
@@ -116,91 +167,116 @@ class GeradorQuesitosLLM:
         """
         contexto = f"Disciplina: {disciplina}\n"
         if texto_apoio:
-            contexto += f"Contexto: {texto_apoio[:300]}...\n"
-        
-        perguntas_texto = ""
-        for i, pergunta in enumerate(perguntas, 1):
-            perguntas_texto += f"Pergunta {i}: {pergunta}\n"
+            contexto += f"Contexto: {texto_apoio[:200]}...\n"
         
         prompt = f"""Você é um especialista em avaliação jurídica para concursos orais.
 
-Baseado nas perguntas abaixo sobre {disciplina}, gere quesitos específicos de avaliação.
+Crie UM quesito específico de avaliação para a pergunta abaixo sobre {disciplina}:
 
-PERGUNTAS:
-{perguntas_texto}
+PERGUNTA {numero}: {pergunta}
 
 {contexto}
 
-FORMATO DE RESPOSTA OBRIGATÓRIO:
+FORMATO DE RESPOSTA OBRIGATÓRIO (apenas JSON):
 {{
-  "quesitos_especificos": [
-    {{
-      "quesito_variavel": "Síntese da pergunta",
-      "criterios": {{
-        "conceito_0": "Nível mais baixo do quesito, apresentando falhas grotescas ou ausência total",
-        "conceito_1": "Nível intermediário, com falhas de estrutura ou lógica",
-        "conceito_2": "Nível médio, com falhas de estrutura ou lógica",
-        "conceito_3": "Nível alto, demonstrando excelente conhecimento e domínio técnico",
-        "conceito_4": "Nível excelente, demonstrando conhecimento avançado e domínio técnico"
-      }}
-    }},
-    {{
-      "quesito_variavel": "Síntese da pergunta",
-      "criterios": {{
-        "conceito_0": "Nível mais baixo do quesito, apresentando falhas grotescas ou ausência total",
-        "conceito_1": "Nível ruim, com falhas de estrutura ou lógica",
-        "conceito_2": "Nível intermediário, com falhas de estrutura ou lógica",
-        "conceito_3": "Nível alto, demonstrando excelente conhecimento e domínio técnico",
-        "conceito_4": "Nível excelente, demonstrando conhecimento avançado e domínio técnico"
-      }}
-    }}
-  ]
+  "quesito_variavel": "Descrição clara do que será avaliado nesta pergunta específica",
+  "criterios": {{
+    "conceito_0": "Nível mais baixo - ausência total ou falhas grotescas",
+    "conceito_1": "Nível baixo - conhecimento superficial com falhas",
+    "conceito_2": "Nível médio - conhecimento adequado com algumas imprecisões",
+    "conceito_3": "Nível alto - excelente conhecimento e domínio técnico",
+    "conceito_4": "Nível excelente - conhecimento avançado e análise exemplar"
+  }}
 }}
 
-Retorne APENAS o JSON, sem explicações adicionais."""
+Retorne APENAS o JSON, sem explicações."""
 
         return prompt
     
-    def _processar_resposta_llm(
+    def _processar_resposta_individual(
         self, 
         content: str, 
-        perguntas: str
+        pergunta: str, 
+        numero: int, 
+        disciplina: str
     ) -> QuesitoPergunta:
         """
-        Processa a resposta do LLM e converte para modelos Pydantic.
+        Processa resposta do LLM para uma pergunta individual.
         
         Args:
             content: Resposta do LLM
-            perguntas: Lista de perguntas originais
+            pergunta: Pergunta original
+            numero: Número da pergunta
+            disciplina: Disciplina
             
         Returns:
-            Lista de QuesitoPergunta validados
+            QuesitoPergunta validado
         """
         try:
             # Extrair JSON da resposta
             json_data = self._extrair_json_de_texto(content)
             
-            if not json_data or "quesitos_especificos" not in json_data:
-                raise ValueError("Formato de resposta inválido")
+            if not json_data:
+                raise ValueError("JSON não encontrado na resposta")
             
-            quesitos_data = json_data["quesitos_especificos"]
+            # Validar campos obrigatórios
+            if "quesito_variavel" not in json_data or "criterios" not in json_data:
+                raise ValueError("Campos obrigatórios ausentes")
             
-            # Converter para modelos Pydantic
-            quesitos = []
-            for quesito_data in quesitos_data:
-                try:
-                    quesito = QuesitoPergunta.model_validate(quesito_data)
-                    quesitos.append(quesito)
-                except ValidationError:
-                    # Criar quesito genérico em caso de erro
-                    quesito_generico = self._criar_quesito_generico(len(quesitos) + 1)
-                    quesitos.append(quesito_generico)
+            # Converter para modelo Pydantic
+            quesito = QuesitoPergunta.model_validate(json_data)
+            return quesito
             
-            return quesitos
-            
-        except Exception:
-            raise
+        except Exception as e:
+            self.logger.warning(f"Erro ao processar resposta LLM para pergunta {numero}: {str(e)}")
+            # Retornar quesito genérico em caso de erro
+            return self._criar_quesito_generico(numero, disciplina)
     
+    def _criar_quesito_generico(self, numero: int, disciplina: str) -> QuesitoPergunta:
+        """
+        Cria um quesito genérico para casos de erro ou pergunta vazia.
+        
+        Args:
+            numero: Número do quesito
+            disciplina: Disciplina jurídica
+            
+        Returns:
+            QuesitoPergunta genérico
+        """
+        return QuesitoPergunta(
+            quesito_variavel=f"Avalie a capacidade de responder à questão {numero} sobre {disciplina}",
+            criterios=QuesitoCriterio(
+                conceito_0="Ausência total ou resposta completamente inadequada",
+                conceito_1="Conhecimento superficial com falhas significativas",
+                conceito_2="Conhecimento adequado com algumas imprecisões",
+                conceito_3="Excelente conhecimento e domínio técnico completo",
+                conceito_4="Conhecimento excepcional com análise exemplar"
+            )
+        )
+    
+    def _gerar_quesitos_fallback(
+        self, 
+        perguntas: List[str], 
+        disciplina: str
+    ) -> List[QuesitoPergunta]:
+        """
+        Gera exatamente 2 quesitos genéricos em caso de falha do LLM.
+        
+        Args:
+            perguntas: Lista de perguntas (sempre gera 2)
+            disciplina: Disciplina jurídica
+            
+        Returns:
+            Lista com exatamente 2 quesitos genéricos
+        """
+        quesitos = []
+        for i in range(2):  # Sempre exatamente 2 quesitos
+            quesito = self._criar_quesito_generico(i + 1, disciplina)
+            quesitos.append(quesito)
+        
+        return quesitos
+    
+    # Manter método _extrair_json_de_texto inalterado
     def _extrair_json_de_texto(self, texto: str) -> Optional[Dict[str, Any]]:
         """
         Extrai JSON de um texto que pode conter outros elementos.
@@ -227,80 +303,7 @@ Retorne APENAS o JSON, sem explicações adicionais."""
         
         return None
     
-    def _gerar_quesitos_fallback(
-        self, 
-        perguntas: List[str], 
-        disciplina: str
-    ) -> List[QuesitoPergunta]:
-        """
-        Gera exatamente 2 quesitos genéricos em caso de falha do LLM.
-        
-        Args:
-            perguntas: Lista de perguntas (ignorada, sempre gera 2)
-            disciplina: Disciplina jurídica
-            
-        Returns:
-            Lista com exatamente 2 quesitos genéricos
-        """
-        quesitos = []
-        for i in range(2):  # Sempre exatamente 2 quesitos
-            quesito = QuesitoPergunta(
-                quesito_variavel=f"Analise a capacidade de responder à questão {i+1} sobre {disciplina}",
-                criterios=QuesitoCriterio(
-                    conceito_0="Nível mais baixo do quesito, apresentando falhas grotescas ou ausência total",
-                    conceito_1="Nível intermediário, com falhas de estrutura ou lógica",
-                    conceito_2="Nível médio, com falhas de estrutura ou lógica",
-                    conceito_3="Nível alto, demonstrando excelente conhecimento e domínio técnico"
-                )
-            )
-            quesitos.append(quesito)
-        
-        return quesitos
-    
-    def _gerar_quesitos_extras(self, quantidade: int) -> List[Dict[str, Any]]:
-        """
-        Gera quesitos extras quando o LLM retorna menos quesitos que o necessário.
-        
-        Args:
-            quantidade: Número de quesitos extras a gerar
-            
-        Returns:
-            Lista de dicionários com quesitos
-        """
-        quesitos_extras = []
-        for i in range(quantidade):
-            quesito = {
-                "quesito_variavel": f"Analise conhecimento complementar {i+1}",
-                "criterios": {
-                    "conceito_0": "Conhecimento insuficiente ou inadequado",
-                    "conceito_1": "Conhecimento básico com análise superficial",
-                    "conceito_2": "Conhecimento satisfatório com análise adequada",
-                    "conceito_3": "Conhecimento excelente com análise aprofundada"
-                }
-            }
-            quesitos_extras.append(quesito)
-        
-        return quesitos_extras
-    
-    def _criar_quesito_generico(self, numero: int) -> QuesitoPergunta:
-        """
-        Cria um quesito genérico para casos de erro.
-        
-        Args:
-            numero: Número do quesito
-            
-        Returns:
-            QuesitoPergunta genérico
-        """
-        return QuesitoPergunta(
-            quesito_variavel=f"Analise a avaliação geral da pergunta {numero}",
-            criterios=QuesitoCriterio(
-                conceito_0="Resposta inadequada ou incorreta com conhecimento insuficiente",
-                conceito_1="Resposta parcialmente correta com conhecimento básico",
-                conceito_2="Resposta correta e adequada com conhecimento completo",
-                conceito_3="Resposta excepcional demonstrando domínio superior do tema"
-            )
-        )
+
 
 
 # Função auxiliar para uso direto

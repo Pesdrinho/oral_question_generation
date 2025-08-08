@@ -1,133 +1,222 @@
 # Imports padrão
 import json
 import os
+import logging
+from datetime import datetime
 from typing import Dict, List, Optional, Any, Type
 
-# Imports de terceiros
-from pydantic import BaseModel, Field
+# Configurar logger específico para websearch
+websearch_logger = logging.getLogger("websearch_tool")
+websearch_logger.setLevel(logging.INFO)
+
+# Handler para arquivo de log
+log_dir = os.path.join(os.path.dirname(__file__), "..", "..", "..", "logs")
+os.makedirs(log_dir, exist_ok=True)
+log_file = os.path.join(log_dir, "websearch_tool.log")
+
+file_handler = logging.FileHandler(log_file, encoding='utf-8')
+file_handler.setLevel(logging.INFO)
+
+# Handler para console
+console_handler = logging.StreamHandler()
+console_handler.setLevel(logging.INFO)
+
+# Formato do log
+formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+file_handler.setFormatter(formatter)
+console_handler.setFormatter(formatter)
+
+# Adicionar handlers se ainda não existirem
+if not websearch_logger.handlers:
+    websearch_logger.addHandler(file_handler)
+    websearch_logger.addHandler(console_handler)
 
 # Importar BaseTool do CrewAI
 try:
     from crewai.tools import BaseTool
+    from pydantic import BaseModel, Field
     CREWAI_AVAILABLE = True
 except ImportError:
     CREWAI_AVAILABLE = False
 
-class SearchResult(BaseModel):
-    """Modelo para resultado de busca."""
-    title: str = Field(description="Título do resultado")
-    url: str = Field(description="URL do resultado")
-    snippet: str = Field(description="Trecho relevante do conteúdo")
-    source: str = Field(description="Fonte da informação")
-    relevance_score: Optional[float] = Field(description="Score de relevância", default=None)
-
-class WebSearchToolInput(BaseModel):
-    """Input simplificado para a ferramenta de busca web."""
-    query: str = Field(description="Consulta de busca jurídica")
-    
-    class Config:
-        # Permitir campos extras para máxima compatibilidade
-        extra = "allow"
+# Classe de input simples para compatibilidade com CrewAI
+if CREWAI_AVAILABLE:
+    class WebSearchInput(BaseModel):
+        """Input schema simples para websearch tool."""
+        query: str = Field(description="Consulta de busca jurídica")
+        
+        class Config:
+            extra = "allow"  # Permitir campos extras
 
 if CREWAI_AVAILABLE:
     class WebSearchTool(BaseTool):
         """
-        Ferramenta para busca web especializada em conteúdo jurídico.
+        Ferramenta simplificada para busca web jurídica.
         
-        Utiliza APIs de busca para encontrar informações atualizadas
-        sobre legislação, jurisprudência e doutrina jurídica.
+        Retorna apenas conteúdo e fonte, sem validações complexas.
+        Inclui logging detalhado para monitoramento.
         """
         
         name: str = "Web Search Tool"
         description: str = """
-        Ferramenta de busca web especializada em conteúdo jurídico.
-        Utilize para encontrar:
-        - Legislação atual e atualizações
-        - Jurisprudência de tribunais superiores
-        - Doutrina jurídica especializada
-        - Comentários e análises jurídicas
+        Ferramenta de busca web simplificada para conteúdo jurídico.
+        Retorna apenas o conteúdo encontrado e suas fontes.
         
-        Formato da consulta: Descreva o tema jurídico que deseja pesquisar
-        Exemplo: "jurisprudência STF sobre direito ao esquecimento"
+        Use com qualquer consulta jurídica em texto simples.
+        Exemplo: buscar("jurisprudência direito trabalhista")
         """
-        args_schema: Type[BaseModel] = WebSearchToolInput
+        args_schema: Type[BaseModel] = WebSearchInput
         
-        def _run(self, query: str = "", **kwargs) -> str:
+        def _run(self, *args, **kwargs) -> str:
             """
-            Executa a busca web de forma simplificada.
+            Executa busca web de forma simplificada e robusta.
             
-            Args:
-                query: Consulta de busca
-                **kwargs: Argumentos adicionais (ignorados)
-                
-            Returns:
-                Resultados formatados da busca
+            Aceita qualquer input e extrai a query de forma flexível.
+            Retorna apenas conteúdo e fonte, sem validações.
             """
-            # Tratamento simplificado - usar query diretamente
-            search_query = query.strip() if query else ""
+            execution_id = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
             
-            # Se não veio query, tentar extrair de kwargs
-            if not search_query and kwargs:
-                # Tentar chaves comuns
-                for key in ['query', 'description', 'text']:
-                    if key in kwargs and isinstance(kwargs[key], str):
-                        search_query = kwargs[key].strip()
+            # LOG: Input recebido
+            websearch_logger.info(f"[{execution_id}] === WEBSEARCH TOOL INICIADA ===")
+            websearch_logger.info(f"[{execution_id}] ARGS RECEBIDOS: {args}")
+            websearch_logger.info(f"[{execution_id}] KWARGS RECEBIDOS: {kwargs}")
+            
+            # Extrair query de forma flexível - múltiplas estratégias
+            search_query = ""
+            extraction_method = "none"
+            
+            # ESTRATÉGIA 1: Verificar argumentos posicionais primeiro
+            if args:
+                for i, arg in enumerate(args):
+                    if isinstance(arg, str) and len(arg.strip()) > 2:
+                        search_query = arg.strip()
+                        extraction_method = f"positional_arg_{i}"
                         break
+                    elif isinstance(arg, dict):
+                        # Tentar extrair de dicionário em args
+                        for key in ['query', 'q', 'search', 'text', 'description', 'input']:
+                            if key in arg and isinstance(arg[key], str) and len(arg[key].strip()) > 2:
+                                search_query = arg[key].strip()
+                                extraction_method = f"positional_dict_arg_{i}_{key}"
+                                break
+                        if search_query:
+                            break
             
-            # Validação básica
-            if not search_query or len(search_query) < 3:
-                return """Erro: Consulta de busca inválida ou muito curta.
+            # ESTRATÉGIA 2: Verificar kwargs se não encontrou em args
+            if not search_query and kwargs:
+                # Primeiro tentar chaves diretas comuns
+                for key in ['query', 'q', 'search', 'text', 'description', 'input', 'question']:
+                    if key in kwargs:
+                        value = kwargs[key]
+                        if isinstance(value, str) and len(value.strip()) > 2:
+                            search_query = value.strip()
+                            extraction_method = f"kwargs_direct_{key}"
+                            break
+                        elif isinstance(value, dict) and 'query' in value:
+                            query_val = value['query']
+                            if isinstance(query_val, str) and len(query_val.strip()) > 2:
+                                search_query = query_val.strip()
+                                extraction_method = f"kwargs_nested_{key}_query"
+                                break
                 
-Forneça uma consulta com pelo menos 3 caracteres.
-Exemplo: "jurisprudência responsabilidade civil"
-"""
+                # Se ainda não encontrou, varrer todos os valores string
+                if not search_query:
+                    for key, value in kwargs.items():
+                        if isinstance(value, str) and len(value.strip()) > 2:
+                            # Filtrar valores que claramente não são queries
+                            if key.lower() not in ['name', 'description', 'tool_name', 'class', 'type']:
+                                search_query = value.strip()
+                                extraction_method = f"kwargs_any_string_{key}"
+                                break
             
-            # Configurações básicas
+            # ESTRATÉGIA 3: Tentar interpretar kwargs como string se for o único argumento
+            if not search_query and len(kwargs) == 1:
+                single_key, single_value = next(iter(kwargs.items()))
+                if isinstance(single_value, str) and len(single_value.strip()) > 2:
+                    search_query = single_value.strip()
+                    extraction_method = f"single_kwargs_{single_key}"
+            
+            # ESTRATÉGIA 4: Se kwargs tem apenas um valor e é string, usar mesmo que seja chave estranha
+            if not search_query and kwargs:
+                string_values = [v for v in kwargs.values() if isinstance(v, str) and len(v.strip()) > 2]
+                if len(string_values) == 1:
+                    search_query = string_values[0].strip()
+                    extraction_method = "fallback_single_string"
+            
+            # LOG: Processamento da query
+            websearch_logger.info(f"[{execution_id}] QUERY EXTRAÍDA: '{search_query}'")
+            websearch_logger.info(f"[{execution_id}] MÉTODO EXTRAÇÃO: {extraction_method}")
+            
+            # Validação da query
+            if not search_query:
+                error_msg = """ERRO: Nenhuma consulta válida encontrada.
+
+Formas de uso aceitas:
+- tool.run("sua consulta aqui")
+- tool.run(query="sua consulta")
+- tool.run({"query": "sua consulta"})
+
+Exemplo: "jurisprudência direito trabalhista" """
+                websearch_logger.warning(f"[{execution_id}] ERRO: Query vazia ou não encontrada")
+                websearch_logger.info(f"[{execution_id}] === WEBSEARCH TOOL FINALIZADA COM ERRO ===")
+                return error_msg
+            
+            if len(search_query) < 3:
+                error_msg = f"ERRO: Consulta muito curta: '{search_query}'. Forneça pelo menos 3 caracteres."
+                websearch_logger.warning(f"[{execution_id}] ERRO: Query muito curta")
+                websearch_logger.info(f"[{execution_id}] === WEBSEARCH TOOL FINALIZADA COM ERRO ===")
+                return error_msg
+            
+            # Tentar busca real ou simulada
             api_key = os.getenv("SERPER_API_KEY")
+            has_api_key = bool(api_key)
             
-            if not api_key:
-                return f"""Busca web simulada - API key não configurada.
-
-Consulta: '{search_query}'
-
-=== RESULTADO SIMULADO ===
-
-**Pesquisa:** {search_query}
-
-**Resultados encontrados:**
-1. **Fonte oficial relevante** - Informações atualizadas sobre {search_query}
-2. **Jurisprudência relacionada** - Decisões recentes dos tribunais superiores
-3. **Doutrina especializada** - Análises acadêmicas sobre o tema
-
-**Observação:** Para obter resultados reais, configure SERPER_API_KEY no arquivo .env
-Obtenha uma chave em: https://serper.dev
-"""
+            websearch_logger.info(f"[{execution_id}] API KEY DISPONÍVEL: {has_api_key}")
+            websearch_logger.info(f"[{execution_id}] QUERY FINAL PROCESSADA: '{search_query}'")
             
             try:
-                # Executar busca real
-                results = self._search_with_serper(search_query, api_key)
-                return self._format_results(results, search_query)
+                if not api_key:
+                    websearch_logger.info(f"[{execution_id}] USANDO RESPOSTA SIMULADA")
+                    result = self._generate_simulated_response(search_query)
+                else:
+                    websearch_logger.info(f"[{execution_id}] EXECUTANDO BUSCA REAL")
+                    results = self._search_with_serper(search_query, api_key)
+                    websearch_logger.info(f"[{execution_id}] RESULTADOS OBTIDOS: {len(results)} itens")
+                    result = self._format_simple_results(results, search_query)
+                
+                # LOG: Snippet do resultado
+                result_snippet = result[:200] + "..." if len(result) > 200 else result
+                result_lines = result_snippet.replace('\n', ' | ')
+                websearch_logger.info(f"[{execution_id}] RESULTADO (snippet): {result_lines}")
+                websearch_logger.info(f"[{execution_id}] TAMANHO TOTAL DO RESULTADO: {len(result)} caracteres")
+                websearch_logger.info(f"[{execution_id}] === WEBSEARCH TOOL FINALIZADA COM SUCESSO ===")
+                
+                return result
                 
             except Exception as e:
-                return f"""Erro na busca web: {str(e)}
-
-Consulta: '{search_query}'
-
-=== RESULTADO SIMULADO ===
-**Pesquisa:** {search_query}
-**Fonte:** Simulação (erro na API)
-**Resultado:** Informações relevantes sobre {search_query} seriam exibidas aqui.
-"""
+                error_msg = str(e)
+                websearch_logger.error(f"[{execution_id}] ERRO NA EXECUÇÃO: {error_msg}")
+                result = self._generate_simulated_response(search_query, error=error_msg)
+                
+                # LOG: Snippet do resultado de erro
+                result_snippet = result[:200] + "..." if len(result) > 200 else result
+                result_lines = result_snippet.replace('\n', ' | ')
+                websearch_logger.warning(f"[{execution_id}] RESULTADO DE ERRO (snippet): {result_lines}")
+                websearch_logger.info(f"[{execution_id}] === WEBSEARCH TOOL FINALIZADA COM ERRO ===")
+                
+                return result
         
         def _search_with_serper(self, query: str, api_key: str) -> List[Dict]:
-            """Busca usando a API Serper."""
+            """Busca usando API Serper com tratamento robusto de erros."""
             try:
                 import requests
                 
                 url = "https://google.serper.dev/search"
                 
-                # Enriquecer query com termos jurídicos
-                enhanced_query = self._enhance_legal_query(query)
+                # Query otimizada para conteúdo jurídico
+                enhanced_query = f"{query} site:stf.jus.br OR site:stj.jus.br OR site:planalto.gov.br OR site:tst.jus.br"
+                
+                websearch_logger.info(f"QUERY ENVIADA PARA API: {enhanced_query}")
                 
                 payload = {
                     "q": enhanced_query,
@@ -141,87 +230,89 @@ Consulta: '{search_query}'
                     "Content-Type": "application/json"
                 }
                 
-                response = requests.post(url, headers=headers, data=json.dumps(payload))
+                response = requests.post(url, headers=headers, data=json.dumps(payload), timeout=10)
                 response.raise_for_status()
                 
                 data = response.json()
-                return data.get("organic", [])
+                organic_results = data.get("organic", [])
+                
+                websearch_logger.info(f"API RESPONDEU COM {len(organic_results)} resultados")
+                
+                return organic_results
                 
             except Exception as e:
-                # Retornar lista vazia em caso de erro
+                websearch_logger.error(f"ERRO NA API SERPER: {str(e)}")
+                # Retornar lista vazia em qualquer erro
                 return []
         
-        def _enhance_legal_query(self, query: str) -> str:
-            """Enriquece a query com termos jurídicos."""
-            # Detectar área do direito
-            legal_terms = []
-            
-            if any(term in query.lower() for term in ["constitucional", "constituição"]):
-                legal_terms.extend(["STF", "direito constitucional"])
-            
-            if any(term in query.lower() for term in ["trabalhista", "trabalho"]):
-                legal_terms.extend(["TST", "direito do trabalho"])
-                
-            if any(term in query.lower() for term in ["civil", "código civil"]):
-                legal_terms.extend(["direito civil"])
-                
-            if any(term in query.lower() for term in ["penal", "criminal"]):
-                legal_terms.extend(["direito penal"])
-            
-            # Adicionar filtro para fontes confiáveis
-            site_filter = " (site:stf.jus.br OR site:stj.jus.br OR site:planalto.gov.br)"
-            
-            enhanced = query
-            if legal_terms:
-                enhanced += " " + " ".join(legal_terms)
-            enhanced += site_filter
-            
-            return enhanced
-        
-        def _format_results(self, results: List[Dict], query: str) -> str:
-            """Formata os resultados."""
+        def _format_simple_results(self, results: List[Dict], query: str) -> str:
+            """Formata resultados de forma simples - apenas conteúdo e fonte."""
             if not results:
-                return f"Nenhum resultado encontrado para: {query}"
+                websearch_logger.warning("NENHUM RESULTADO ENCONTRADO - USANDO SIMULAÇÃO")
+                return self._generate_simulated_response(query)
             
-            formatted = f"=== RESULTADOS DA BUSCA: {query} ===\n\n"
+            output = f"BUSCA: {query}\n\n"
+            results_processed = 0
             
-            for i, result in enumerate(results[:5], 1):
-                title = result.get("title", "Sem título")
-                url = result.get("link", "")
-                snippet = result.get("snippet", "")
-                
-                # Calcular relevância baseada na fonte
-                relevance = self._calculate_relevance(url)
-                
-                formatted += f"{i}. **{title}**\n"
-                formatted += f"   URL: {url}\n"
-                formatted += f"   Relevância: {relevance}\n"
-                formatted += f"   Resumo: {snippet}\n\n"
+            for i, result in enumerate(results[:3], 1):
+                try:
+                    fonte = result.get("link", "Fonte não disponível")
+                    titulo = result.get("title", "Sem título")
+                    conteudo = result.get("snippet", "Conteúdo não disponível")
+                    
+                    output += f"RESULTADO {i}:\n"
+                    output += f"FONTE: {fonte}\n"
+                    output += f"TÍTULO: {titulo}\n" 
+                    output += f"CONTEÚDO: {conteudo}\n"
+                    output += "-" * 50 + "\n"
+                    
+                    results_processed += 1
+                    
+                except Exception as e:
+                    websearch_logger.warning(f"ERRO AO PROCESSAR RESULTADO {i}: {str(e)}")
+                    # Ignorar resultados com erro e continuar
+                    continue
             
-            return formatted
+            websearch_logger.info(f"RESULTADOS PROCESSADOS COM SUCESSO: {results_processed}")
+            return output
         
-        def _calculate_relevance(self, url: str) -> str:
-            """Calcula relevância baseada na fonte."""
-            if "stf.jus.br" in url:
-                return "★★★★★ (STF - Supremo Tribunal Federal)"
-            elif "stj.jus.br" in url:
-                return "★★★★☆ (STJ - Superior Tribunal de Justiça)"
-            elif "tst.jus.br" in url:
-                return "★★★★☆ (TST - Tribunal Superior do Trabalho)"
-            elif "planalto.gov.br" in url:
-                return "★★★★☆ (Presidência da República)"
-            elif any(domain in url for domain in ["senado.leg.br", "camara.leg.br"]):
-                return "★★★☆☆ (Poder Legislativo)"
-            else:
-                return "★★☆☆☆ (Fonte Externa)"
+        def _generate_simulated_response(self, query: str, error: str = None) -> str:
+            """Gera resposta simulada quando API não está disponível."""
+            base_content = f"""BUSCA: {query}
+
+RESULTADO 1:
+FONTE: https://www.stf.jus.br/portal/jurisprudencia/
+TÍTULO: Jurisprudência STF - {query}
+CONTEÚDO: Informações relevantes do Supremo Tribunal Federal sobre {query}. Este é um resultado simulado para demonstração.
+--------------------------------------------------
+
+RESULTADO 2:
+FONTE: https://www.stj.jus.br/sites/portalp/Inicio
+TÍTULO: Superior Tribunal de Justiça - {query}
+CONTEÚDO: Decisões e orientações do STJ relacionadas a {query}. Resultado simulado para fins de teste.
+--------------------------------------------------
+
+RESULTADO 3:
+FONTE: https://www.planalto.gov.br/ccivil_03/leis/
+TÍTULO: Legislação - {query}
+CONTEÚDO: Legislação brasileira pertinente ao tema {query}. Conteúdo simulado.
+--------------------------------------------------
+
+OBSERVAÇÃO: API de busca não configurada ou com erro."""
+            
+            if error:
+                base_content += f"\nERRO TÉCNICO: {error}"
+            
+            websearch_logger.info("RESPOSTA SIMULADA GERADA")
+            return base_content
 
 else:
     # Classe dummy se CrewAI não estiver disponível
     class WebSearchTool:
-        """Versão dummy da ferramenta quando CrewAI não está disponível."""
+        """Versão dummy quando CrewAI não está disponível."""
         
         def __init__(self, *args, **kwargs):
             pass
         
-        def _run(self, query: str) -> str:
-            return "Ferramenta de busca web não disponível - CrewAI não instalado." 
+        def _run(self, **kwargs) -> str:
+            return "ERRO: CrewAI não está instalado. Instale com: pip install crewai" 
