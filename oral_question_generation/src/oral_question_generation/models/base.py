@@ -71,15 +71,13 @@ class QuesitoPergunta(BaseModel):
     Complementa os quesitos fixos com critérios específicos
     para o conteúdo da pergunta.
     """
-    pergunta_relacionada: str = Field(
+    quesito_variavel: str = Field(
         description="Pergunta à qual este quesito se refere",
         min_length=10,
-        max_length=1000
+        max_length=5000
     )
-    quesitos_avaliacao: List[QuesitoCriterio] = Field(
-        description="Lista de conceitos ordenados para avaliação",
-        min_length=1,
-        max_length=1000
+    criterios: QuesitoCriterio = Field(
+        description="Critérios de avaliação do quesito"
     )
 
 class ReferenciaLegal(BaseModel):

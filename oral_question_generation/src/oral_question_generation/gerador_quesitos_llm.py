@@ -68,8 +68,6 @@ class GeradorQuesitosLLM:
             Lista com exatamente 2 quesitos específicos (fixo)
         """
         try:
-            self.logger.info(f"Gerando quesitos via LLM para {len(perguntas)} perguntas")
-            
             # Construir prompt
             prompt = self._construir_prompt(perguntas, disciplina, texto_apoio)
             
@@ -89,16 +87,13 @@ class GeradorQuesitosLLM:
             
             # Extrair resposta
             content = response.choices[0].message.content
-            self.logger.debug(f"Resposta do LLM: {content}")
             
             # Processar resposta
             quesitos = self._processar_resposta_llm(content, perguntas)
             
-            self.logger.info(f"Gerados {len(quesitos)} quesitos via LLM")
             return quesitos
             
         except Exception as e:
-            self.logger.error(f"Erro na geração de quesitos via LLM: {str(e)}")
             # Fallback para quesitos genéricos
             return self._gerar_quesitos_fallback(perguntas, disciplina)
     
@@ -138,26 +133,26 @@ PERGUNTAS:
 
 FORMATO DE RESPOSTA OBRIGATÓRIO:
 {{
-  "quesitos": [
+  "quesitos_especificos": [
     {{
-      "pergunta_relacionada": "Cópia da pergunta",
-      "quesitos_avaliacao": [
-        {{
-          "conceito_0": "Nível mais baixo do quesito, apresentando falhas grotescas ou ausência total",
-          "conceito_1": "Nível intermediário, com falhas de estrutura ou lógica",
-          "conceito_2": "Nível médio, com falhas de estrutura ou lógica"
-        }}
-      ]
+      "quesito_variavel": "Síntese da pergunta",
+      "criterios": {{
+        "conceito_0": "Nível mais baixo do quesito, apresentando falhas grotescas ou ausência total",
+        "conceito_1": "Nível intermediário, com falhas de estrutura ou lógica",
+        "conceito_2": "Nível médio, com falhas de estrutura ou lógica",
+        "conceito_3": "Nível alto, demonstrando excelente conhecimento e domínio técnico",
+        "conceito_4": "Nível excelente, demonstrando conhecimento avançado e domínio técnico"
+      }}
     }},
     {{
-      "pergunta_relacionada": "Cópia da pergunta",
-      "quesitos_avaliacao": [
-        {{
-          "conceito_0": "Nível mais baixo do quesito, apresentando falhas grotescas ou ausência total",
-          "conceito_1": "Nível intermediário, com falhas de estrutura ou lógica",
-          "conceito_2": "Nível médio, com falhas de estrutura ou lógica"
-        }}
-      ]
+      "quesito_variavel": "Síntese da pergunta",
+      "criterios": {{
+        "conceito_0": "Nível mais baixo do quesito, apresentando falhas grotescas ou ausência total",
+        "conceito_1": "Nível ruim, com falhas de estrutura ou lógica",
+        "conceito_2": "Nível intermediário, com falhas de estrutura ou lógica",
+        "conceito_3": "Nível alto, demonstrando excelente conhecimento e domínio técnico",
+        "conceito_4": "Nível excelente, demonstrando conhecimento avançado e domínio técnico"
+      }}
     }}
   ]
 }}
@@ -169,8 +164,8 @@ Retorne APENAS o JSON, sem explicações adicionais."""
     def _processar_resposta_llm(
         self, 
         content: str, 
-        perguntas: List[str]
-    ) -> List[QuesitoPergunta]:
+        perguntas: str
+    ) -> QuesitoPergunta:
         """
         Processa a resposta do LLM e converte para modelos Pydantic.
         
@@ -185,19 +180,10 @@ Retorne APENAS o JSON, sem explicações adicionais."""
             # Extrair JSON da resposta
             json_data = self._extrair_json_de_texto(content)
             
-            if not json_data or "quesitos" not in json_data:
+            if not json_data or "quesitos_especificos" not in json_data:
                 raise ValueError("Formato de resposta inválido")
             
-            quesitos_data = json_data["quesitos"]
-            
-            # Garantir que temos exatamente 2 quesitos (fixo)
-            if len(quesitos_data) != 2:
-                self.logger.warning(f"Número de quesitos ({len(quesitos_data)}) diferente de 2 (fixo)")
-                # Ajustar para exatamente 2
-                if len(quesitos_data) < 2:
-                    quesitos_data.extend(self._gerar_quesitos_extras(2 - len(quesitos_data)))
-                else:
-                    quesitos_data = quesitos_data[:2]
+            quesitos_data = json_data["quesitos_especificos"]
             
             # Converter para modelos Pydantic
             quesitos = []
@@ -205,16 +191,14 @@ Retorne APENAS o JSON, sem explicações adicionais."""
                 try:
                     quesito = QuesitoPergunta.model_validate(quesito_data)
                     quesitos.append(quesito)
-                except ValidationError as e:
-                    self.logger.warning(f"Erro de validação em quesito: {e}")
-                    # Criar quesito genérico
+                except ValidationError:
+                    # Criar quesito genérico em caso de erro
                     quesito_generico = self._criar_quesito_generico(len(quesitos) + 1)
                     quesitos.append(quesito_generico)
             
             return quesitos
             
-        except Exception as e:
-            self.logger.error(f"Erro ao processar resposta do LLM: {str(e)}")
+        except Exception:
             raise
     
     def _extrair_json_de_texto(self, texto: str) -> Optional[Dict[str, Any]]:
@@ -258,20 +242,16 @@ Retorne APENAS o JSON, sem explicações adicionais."""
         Returns:
             Lista com exatamente 2 quesitos genéricos
         """
-        self.logger.warning("Usando quesitos genéricos de fallback (fixo: 2 quesitos)")
-        
         quesitos = []
         for i in range(2):  # Sempre exatamente 2 quesitos
             quesito = QuesitoPergunta(
-                pergunta_relacionada=f"Analise a capacidade de responder à questão {i+1} sobre {disciplina}",
-                quesitos_avaliacao=[
-                    QuesitoCriterio(
-                        conceito_0="Nível mais baixo do quesito, apresentando falhas grotescas ou ausência total",
-                        conceito_1="Nível intermediário, com falhas de estrutura ou lógica",
-                        conceito_2="Nível médio, com falhas de estrutura ou lógica",
-                        conceito_3="Nível alto, demonstrando excelente conhecimento e domínio técnico"
-                    )
-                ]
+                quesito_variavel=f"Analise a capacidade de responder à questão {i+1} sobre {disciplina}",
+                criterios=QuesitoCriterio(
+                    conceito_0="Nível mais baixo do quesito, apresentando falhas grotescas ou ausência total",
+                    conceito_1="Nível intermediário, com falhas de estrutura ou lógica",
+                    conceito_2="Nível médio, com falhas de estrutura ou lógica",
+                    conceito_3="Nível alto, demonstrando excelente conhecimento e domínio técnico"
+                )
             )
             quesitos.append(quesito)
         
@@ -290,14 +270,13 @@ Retorne APENAS o JSON, sem explicações adicionais."""
         quesitos_extras = []
         for i in range(quantidade):
             quesito = {
-                "pergunta_relacionada": f"Analise conhecimento complementar {i+1}",
-                "quesitos_avaliacao": [
-                    {
-                        "conceito_0": "Conhecimento insuficiente ou inadequado",
-                        "conceito_1": "Conhecimento básico com análise superficial",
-                        "conceito_2": "Conhecimento satisfatório com análise adequada"
-                    }
-                ]
+                "quesito_variavel": f"Analise conhecimento complementar {i+1}",
+                "criterios": {
+                    "conceito_0": "Conhecimento insuficiente ou inadequado",
+                    "conceito_1": "Conhecimento básico com análise superficial",
+                    "conceito_2": "Conhecimento satisfatório com análise adequada",
+                    "conceito_3": "Conhecimento excelente com análise aprofundada"
+                }
             }
             quesitos_extras.append(quesito)
         
@@ -314,14 +293,13 @@ Retorne APENAS o JSON, sem explicações adicionais."""
             QuesitoPergunta genérico
         """
         return QuesitoPergunta(
-            pergunta_relacionada=f"Analise a avaliação geral da pergunta {numero}",
-            quesitos_avaliacao=[
-                QuesitoCriterio(
-                    conceito_0="Resposta inadequada ou incorreta com conhecimento insuficiente",
-                    conceito_1="Resposta parcialmente correta com conhecimento básico",
-                    conceito_2="Resposta correta e adequada com conhecimento completo"
-                )
-            ]
+            quesito_variavel=f"Analise a avaliação geral da pergunta {numero}",
+            criterios=QuesitoCriterio(
+                conceito_0="Resposta inadequada ou incorreta com conhecimento insuficiente",
+                conceito_1="Resposta parcialmente correta com conhecimento básico",
+                conceito_2="Resposta correta e adequada com conhecimento completo",
+                conceito_3="Resposta excepcional demonstrando domínio superior do tema"
+            )
         )
 
 
