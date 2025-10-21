@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Dict, List
 
 # Imports locais
-from .models.base import QuesitosFixos, QuesitoCriterio
+from models.base import QuesitosFixos, QuesitoCriterio
 
 
 # ==========================================

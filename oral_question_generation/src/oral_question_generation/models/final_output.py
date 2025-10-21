@@ -6,7 +6,7 @@ from typing import Dict, List, Optional
 from pydantic import BaseModel, Field
 
 # Imports locais
-from .base import (
+from models.base import (
     QuesitosFixos, 
     QuesitoPergunta, 
     TopicoAvaliacao

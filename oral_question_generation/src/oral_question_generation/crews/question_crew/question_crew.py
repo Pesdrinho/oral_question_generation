@@ -7,8 +7,8 @@ import yaml
 from crewai import Agent, Crew, Process, Task
 
 # Imports locais
-from ...llms import deepseek_chat, gemini_pro, gemini_flash, gpt4o_mini
-from ...tools import WebSearchTool
+from llms import deepseek_chat, gemini_pro, gemini_flash, gpt4o_mini
+from tools import WebSearchTool
 
 class QuestionCrew:
     """Crew responsável pela geração dos elementos iniciais de uma questão jurídica."""

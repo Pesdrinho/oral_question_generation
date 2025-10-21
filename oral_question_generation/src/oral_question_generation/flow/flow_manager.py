@@ -7,11 +7,11 @@ from pathlib import Path
 from typing import Dict, Any, Optional
 
 # Imports locais
-from .questao_flow import QuestaoFlow
-from ..constants import MATERIAS, OUTPUT_CONFIG
-from ..log_utils import FlowLogger
-from ..models.final_output import QuestaoJuridica
-from ..models.flow_models import FlowInput, FlowOutput, FlowMetadata
+from flow.questao_flow import QuestaoFlow
+from constants import MATERIAS, OUTPUT_CONFIG
+from log_utils import FlowLogger
+from models.final_output import QuestaoJuridica
+from models.flow_models import FlowInput, FlowOutput, FlowMetadata
 
 class FlowManager:
     """Gerenciador simplificado do fluxo de geração de questões."""
@@ -140,8 +140,8 @@ class FlowManager:
         """Constrói questão simples a partir dos dados do flow."""
         
         try:
-            from ..formatador_deterministico import formatar_questao_juridica_deterministicamente
-            from ..gerador_quesitos_llm import gerar_quesitos_via_llm
+            from formatador_deterministico import formatar_questao_juridica_deterministicamente
+            from gerador_quesitos_llm import gerar_quesitos_via_llm
             
             # Extrair dados básicos do flow
             question_output = None
@@ -174,7 +174,7 @@ class FlowManager:
     def _criar_questao_fallback(self, disciplina: str, id_materia: str) -> QuestaoJuridica:
         """Cria questão de fallback quando tudo falha."""
         
-        from ..quesitos_constantes import gerar_id_deterministico, obter_quesitos_fixos
+        from quesitos_constantes import gerar_id_deterministico, obter_quesitos_fixos
         
         timestamp = datetime.now()
         

@@ -7,8 +7,8 @@ import yaml
 from crewai import Agent, Crew, Process, Task
 
 # Imports locais
-from ...llms import gpt4_1_nano, gemini_flash
-from ...tools import WebSearchTool
+from llms import gpt4_1_nano, gemini_flash
+from tools import WebSearchTool
 
 class AnswerCrew:
     """

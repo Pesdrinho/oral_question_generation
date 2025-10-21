@@ -4,11 +4,11 @@ from datetime import datetime
 from typing import Dict, List, Optional, Any
 
 # Imports locais
-from .constants import MATERIAS
-from .models.base import TopicoAvaliacao, QuesitoPergunta
-from .models.crew_outputs import QuestionCrewOutput, AnswerCrewOutput
-from .models.final_output import QuestaoJuridica
-from .quesitos_constantes import (
+from constants import MATERIAS
+from models.base import TopicoAvaliacao, QuesitoPergunta
+from models.crew_outputs import QuestionCrewOutput, AnswerCrewOutput
+from models.final_output import QuestaoJuridica
+from quesitos_constantes import (
     gerar_id_deterministico,
     obter_quesitos_fixos
 )
