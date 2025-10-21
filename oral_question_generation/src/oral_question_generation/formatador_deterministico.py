@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Dict, List, Optional, Any
 
 # Imports locais
-from constants import MATERIAS
+from config import MATERIAS
 from models.base import TopicoAvaliacao, QuesitoPergunta
 from models.crew_outputs import QuestionCrewOutput, AnswerCrewOutput
 from models.final_output import QuestaoJuridica
@@ -63,13 +63,8 @@ def formatar_questao_juridica_deterministicamente(
     # Quesitos fixos (sempre os mesmos 5)
     quesitos_fixos = obter_quesitos_fixos()
     
-    # Tópicos de avaliação simplificados
-    topicos_avaliacao = [
-        TopicoAvaliacao(
-            topico_principal=disciplina,
-            subtopicos=["Conhecimento teórico", "Aplicação prática"]
-        )
-    ]
+    # Tópicos de avaliação simplificados (lista vazia - não mais usado)
+    topicos_avaliacao = []
     
     # ==========================================
     # 3. CONSTRUÇÃO DA QUESTÃO FINAL

@@ -1,108 +1,74 @@
 # ===================================================================================================== #
-#                                ANSWER CREW - TASKS REFATORADAS                                       #
+#                                ANSWER CREW - TASK REFATORADA                                          #
 # ===================================================================================================== #
 
-pesquisar_fundamentos:
+elaborar_padrao_resposta:
   description: |
-    Com base nas informações da questão jurídica, realize uma pesquisa abrangente 
-    para coletar fundamentos jurídicos atualizados que sustentem padrões de resposta precisos.
-
+    Elabore um padrão de resposta COMPLETO e INTEGRADO para a questão jurídica apresentada, 
+    abordando TODAS as perguntas de forma coesa em um único texto estruturado.
+    
     **CONTEXTO DA QUESTÃO:**
     - Disciplina: {disciplina}
     - Texto de Apoio: {question_crew_output[texto_apoio]}
-    - Perguntas Específicas: {question_crew_output[perguntas]}
-
-    **ESCOPO DA PESQUISA:**
-    1. **Legislação Aplicável:** Dispositivos constitucionais, leis e atos normativos
-    2. **Jurisprudência Atualizada:** Decisões recentes STF, STJ, TST e precedentes vinculantes
-    3. **Doutrina Especializada:** Posicionamentos de juristas renomados e debates acadêmicos
-    4. **Contexto Prático:** Aplicação prática dos institutos jurídicos e casos relevantes
-
-    **INSTRUÇÕES:**
-    - Utilize suas ferramentas de busca web e vetorial
-    - Priorize fontes oficiais e reconhecidas
-    - Foque em informações dos últimos 5 anos
-    - Relacione sempre com o texto de apoio e perguntas específicas
-
-  expected_output: |
-    RETORNE APENAS UM OBJETO JSON VÁLIDO, SEM TEXTO ADICIONAL, COMENTÁRIOS OU FORMATAÇÃO MARKDOWN.
+    - Perguntas a Integrar: {question_crew_output[perguntas]}
     
-    IMPORTANTE: Não use ```json nem qualquer formatação de código. Retorne apenas o JSON puro.
+    **INSTRUÇÕES PARA ELABORAÇÃO:**
     
-    Formato obrigatório - JSON válido seguindo exatamente o modelo AnswerCrewOutput:
-    {
-      "padrao_resposta": "Padrão de resposta geral integrando todas as análises e fundamentações realizadas, estruturado de forma didática e tecnicamente precisa, abordando todos os aspectos relevantes das perguntas formuladas e do texto de apoio fornecido."
-    }
-
-analisar_jurisprudencia:
-  description: |
-    Com base nos fundamentos coletados na pesquisa e no contexto específico da questão,
-    realize uma análise crítica e sistemática das informações jurídicas para preparar 
-    a fundamentação técnica dos padrões de resposta.
-
-    **CONTEXTO ESPECÍFICO:**
-    - Disciplina: {disciplina}
-    - Texto de Apoio: {question_crew_output[texto_apoio]}
-    - Perguntas a Responder: {question_crew_output[perguntas]}
-
-    **ANÁLISE REQUERIDA:**
-    1. **Correlação Normativa:** Relacione dispositivos legais com os temas específicos
-    2. **Síntese Jurisprudencial:** Identifique tendências e evoluções de entendimento
-    3. **Avaliação Doutrinária:** Compare diferentes correntes de pensamento
-    4. **Integração com o Caso:** Conecte teoria e prática jurídica ao texto de apoio
-
-    **OBJETIVO:**
-    Preparar uma fundamentação sólida que permita ao redator elaborar
-    padrões de resposta tecnicamente precisos e didaticamente eficazes.
-
-  expected_output: |
-    RETORNE APENAS UM OBJETO JSON VÁLIDO, SEM TEXTO ADICIONAL, COMENTÁRIOS OU FORMATAÇÃO MARKDOWN.
+    1. **Análise Inicial:**
+       - Compreenda profundamente o texto de apoio e seu contexto
+       - Identifique os institutos jurídicos e temas centrais
+       - Relacione com as perguntas formuladas
     
-    IMPORTANTE: Não use ```json nem qualquer formatação de código. Retorne apenas o JSON puro.
+    2. **Pesquisa (se necessário):**
+       - Utilize suas ferramentas de busca para informações atualizadas
+       - Priorize legislação recente, precedentes vinculantes e doutrina consolidada
+       - Foque em fontes dos últimos 5 anos
     
-    Formato obrigatório - JSON válido seguindo exatamente o modelo AnswerCrewOutput:
-    {
-      "padrao_resposta": "Padrão de resposta geral integrando todas as análises e fundamentações realizadas, estruturado de forma didática e tecnicamente precisa, abordando todos os aspectos relevantes das perguntas formuladas e do texto de apoio fornecido."
-    }
-
-elaborar_respostas_estruturadas:
-  description: |
-    Elabore padrões de resposta completos e estruturados seguindo rigorosamente 
-    o modelo AnswerCrewOutput, com base na pesquisa e análise realizadas anteriormente.
-
-    **INFORMAÇÕES DISPONÍVEIS:**
-    - Disciplina: {disciplina}
-    - Texto de Apoio: {question_crew_output[texto_apoio]}
-    - Perguntas Específicas: {question_crew_output[perguntas]}
-    - Tópicos de Avaliação: {question_crew_output[topicos_avaliacao]}
-
-    **ESTRUTURA OBRIGATÓRIA PARA CADA RESPOSTA:**
-    1. **Reiteração da Pergunta** (50-100 palavras)
-    2. **Introdução Contextual** (200-300 palavras)
-    3. **Fundamentação Legal** (300-500 palavras)
-    4. **Análise Jurisprudencial** (300-500 palavras)
-    5. **Argumentação Crítica** (300-400 palavras)
-    6. **Conclusão** (150-200 palavras)
-
+    3. **Estruturação do Padrão de Resposta:**
+       
+       a) **Introdução Contextual (200-300 palavras):**
+          - Contextualize o tema no âmbito da disciplina
+          - Apresente os princípios fundamentais aplicáveis
+          - Estabeleça a importância do tema
+       
+       b) **Fundamentação Legal (400-600 palavras):**
+          - Cite dispositivos constitucionais e legais pertinentes
+          - Explique a aplicação de cada dispositivo ao contexto
+          - Relacione com o texto de apoio fornecido
+       
+       c) **Análise Jurisprudencial (400-600 palavras):**
+          - Apresente precedentes relevantes (STF, STJ, TST, etc.)
+          - Explique as teses jurídicas consolidadas
+          - Demonstre a evolução do entendimento jurisprudencial
+       
+       d) **Argumentação Crítica (300-400 palavras):**
+          - Analise controvérsias e debates atuais
+          - Apresente diferentes correntes doutrinárias quando aplicável
+          - Demonstre capacidade de análise crítica e fundamentada
+       
+       e) **Conclusão (150-200 palavras):**
+          - Sintetize os principais pontos abordados
+          - Responda objetivamente às questões centrais
+          - Reforce a aplicação prática dos institutos
+    
     **REQUISITOS TÉCNICOS:**
-    - Cada resposta deve ter 1000-1500 palavras
-    - Linguagem técnica apropriada ao nível do concurso
-    - Didática clara sem presumir conhecimento prévio
-    - Referências precisas a dispositivos e precedentes
-    - Relacione sempre as respostas ao texto de apoio fornecido
-
+    - Extensão total: 1500-2500 palavras
+    - Linguagem técnica apropriada ao nível de concurso jurídico
+    - Clareza didática sem presumir conhecimento prévio total
+    - Precisão em citações de dispositivos e precedentes
+    - Coesão e coerência argumentativa
+    
     **IMPORTANTE:**
-    - O JSON retornado deve conter apenas o campo "padrao_resposta" e nada mais.
-
-    Base suas respostas especificamente nas perguntas formuladas na Question Crew 
-    e no contexto do texto de apoio fornecido.
-
+    - Elabore UM ÚNICO padrão de resposta integrado (não separe por pergunta)
+    - O padrão deve servir como referência para avaliar candidatos
+    - Demonstre profundidade técnica e capacidade de síntese
+    - Relacione sempre ao texto de apoio e às perguntas formuladas
+  
   expected_output: |
-    RETORNE APENAS UM OBJETO JSON VÁLIDO, SEM TEXTO ADICIONAL, COMENTÁRIOS OU FORMATAÇÃO MARKDOWN.
+    Um padrão de resposta completo e estruturado que integra todas as perguntas formuladas 
+    em um único texto coeso, tecnicamente preciso e didaticamente claro, com extensão entre 
+    1500-2500 palavras, seguindo a estrutura: Introdução → Fundamentação Legal → 
+    Análise Jurisprudencial → Argumentação Crítica → Conclusão.
     
-    IMPORTANTE: Não use ```json nem qualquer formatação de código. Retorne apenas o JSON puro.
-    
-    Formato obrigatório - JSON válido seguindo exatamente o modelo AnswerCrewOutput:
-    {
-      "padrao_resposta": "Padrão de resposta geral integrando todas as análises e fundamentações realizadas, estruturado de forma didática e tecnicamente precisa, abordando todos os aspectos relevantes das perguntas formuladas e do texto de apoio fornecido."
-    }
+    O output será automaticamente estruturado no formato AnswerCrewOutput com o campo 
+    'padrao_resposta' contendo o texto elaborado.

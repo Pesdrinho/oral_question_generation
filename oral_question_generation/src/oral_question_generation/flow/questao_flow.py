@@ -7,12 +7,14 @@ from typing import Optional
 from crewai.flow import Flow, listen, start
 
 # Imports locais
-from constants import MATERIAS, MATERIAS_OPCOES
+from config import MATERIAS, MATERIAS_OPCOES
 from crews.answer_crew.answer_crew import AnswerCrew
 from crews.question_crew.question_crew import QuestionCrew
 from formatador_deterministico import formatar_questao_juridica_deterministicamente
 from gerador_quesitos_llm import gerar_quesitos_via_llm
 from log_utils.flow_logger import FlowLogger
+from models.crew_outputs import QuestionCrewOutput, AnswerCrewOutput
+from utils.crew_utils import extrair_resultado_crew, validar_output_crew
 
 class QuestaoFlow(Flow):
     """Flow simplificado para geração de questões jurídicas."""
@@ -57,10 +59,23 @@ class QuestaoFlow(Flow):
         self.logger.info("Executando Question Crew...")
         result = question_crew.crew().kickoff(inputs=crew_inputs)
         
-        # Processar resultado de forma simples
-        question_output = self._processar_question_result(result)
-        self._set_state_value("question_output", question_output)
+        # Processar resultado usando utilitário
+        question_output = extrair_resultado_crew(
+            result, 
+            QuestionCrewOutput, 
+            self.logger
+        )
         
+        # Fallback se extração falhar
+        if not question_output or not validar_output_crew(
+            question_output, 
+            ['disciplina', 'texto_apoio', 'perguntas'],
+            self.logger
+        ):
+            self.logger.warning("Usando fallback para Question Crew")
+            question_output = self._create_simple_question_output()
+        
+        self._set_state_value("question_output", question_output)
         self.logger.info("Question Crew concluída")
         return question_output
     
@@ -83,10 +98,23 @@ class QuestaoFlow(Flow):
         self.logger.info("Executando Answer Crew...")
         result = answer_crew.crew().kickoff(inputs=crew_inputs)
         
-        # Processar resultado de forma simples
-        answer_output = self._processar_answer_result(result)
-        self._set_state_value("answer_output", answer_output)
+        # Processar resultado usando utilitário
+        answer_output = extrair_resultado_crew(
+            result, 
+            AnswerCrewOutput, 
+            self.logger
+        )
         
+        # Fallback se extração falhar
+        if not answer_output or not validar_output_crew(
+            answer_output, 
+            ['padrao_resposta'], 
+            self.logger
+        ):
+            self.logger.warning("Usando fallback para Answer Crew")
+            answer_output = self._create_simple_answer_output()
+        
+        self._set_state_value("answer_output", answer_output)
         self.logger.info("Answer Crew concluída")
         return answer_output
     
@@ -226,9 +254,11 @@ class QuestaoFlow(Flow):
     def _create_simple_question_output(self):
         """Cria output simples da Question Crew."""
         disciplina = self._get_state_value("disciplina", "Direito Civil")
+        id_materia = self._get_state_value("id_materia", "MAT001")
         
         class SimpleQuestionOutput:
             def __init__(self):
+                self.id_materia = id_materia
                 self.disciplina = disciplina
                 self.texto_apoio = f"Situação hipotética para avaliação oral em {disciplina}."
                 self.tipo_texto_apoio = "situação hipotética"
@@ -236,7 +266,6 @@ class QuestaoFlow(Flow):
                     f"Discorra sobre os principais aspectos de {disciplina}.",
                     f"Analise a aplicação prática dos institutos de {disciplina}."
                 ]
-                self.topicos_avaliacao = []
         
         return SimpleQuestionOutput()
     
@@ -322,6 +351,7 @@ class QuestaoFlow(Flow):
         """Cria output da Question Crew a partir de dados JSON."""
         class QuestionOutputFromData:
             def __init__(self, data):
+                self.id_materia = data.get("id_materia", "MAT001")
                 self.disciplina = data.get("disciplina", "Direito Civil")
                 self.texto_apoio = data.get("texto_apoio", "Texto de apoio não disponível")
                 self.tipo_texto_apoio = data.get("tipo_texto_apoio", "situação hipotética")
@@ -329,7 +359,6 @@ class QuestaoFlow(Flow):
                     "Discorra sobre os principais aspectos da matéria.",
                     "Analise a aplicação prática dos institutos jurídicos."
                 ])
-                self.topicos_avaliacao = data.get("topicos_avaliacao", [])
         
         return QuestionOutputFromData(data)
     
@@ -342,13 +371,30 @@ class QuestaoFlow(Flow):
         return AnswerOutputFromData(data)
     
     def _convert_to_dict(self, obj):
-        """Converte objeto para dict de forma simples."""
+        """
+        Converte objeto Pydantic para dict recursivamente.
+        
+        Usa model_dump() se disponível (Pydantic v2) para converter
+        todos os objetos aninhados para dicts primitivos.
+        """
         if obj is None:
             return {}
         
-        if hasattr(obj, '__dict__'):
-            return obj.__dict__
+        # Se é um modelo Pydantic (tem model_dump)
+        if hasattr(obj, 'model_dump'):
+            return obj.model_dump()
+        
+        # Se é um modelo Pydantic antigo (tem dict())
+        elif hasattr(obj, 'dict'):
+            return obj.dict()
+        
+        # Se já é um dict
         elif isinstance(obj, dict):
             return obj
+        
+        # Fallback: tentar __dict__
+        elif hasattr(obj, '__dict__'):
+            return obj.__dict__
+        
         else:
             return {}

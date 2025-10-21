@@ -8,10 +8,16 @@ from typing import Dict, Any, Optional
 
 # Imports locais
 from flow.questao_flow import QuestaoFlow
-from constants import MATERIAS, OUTPUT_CONFIG
+from config import MATERIAS
 from log_utils import FlowLogger
 from models.final_output import QuestaoJuridica
 from models.flow_models import FlowInput, FlowOutput, FlowMetadata
+
+# Configuração de output
+OUTPUT_CONFIG = {
+    "salvar_arquivo": True,
+    "diretorio_output": "outputs"
+}
 
 class FlowManager:
     """Gerenciador simplificado do fluxo de geração de questões."""

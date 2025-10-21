@@ -7,15 +7,18 @@ import yaml
 from crewai import Agent, Crew, Process, Task
 
 # Imports locais
-from llms import gpt4_1_nano, gemini_flash
+from config import gemini_flash
 from tools import WebSearchTool
+from models.crew_outputs import AnswerCrewOutput
+
 
 class AnswerCrew:
     """
     Crew responsável pela geração de padrões de resposta para questões jurídicas.
     
-    Utiliza ferramentas de pesquisa web e vetorial para produzir respostas
-    fundamentadas e atualizadas, seguindo os novos modelos estruturados.
+    - Simplificada para 1 agente e 1 task (ao invés de 3)
+    - Usa output_pydantic para garantir JSON estruturado
+    - Configuração mais limpa e focada
     """
     
     def __init__(self):
@@ -28,73 +31,49 @@ class AnswerCrew:
             
         self.web_search_tool = WebSearchTool()
 
-    def pesquisador_juridico(self):
-        config = self.agents_config['pesquisador_juridico']
-        return Agent(
-            role=config['role'],
-            goal=config['goal'],
-            backstory=config['backstory'],
-            llm=gpt4_1_nano,
-            tools=[self.web_search_tool],
-            verbose=False
-        )
-
-    def analista_doutrina(self):
-        config = self.agents_config['analista_doutrina']
+    def redator_juridico(self) -> Agent:
+        """
+        Agente único responsável por elaborar o padrão de resposta completo.
+        Unifica pesquisa, análise e redação em um só agente especializado.
+        """
+        config = self.agents_config['redator_juridico']
         return Agent(
             role=config['role'],
             goal=config['goal'],
             backstory=config['backstory'],
             llm=gemini_flash,
             tools=[self.web_search_tool],
-            verbose=False
+            verbose=False,
+            allow_delegation=False
         )
 
-    def redator_respostas(self):
-        config = self.agents_config['redator_respostas']
-        return Agent(
-            role=config['role'],
-            goal=config['goal'],
-            backstory=config['backstory'],
-            llm=gemini_flash,
-            verbose=False
-        )
-
-    def pesquisar_fundamentos_task(self):
-        config = self.tasks_config['pesquisar_fundamentos']
+    def elaborar_padrao_resposta_task(self) -> Task:
+        """
+        Task única que gera o padrão de resposta estruturado.
+        
+        IMPORTANTE: Usa output_pydantic=AnswerCrewOutput para garantir
+        que o LLM retorne JSON estruturado conforme o modelo.
+        """
+        config = self.tasks_config['elaborar_padrao_resposta']
         return Task(
             description=config['description'],
             expected_output=config['expected_output'],
-            agent=self.pesquisador_juridico()
+            agent=self.redator_juridico(),
+            output_pydantic=AnswerCrewOutput  # CHAVE: Força output estruturado
         )
 
-    def analisar_jurisprudencia_task(self, context_task):
-        config = self.tasks_config['analisar_jurisprudencia']
-        return Task(
-            description=config['description'],
-            expected_output=config['expected_output'],
-            agent=self.analista_doutrina(),
-            context=[context_task]
-        )
-
-    def elaborar_respostas_task(self, context_tasks):
-        config = self.tasks_config['elaborar_respostas_estruturadas']
-        return Task(
-            description=config['description'],
-            expected_output=config['expected_output'],
-            agent=self.redator_respostas(),
-            context=context_tasks
-            # Removido output_pydantic temporariamente para evitar problemas
-        )
-
-    def crew(self):
-        pesquisar_task = self.pesquisar_fundamentos_task()
-        analisar_task = self.analisar_jurisprudencia_task(pesquisar_task)
-        elaborar_task = self.elaborar_respostas_task([pesquisar_task, analisar_task])
+    def crew(self) -> Crew:
+        """
+        Cria a crew simplificada com 1 agente e 1 task.
+        
+        Returns:
+            Crew configurada para geração de padrões de resposta
+        """
+        elaborar_task = self.elaborar_padrao_resposta_task()
         
         return Crew(
-            agents=[self.pesquisador_juridico(), self.analista_doutrina(), self.redator_respostas()],
-            tasks=[pesquisar_task, analisar_task, elaborar_task],
+            agents=[self.redator_juridico()],
+            tasks=[elaborar_task],
             verbose=True,
             process=Process.sequential
         ) 

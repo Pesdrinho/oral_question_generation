@@ -15,7 +15,7 @@ from typing import Dict, Any
 from flow.flow_manager import FlowManager
 from log_utils.flow_logger import FlowLogger
 from models.flow_models import FlowInput, FlowOutput, FlowMetadata
-from constants import MATERIAS_OPCOES
+from config import MATERIAS_OPCOES
 
 # Configurar logging básico
 logging.basicConfig(

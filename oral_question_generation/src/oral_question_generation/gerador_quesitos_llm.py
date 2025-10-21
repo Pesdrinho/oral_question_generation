@@ -9,7 +9,7 @@ import litellm
 from pydantic import ValidationError
 
 # Imports locais
-from llms import gemini_flash
+from config import gemini_flash, DEFAULT_LLM_TEMPERATURE, DEFAULT_MAX_TOKENS
 from log_utils.flow_logger import FlowLogger
 from models.base import QuesitoPergunta, QuesitoCriterio
 
@@ -19,8 +19,8 @@ os.environ["LITELLM_LOG"] = "ERROR"
 
 # Configurações padrão para geração de quesitos
 DEFAULT_LLM_CONFIG = {
-    "temperature": 0.3,  # Baixa temperatura para consistência
-    "max_tokens": 2000,
+    "temperature": DEFAULT_LLM_TEMPERATURE,
+    "max_tokens": DEFAULT_MAX_TOKENS,
     "timeout": 30
 }
 

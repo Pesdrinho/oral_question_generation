@@ -19,7 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from models.flow_models import FlowInput, FlowOutput
 from oral_question_generation.main import executar_fluxo_por_payload
-from constants import MATERIAS, MATERIAS_OPCOES
+from config import MATERIAS, MATERIAS_OPCOES
 
 # Configurar logging específico para API
 logging.basicConfig(

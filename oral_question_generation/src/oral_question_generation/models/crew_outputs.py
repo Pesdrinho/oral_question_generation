@@ -33,22 +33,6 @@ class QuestionCrewOutput(BaseModel):
     perguntas: List[str] = Field(
         description="Lista de perguntas que compõem o núcleo da questão"
     )
-    
-    # Metadados de avaliação
-    topicos_avaliacao: List[TopicoAvaliacao] = Field(
-        description="Tópicos e subtópicos abordados na questão de forma estruturada",
-        default_factory=list
-    )
-    
-    # Metadados de execução
-    timestamp: datetime = Field(
-        description="Timestamp de quando o output foi gerado",
-        default_factory=datetime.now
-    )
-    tokens_utilizados: Optional[int] = Field(
-        description="Número de tokens utilizados na geração",
-        default=None
-    )
 
 class AnswerCrewOutput(BaseModel):
     """
@@ -60,16 +44,6 @@ class AnswerCrewOutput(BaseModel):
     # Conteúdo principal
     padrao_resposta: str = Field(
         description="Padrão de resposta geral que integra todas as perguntas"
-    )
-    
-    # Metadados de execução
-    timestamp: datetime = Field(
-        description="Timestamp de quando o output foi gerado",
-        default_factory=datetime.now
-    )
-    tokens_utilizados: Optional[int] = Field(
-        description="Número de tokens utilizados na geração",
-        default=None
     )
 
  
