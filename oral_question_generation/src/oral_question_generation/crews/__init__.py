@@ -6,8 +6,8 @@ Este módulo contém todas as crews especializadas:
 - AnswerCrew: Geração de padrões de resposta
 """
 
-from crews.question_crew.question_crew import QuestionCrew
-from crews.answer_crew.answer_crew import AnswerCrew
+from .question_crew.question_crew import QuestionCrew
+from .answer_crew.answer_crew import AnswerCrew
 
 __all__ = [
     "QuestionCrew",

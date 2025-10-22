@@ -7,7 +7,7 @@ com tratamento robusto de dependências opcionais.
 
 # Importações com tratamento de erro para máxima compatibilidade
 try:
-    from tools.web_search_tool import WebSearchTool
+    from .web_search_tool import WebSearchTool
     WEB_SEARCH_AVAILABLE = True
 except ImportError as e:
     print(f"⚠️ WebSearchTool não disponível: {e}")
@@ -15,7 +15,7 @@ except ImportError as e:
     WEB_SEARCH_AVAILABLE = False
 
 try:
-    from tools.qdrant_vector_tool import QdrantVectorTool
+    from .qdrant_vector_tool import QdrantVectorTool
     QDRANT_AVAILABLE = True
 except ImportError as e:
     print(f"⚠️ QdrantVectorTool não disponível: {e}")
@@ -23,7 +23,7 @@ except ImportError as e:
     QDRANT_AVAILABLE = False
 
 try:
-    from tools.custom_tool import CustomTool
+    from .custom_tool import CustomTool
     CUSTOM_TOOL_AVAILABLE = True
 except ImportError as e:
     print(f"⚠️ CustomTool não disponível: {e}")

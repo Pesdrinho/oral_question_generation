@@ -8,19 +8,19 @@ Este módulo contém todos os modelos Pydantic organizados por responsabilidade:
 - final_output: Modelo de saída final do sistema
 """
 
-from models.base import (
+from .base import (
     QuesitoCriterio,
     QuesitosFixos,
     QuesitoPergunta,
     TopicoAvaliacao
 )
 
-from models.crew_outputs import (
+from .crew_outputs import (
     QuestionCrewOutput,
     AnswerCrewOutput
 )
 
-from models.flow_models import (
+from .flow_models import (
     FlowState,
     FlowInput,
     FlowOutput,
@@ -28,7 +28,7 @@ from models.flow_models import (
     ExecutionStep
 )
 
-from models.final_output import (
+from .final_output import (
     QuestaoJuridica
 )
 
