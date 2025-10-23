@@ -8,7 +8,7 @@ from typing import Dict, List, Optional, Any
 from pydantic import BaseModel, Field
 
 # Imports locais
-from models.crew_outputs import QuestionCrewOutput, AnswerCrewOutput
+from .crew_outputs import QuestionCrewOutput, AnswerCrewOutput
 
 class CrewType(str, Enum):
     """Tipos de crew disponíveis no sistema."""

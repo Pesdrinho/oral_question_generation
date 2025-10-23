@@ -17,9 +17,9 @@ import asyncio
 from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor
 
-from models.flow_models import FlowInput, FlowOutput
-from oral_question_generation.main import executar_fluxo_por_payload
-from config import MATERIAS, MATERIAS_OPCOES
+from .models.flow_models import FlowInput, FlowOutput
+from .main import executar_fluxo_por_payload
+from .config import MATERIAS, MATERIAS_OPCOES
 
 # Configurar logging específico para API
 logging.basicConfig(

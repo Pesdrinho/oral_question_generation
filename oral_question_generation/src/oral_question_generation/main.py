@@ -12,10 +12,10 @@ from datetime import datetime
 from typing import Dict, Any
 
 # Imports locais  
-from flow.flow_manager import FlowManager
-from log_utils.flow_logger import FlowLogger
-from models.flow_models import FlowInput, FlowOutput, FlowMetadata
-from config import MATERIAS_OPCOES
+from .flow.flow_manager import FlowManager
+from .log_utils.flow_logger import FlowLogger
+from .models.flow_models import FlowInput, FlowOutput, FlowMetadata
+from .config import MATERIAS_OPCOES
 
 # Configurar logging básico
 logging.basicConfig(

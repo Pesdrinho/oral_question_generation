@@ -7,8 +7,8 @@ Sempre gera questões com exatamente 2 perguntas.
 import sys
 from datetime import datetime
 
-from models.flow_models import FlowInput
-from main import executar_fluxo_principal
+from .models.flow_models import FlowInput
+from .main import executar_fluxo_principal
 
 def exibir_resultado(resultado):
     """Exibe o resultado da execução do fluxo."""

@@ -7,14 +7,14 @@ from typing import Optional
 from crewai.flow import Flow, listen, start
 
 # Imports locais
-from config import MATERIAS, MATERIAS_OPCOES
-from crews.answer_crew.answer_crew import AnswerCrew
-from crews.question_crew.question_crew import QuestionCrew
-from formatador_deterministico import formatar_questao_juridica_deterministicamente
-from gerador_quesitos_llm import gerar_quesitos_via_llm
-from log_utils.flow_logger import FlowLogger
-from models.crew_outputs import QuestionCrewOutput, AnswerCrewOutput
-from utils.crew_utils import extrair_resultado_crew, validar_output_crew
+from ..config import MATERIAS, MATERIAS_OPCOES
+from ..crews.answer_crew.answer_crew import AnswerCrew
+from ..crews.question_crew.question_crew import QuestionCrew
+from ..formatador_deterministico import formatar_questao_juridica_deterministicamente
+from ..gerador_quesitos_llm import gerar_quesitos_via_llm
+from ..log_utils.flow_logger import FlowLogger
+from ..models.crew_outputs import QuestionCrewOutput, AnswerCrewOutput
+from ..utils.crew_utils import extrair_resultado_crew, validar_output_crew
 
 class QuestaoFlow(Flow):
     """Flow simplificado para geração de questões jurídicas."""

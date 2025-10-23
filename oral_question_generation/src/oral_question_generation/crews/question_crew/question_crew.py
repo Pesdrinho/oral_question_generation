@@ -7,9 +7,9 @@ import yaml
 from crewai import Agent, Crew, Process, Task
 
 # Imports locais
-from config import gemini_flash
-from tools import WebSearchTool
-from models.crew_outputs import QuestionCrewOutput
+from ...config import gemini_flash
+from ...tools import WebSearchTool
+from ...models.crew_outputs import QuestionCrewOutput
 
 
 class QuestionCrew:

@@ -9,9 +9,9 @@ import litellm
 from pydantic import ValidationError
 
 # Imports locais
-from config import gemini_flash, DEFAULT_LLM_TEMPERATURE, DEFAULT_MAX_TOKENS
-from log_utils.flow_logger import FlowLogger
-from models.base import QuesitoPergunta, QuesitoCriterio
+from .config import gemini_flash, DEFAULT_LLM_TEMPERATURE, DEFAULT_MAX_TOKENS
+from .log_utils.flow_logger import FlowLogger
+from .models.base import QuesitoPergunta, QuesitoCriterio
 
 # Configurar LiteLLM
 litellm.set_verbose = False

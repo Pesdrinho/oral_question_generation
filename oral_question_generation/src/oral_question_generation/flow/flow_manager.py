@@ -7,11 +7,11 @@ from pathlib import Path
 from typing import Dict, Any, Optional
 
 # Imports locais
-from flow.questao_flow import QuestaoFlow
-from config import MATERIAS
-from log_utils import FlowLogger
-from models.final_output import QuestaoJuridica
-from models.flow_models import FlowInput, FlowOutput, FlowMetadata
+from .questao_flow import QuestaoFlow
+from ..config import MATERIAS
+from ..log_utils import FlowLogger
+from ..models.final_output import QuestaoJuridica
+from ..models.flow_models import FlowInput, FlowOutput, FlowMetadata
 
 # Configuração de output
 OUTPUT_CONFIG = {
