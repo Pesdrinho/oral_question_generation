@@ -21,6 +21,7 @@ MATERIAS = {
     "Direito Empresarial": "b7d8e53d8bd542f7bf46f629eaa48b37",
     "Direitos Difusos e Coletivos": "2d6078c007db2f3fef1905d73a1073c8",
     "Direito Econômico": "b35cc2bf1f076a64cdf993b1ea44fa26",
+    "Direito Agrário": "9012873f8b40d256b4c83c50af7c8312",
 }
 
 # Lista de opções de matérias disponíveis
