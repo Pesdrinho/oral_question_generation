@@ -11,5 +11,8 @@ services:
       - "8000:8000"
     environment:
       - PYTHONPATH=/app/src
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      - SERPER_API_KEY=${SERPER_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
     # Comando alternativo caso precise sobrescrever
     # command: ["python", "-m", "uvicorn", "oral_question_generation.api:app", "--host", "0.0.0.0", "--port", "8000"]
