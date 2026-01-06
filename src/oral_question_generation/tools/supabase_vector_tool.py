@@ -1,0 +1,372 @@
+# Imports padrão
+import hashlib
+import json
+import os
+from typing import Any, Dict, List, Optional, Type
+
+# Imports de terceiros
+from pydantic import BaseModel, Field
+
+try:
+    from crewai.tools import BaseTool
+    CREWAI_AVAILABLE = True
+except ImportError:
+    CREWAI_AVAILABLE = False
+
+try:
+    from supabase import create_client, Client
+    from openai import OpenAI
+    SUPABASE_AVAILABLE = True
+except ImportError:
+    SUPABASE_AVAILABLE = False
+
+
+class SupabaseSearchInput(BaseModel):
+    """Input schema para busca vetorial no Supabase."""
+    query: str = Field(description="Consulta de busca jurídica em linguagem natural")
+    tipo: Optional[str] = Field(
+        default=None, 
+        description="Tipo de documento: 'lei', 'jurisprudencia', 'doutrina'"
+    )
+    area: Optional[str] = Field(
+        default=None, 
+        description="Área jurídica: 'Direito Civil', 'Direito Penal', etc."
+    )
+    disciplina: Optional[str] = Field(
+        default=None,
+        description="Disciplina jurídica para filtrar busca (ex: 'Direito_Constitucional'). Se não fornecido, será obtido do contexto."
+    )
+
+
+class VectorSearchResult(BaseModel):
+    """Modelo para resultado de busca vetorial."""
+    content: str = Field(description="Conteúdo do chunk")
+    source: str = Field(description="Fonte do documento")
+    document_name: str = Field(description="Nome do documento")
+    tipo: str = Field(description="Tipo do documento")
+    similarity_score: float = Field(description="Score de similaridade")
+    metadata: Dict[str, Any] = Field(default_factory=dict, description="Metadados adicionais")
+
+
+if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
+    class SupabaseVectorTool(BaseTool):
+        """
+        Ferramenta de busca vetorial para documentos jurídicos usando Supabase.
+        
+        Conecta à tabela documents_embeddings e realiza buscas semânticas
+        usando embeddings OpenAI (1536 dimensões).
+        
+        IMPORTANTE: Esta ferramenta DEVE ser usada antes de citar qualquer
+        legislação, jurisprudência ou doutrina no padrão de resposta.
+        """
+        
+        name: str = "Supabase Legal RAG Tool"
+        description: str = """
+        Ferramenta de busca vetorial semântica em documentos jurídicos.
+        
+        USE ESTA FERRAMENTA OBRIGATORIAMENTE para:
+        - Buscar legislação (leis, artigos, incisos)
+        - Buscar jurisprudência (súmulas, teses, precedentes)
+        - Buscar doutrina especializada
+        
+        REGRA: Você NÃO pode citar dispositivos legais ou precedentes
+        judiciais sem antes consultar esta ferramenta.
+        
+        Formato da consulta: Descreva o conceito ou situação jurídica
+        Exemplo: "responsabilidade civil objetiva no CDC"
+        
+        Filtros opcionais:
+        - tipo: 'lei', 'jurisprudencia', 'doutrina'
+        - area: 'Direito Civil', 'Direito Penal', 'Direito do Consumidor', etc.
+        - disciplina: 'Direito_Constitucional', 'Direito_Civil', etc. (normalmente obtido automaticamente do contexto)
+        
+        IMPORTANTE: A busca é automaticamente filtrada pela disciplina da questão atual.
+        """
+        args_schema: Type[BaseModel] = SupabaseSearchInput
+        
+        supabase_url: str = ""
+        supabase_key: str = ""
+        openai_api_key: str = ""
+        table_name: str = "documents_embeddings"
+        max_results: int = 5
+        min_similarity: float = 0.7
+        
+        _client: Optional[Any] = None
+        _openai_client: Optional[Any] = None
+        
+        def __init__(
+            self,
+            supabase_url: Optional[str] = None,
+            supabase_key: Optional[str] = None,
+            openai_api_key: Optional[str] = None,
+            table_name: str = "documents_embeddings",
+            max_results: int = 5,
+            min_similarity: float = 0.7
+        ):
+            super().__init__()
+            
+            self.supabase_url = supabase_url or os.getenv("SUPABASE_URL", "")
+            self.supabase_key = supabase_key or os.getenv("SUPABASE_SERVICE_KEY", "")
+            self.openai_api_key = openai_api_key or os.getenv("OPENAI_API_KEY", "")
+            self.table_name = table_name
+            self.max_results = max_results
+            self.min_similarity = min_similarity
+            
+            self._client = None
+            self._openai_client = None
+        
+        def _get_supabase_client(self) -> Client:
+            """Inicializa ou retorna cliente Supabase existente."""
+            if self._client is None:
+                if not self.supabase_url or not self.supabase_key:
+                    raise ValueError(
+                        "SUPABASE_URL e SUPABASE_SERVICE_KEY devem estar configurados"
+                    )
+                self._client = create_client(self.supabase_url, self.supabase_key)
+            return self._client
+        
+        def _get_openai_client(self) -> OpenAI:
+            """Inicializa ou retorna cliente OpenAI existente."""
+            if self._openai_client is None:
+                if not self.openai_api_key:
+                    raise ValueError("OPENAI_API_KEY deve estar configurado")
+                self._openai_client = OpenAI(api_key=self.openai_api_key)
+            return self._openai_client
+        
+        def _generate_embedding(self, text: str) -> List[float]:
+            """Gera embedding usando OpenAI text-embedding-3-small."""
+            client = self._get_openai_client()
+            response = client.embeddings.create(
+                model="text-embedding-3-small",
+                input=text
+            )
+            return response.data[0].embedding
+        
+        def _run(
+            self, 
+            query: str = "",
+            tipo: Optional[str] = None,
+            area: Optional[str] = None,
+            disciplina: Optional[str] = None,
+            **kwargs
+        ) -> str:
+            """
+            Executa busca vetorial no Supabase.
+            
+            Args:
+                query: Consulta em linguagem natural
+                tipo: Filtro por tipo de documento
+                area: Filtro por área jurídica
+                disciplina: Filtro por disciplina (se não fornecido, tenta obter do contexto)
+                
+            Returns:
+                Resultados formatados da busca vetorial
+            """
+            # Extrair query de kwargs se necessário
+            if not query and kwargs:
+                query = kwargs.get('query', '')
+                tipo = kwargs.get('tipo', tipo)
+                area = kwargs.get('area', area)
+                disciplina = kwargs.get('disciplina', disciplina)
+            
+            if not query or len(query.strip()) < 3:
+                return "ERRO: Forneça uma consulta válida com pelo menos 3 caracteres."
+            
+            # Tentar obter disciplina do contexto se não fornecida
+            if not disciplina:
+                try:
+                    from .resilient_tools import get_tool_context
+                    contexto = get_tool_context()
+                    disciplina = contexto.get("disciplina_atual")
+                    # Normalizar nome da disciplina (espaços -> underscore)
+                    if disciplina:
+                        disciplina = disciplina.replace(" ", "_")
+                except (ImportError, AttributeError):
+                    pass
+            
+            try:
+                # Gerar embedding da query
+                query_embedding = self._generate_embedding(query)
+                
+                # Buscar no Supabase usando RPC (função match_documents)
+                results = self._search_vectors(query_embedding, tipo, area, disciplina)
+                
+                # Formatar resultados
+                return self._format_results(results, query)
+                
+            except ValueError as e:
+                return f"ERRO DE CONFIGURAÇÃO: {str(e)}"
+            except Exception as e:
+                return f"ERRO NA BUSCA: {str(e)}"
+        
+        def _search_vectors(
+            self, 
+            query_embedding: List[float],
+            tipo: Optional[str] = None,
+            area: Optional[str] = None,
+            disciplina: Optional[str] = None
+        ) -> List[Dict[str, Any]]:
+            """
+            Executa busca vetorial no Supabase.
+            
+            Usa a função RPC match_documents para busca por similaridade.
+            """
+            client = self._get_supabase_client()
+            
+            # Montar filtros de metadata
+            metadata_filter = {}
+            if tipo:
+                metadata_filter["tipo"] = tipo
+            if area:
+                metadata_filter["area"] = area
+            if disciplina:
+                metadata_filter["disciplina"] = disciplina
+            
+            # Chamar função RPC de matching
+            # A função match_documents deve existir no Supabase
+            try:
+                response = client.rpc(
+                    "match_documents",
+                    {
+                        "query_embedding": query_embedding,
+                        "match_count": self.max_results,
+                        "filter": metadata_filter if metadata_filter else {}
+                    }
+                ).execute()
+                
+                return response.data or []
+                
+            except Exception:
+                # Fallback: busca direta na tabela (menos eficiente)
+                return self._search_direct(query_embedding, tipo, area, disciplina)
+        
+        def _search_direct(
+            self,
+            query_embedding: List[float],
+            tipo: Optional[str] = None,
+            area: Optional[str] = None,
+            disciplina: Optional[str] = None
+        ) -> List[Dict[str, Any]]:
+            """
+            Busca direta na tabela (fallback se RPC não existir).
+            
+            Nota: Esta busca é menos eficiente que a RPC.
+            """
+            client = self._get_supabase_client()
+            
+            # Buscar todos os documentos e calcular similaridade no cliente
+            # Isso é um fallback e não deve ser usado em produção com muitos docs
+            query = client.table(self.table_name).select("*")
+            
+            # Aplicar filtros de metadata
+            if tipo:
+                query = query.filter("metadata->>tipo", "eq", tipo)
+            if area:
+                query = query.filter("metadata->>area", "eq", area)
+            if disciplina:
+                query = query.filter("metadata->>disciplina", "eq", disciplina)
+            
+            # Limitar resultados
+            response = query.limit(100).execute()
+            
+            if not response.data:
+                return []
+            
+            # Calcular similaridade (cosine) e ordenar
+            results_with_score = []
+            for doc in response.data:
+                if doc.get("embedding"):
+                    score = self._cosine_similarity(query_embedding, doc["embedding"])
+                    if score >= self.min_similarity:
+                        results_with_score.append({
+                            **doc,
+                            "similarity": score
+                        })
+            
+            # Ordenar por similaridade e retornar top N
+            results_with_score.sort(key=lambda x: x["similarity"], reverse=True)
+            return results_with_score[:self.max_results]
+        
+        def _cosine_similarity(self, vec1: List[float], vec2: List[float]) -> float:
+            """Calcula similaridade de cosseno entre dois vetores."""
+            import math
+            
+            dot_product = sum(a * b for a, b in zip(vec1, vec2))
+            norm1 = math.sqrt(sum(a * a for a in vec1))
+            norm2 = math.sqrt(sum(b * b for b in vec2))
+            
+            if norm1 == 0 or norm2 == 0:
+                return 0.0
+            
+            return dot_product / (norm1 * norm2)
+        
+        def _format_results(self, results: List[Dict[str, Any]], query: str) -> str:
+            """
+            Formata resultados para retorno ao agente.
+            
+            Inclui fonte obrigatória em cada resultado.
+            """
+            if not results:
+                return f"""
+=== BUSCA RAG: '{query}' ===
+
+NENHUM DOCUMENTO ENCONTRADO na base de conhecimento.
+
+IMPORTANTE: Como nenhum documento foi encontrado, você NÃO DEVE citar
+legislação ou jurisprudência específica sobre este tema no padrão de resposta.
+Limite-se a princípios gerais ou indique que requer pesquisa adicional.
+"""
+            
+            formatted = f"=== BUSCA RAG: '{query}' ===\n\n"
+            formatted += f"📚 {len(results)} DOCUMENTOS ENCONTRADOS\n\n"
+            
+            for i, result in enumerate(results, 1):
+                metadata = result.get("metadata", {})
+                
+                # Extrair informações
+                content = result.get("content", "")
+                source = metadata.get("source", "Fonte não identificada")
+                doc_name = metadata.get("document_name", "Documento")
+                tipo = metadata.get("tipo", "documento")
+                similarity = result.get("similarity", 0)
+                artigo = metadata.get("artigo", "")
+                tribunal = metadata.get("tribunal", "")
+                
+                formatted += f"--- RESULTADO {i} ---\n"
+                formatted += f"📄 TIPO: {tipo.upper()}\n"
+                formatted += f"📁 DOCUMENTO: {doc_name}\n"
+                formatted += f"🔗 FONTE: {source}\n"
+                
+                if artigo:
+                    formatted += f"📜 ARTIGO: {artigo}\n"
+                if tribunal:
+                    formatted += f"⚖️ TRIBUNAL: {tribunal}\n"
+                    
+                formatted += f"📊 RELEVÂNCIA: {similarity:.1%}\n"
+                formatted += f"\n📝 CONTEÚDO:\n{content}\n\n"
+            
+            formatted += """
+=== INSTRUÇÕES DE USO ===
+✅ Você PODE citar os dispositivos e precedentes listados acima
+✅ Transcreva literalmente quando necessário
+❌ NÃO cite dispositivos que NÃO aparecem nesta busca
+"""
+            
+            return formatted
+
+
+elif not CREWAI_AVAILABLE:
+    class SupabaseVectorTool:
+        """Versão dummy quando CrewAI não está disponível."""
+        def __init__(self, *args, **kwargs):
+            raise ImportError("CrewAI não está instalado. Execute: pip install crewai")
+
+elif not SUPABASE_AVAILABLE:
+    class SupabaseVectorTool:
+        """Versão dummy quando Supabase não está disponível."""
+        def __init__(self, *args, **kwargs):
+            raise ImportError(
+                "Supabase ou OpenAI não está instalado. "
+                "Execute: pip install supabase openai"
+            )
+

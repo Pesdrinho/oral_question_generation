@@ -1,0 +1,25 @@
+# 1. Imagem base
+FROM python:3.11-slim
+
+# 2. Define o diretório de trabalho
+WORKDIR /app
+
+# 3. Copia e instala as dependências primeiro (otimização de cache)
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# 4. Copia apenas o código fonte para o local correto
+COPY src/ /app/src/
+
+# 5. Instala o pacote em modo desenvolvimento
+RUN pip install -e .
+
+# 6. Definir variáveis de ambiente
+ENV PYTHONPATH=/app/src
+ENV PYTHONUNBUFFERED=1
+
+# 7. Expor porta
+EXPOSE 8000
+
+# 8. Comando para iniciar a aplicação
+CMD ["python", "-m", "uvicorn", "oral_question_generation.api:app", "--host", "0.0.0.0", "--port", "8000"]

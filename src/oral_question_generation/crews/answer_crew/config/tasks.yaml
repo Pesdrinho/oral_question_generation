@@ -1,0 +1,132 @@
+# ===================================================================================================== #
+#                                ANSWER CREW - TASK REFATORADA                                          #
+# ===================================================================================================== #
+
+elaborar_padrao_resposta:
+  description: |
+    Elabore um padrão de resposta COERENTE com o texto de apoio, respondendo
+    ESPECIFICAMENTE às perguntas formuladas.
+    
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  CONTEXTO OBRIGATÓRIO - LEIA ANTES DE FAZER QUALQUER BUSCA!  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
+    
+    DISCIPLINA: {disciplina}
+    
+    TEXTO DE APOIO (a resposta DEVE ser sobre este caso):
+    ---
+    {question_crew_output[texto_apoio]}
+    ---
+    
+    PERGUNTAS A RESPONDER (responda ESTAS perguntas, não outras):
+    ---
+    {question_crew_output[perguntas_formatadas]}
+    ---
+    
+    TEMAS IDENTIFICADOS PARA BUSCA (use ESTES termos nas suas queries):
+    {contexto_extraido[temas_principais]}
+    
+    PALAVRAS-CHAVE DO CASO (suas buscas DEVEM incluir estas palavras):
+    {contexto_extraido[palavras_chave]}
+    
+    INSTITUTOS JURÍDICOS IDENTIFICADOS:
+    {contexto_extraido[institutos_juridicos]}
+    
+    QUERIES SUGERIDAS:
+    - Para RAG: {contexto_extraido[query_sugerida_rag]}
+    - Para Web: {contexto_extraido[query_sugerida_web]}
+    
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  PASSO 1: ANÁLISE DO TEXTO DE APOIO (OBRIGATÓRIO)  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
+    
+    ANTES de fazer QUALQUER busca:
+    1. Leia o texto de apoio COMPLETO acima
+    2. Identifique o CASO/SITUAÇÃO descrita
+    3. Anote os INSTITUTOS JURÍDICOS envolvidos
+    4. Entenda o que CADA PERGUNTA está pedindo
+    
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  PASSO 2: BUSCA CONTEXTUALIZADA (CRÍTICO!)  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
+    
+    REGRA DE OURO: Suas queries de busca DEVEM conter termos do texto de apoio!
+    
+    ✅ EXEMPLO CORRETO - Use os temas e palavras-chave identificados:
+       Se o caso é sobre "intervenção federal em município por crise de saúde":
+       - Query RAG: "{contexto_extraido[query_sugerida_rag]}"
+       - Query Web: "{contexto_extraido[query_sugerida_web]}"
+    
+    ❌ EXEMPLO ERRADO - NÃO faça buscas genéricas desconectadas:
+       - Query sobre "telecomunicações" quando o caso é sobre saúde
+       - Query sobre "competência legislativa" quando o caso é sobre intervenção
+    
+    IMPORTANTE: 
+    - SEMPRE leia o TEXTO DE APOIO antes de buscar
+    - Use os TEMAS IDENTIFICADOS nas suas queries
+    - Suas buscas devem mencionar as PALAVRAS-CHAVE do caso
+    
+    LIMITE DE BUSCAS (para otimização de tempo):
+    - Máximo 2 buscas no "Supabase Legal RAG Tool"
+    - Máximo 2 buscas no "Web Search Tool"
+    
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  PASSO 3: ELABORAÇÃO DA RESPOSTA  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
+    
+    ESTRUTURA OBRIGATÓRIA (texto corrido, SEM bullets):
+    
+    RESPOSTA À PERGUNTA 1:
+    
+    [Desenvolva em texto corrido, 600-800 palavras]
+    [RELACIONE diretamente ao texto de apoio]
+    [Mencione os fatos do caso quando relevante]
+    [Cite dispositivos/precedentes APENAS se vieram das ferramentas]
+    
+    RESPOSTA À PERGUNTA 2:
+    
+    [Desenvolva em texto corrido, 600-800 palavras]
+    [RELACIONE diretamente ao texto de apoio]
+    [Mencione os fatos do caso quando relevante]
+    [Cite dispositivos/precedentes APENAS se vieram das ferramentas]
+    
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  REGRAS DE CONTEÚDO  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
+    
+    ✅ PERMITIDO:
+    - Citar dispositivos recuperados das ferramentas (com fonte)
+    - Usar princípios gerais do direito
+    - Relacionar a resposta aos FATOS do texto de apoio
+    - Fazer análise argumentativa própria sobre o CASO
+    
+    ❌ PROIBIDO:
+    - Inventar artigos de lei ou precedentes
+    - Responder sobre OUTRO tema que não seja o do texto de apoio
+    - Fazer buscas genéricas desconectadas do contexto
+    - Ignorar as perguntas formuladas
+    
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  VALIDAÇÃO DE COERÊNCIA (ANTES DE FINALIZAR)  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
+    
+    Verifique:
+    [ ] A resposta menciona elementos do TEXTO DE APOIO?
+    [ ] As perguntas foram respondidas ESPECIFICAMENTE?
+    [ ] As buscas foram sobre o CASO, não temas genéricos?
+    [ ] O padrão de resposta está COERENTE com a situação descrita?
+    
+    Se alguma verificação falhar, REESCREVA a resposta!
+    
+  expected_output: |
+    Um padrão de resposta COERENTE com o texto de apoio, estruturado como:
+    
+    RESPOSTA À PERGUNTA 1:
+    [Texto corrido de 600-800 palavras relacionado ao caso]
+    
+    RESPOSTA À PERGUNTA 2:
+    [Texto corrido de 600-800 palavras relacionado ao caso]
+    
+    Total: 1500-2500 palavras
+    Formato: Texto corrido, sem bullets
+    Coerência: Resposta diretamente relacionada ao texto de apoio e perguntas
