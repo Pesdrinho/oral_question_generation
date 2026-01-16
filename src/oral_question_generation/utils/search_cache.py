@@ -205,3 +205,4 @@ def clear_cache():
     """Limpa o cache global."""
     _global_cache.clear()
 
+

@@ -359,3 +359,4 @@ def validate_enunciado(
     validator = EnunciadoValidator(strict_mode=strict)
     return validator.validate(texto_apoio, perguntas)
 
+

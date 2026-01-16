@@ -317,3 +317,4 @@ def formatar_contexto_para_prompt(contexto: ContextoExtraido) -> str:
     
     return "\n".join(linhas)
 
+

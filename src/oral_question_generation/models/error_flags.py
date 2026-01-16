@@ -219,3 +219,4 @@ class FlowExecutionContext:
         """Retorna o tempo de execução em segundos."""
         return (datetime.now() - self.start_time).total_seconds()
 
+
