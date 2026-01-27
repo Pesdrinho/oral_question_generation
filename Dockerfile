@@ -7,6 +7,7 @@ WORKDIR /app
 # 3. Copia e instala as dependências primeiro (otimização de cache)
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
+COPY pyproject.toml .
 
 # 4. Copia apenas o código fonte para o local correto
 COPY src/ /app/src/

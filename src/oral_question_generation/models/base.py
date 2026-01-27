@@ -1,6 +1,5 @@
 from datetime import datetime
 from typing import Dict, List, Optional, Union
-import re
 
 # Imports de terceiros
 from pydantic import BaseModel, Field
