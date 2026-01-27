@@ -20,6 +20,13 @@ try:
 except ImportError:
     SUPABASE_AVAILABLE = False
 
+# Import local logger
+try:
+    from ..log_utils.flow_logger import global_logger
+    LOGGER_AVAILABLE = True
+except ImportError:
+    LOGGER_AVAILABLE = False
+
 
 class SupabaseSearchInput(BaseModel):
     """Input schema para busca vetorial no Supabase."""
@@ -191,6 +198,21 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                 # Buscar no Supabase usando RPC (função match_documents)
                 results = self._search_vectors(query_embedding, tipo, area, disciplina)
                 
+                # Observabilidade: Logar documentos encontrados
+                if LOGGER_AVAILABLE and results:
+                    docs_found = []
+                    for r in results:
+                        meta = r.get("metadata", {})
+                        doc_info = f"{meta.get('document_name', 'Desconhecido')} ({meta.get('source', 'N/A')})"
+                        docs_found.append(doc_info)
+                    
+                    global_logger.info(
+                        f"🔍 RAG: {len(results)} documentos encontrados para query: '{query[:50]}...'",
+                        extra={"documents_used": docs_found, "query": query}
+                    )
+                elif LOGGER_AVAILABLE:
+                    global_logger.warning(f"🔍 RAG: Nenhum documento encontrado para query: '{query[:50]}...'")
+
                 # Formatar resultados
                 return self._format_results(results, query)
                 

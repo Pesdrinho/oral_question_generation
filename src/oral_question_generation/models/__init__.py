@@ -29,6 +29,11 @@ from .flow_models import (
     ExecutionStep
 )
 
+from .flow_state import (
+    QuestaoFlowState,
+    ContextoExtraidoModel
+)
+
 from .final_output import (
     QuestaoJuridica
 )
@@ -58,6 +63,8 @@ __all__ = [
     "FlowOutput",
     "FlowMetadata",
     "ExecutionStep",
+    "QuestaoFlowState",
+    "ContextoExtraidoModel",
     
     # Final output
     "QuestaoJuridica",

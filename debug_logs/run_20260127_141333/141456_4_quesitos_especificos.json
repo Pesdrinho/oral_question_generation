@@ -1,0 +1,12 @@
+{
+  "step": "4_quesitos_especificos",
+  "timestamp": "2026-01-27T14:14:56.319902",
+  "inputs": {
+    "perguntas": [
+      "Diante do contexto apresentado, analise os contornos da manifestação de pensamento do influenciador digital e seus possíveis desdobramentos para a proteção de direitos fundamentais do grupo étnico minoritário.",
+      "Considerando a atuação da plataforma de redes sociais, discorra sobre o papel e as responsabilidades de empresas privadas na gestão de conteúdo e no equilíbrio entre o livre fluxo de ideias e a garantia de direitos em ambientes digitais."
+    ],
+    "texto_apoio": "Em um cenário recente de intensa polarização social, um influenciador digital com mais de dez milhões de seguidores, conhecido por suas opiniões contundentes, publicou em sua rede social uma série de comentários sobre um grupo étnico minoritário residente no país. As publicações faziam alusão à 'incapacidade inata' desse grupo para determinadas atividades econômicas e sugeriam que suas práticas culturais eram um 'fator de atraso para o desenvolvimento da nação'. Embora as publicações não contivessem ameaças diretas de violência, o tom era claramente depreciativo e as mensagens foram rapidamente compartilhadas, gerando um debate acalorado. Centenas de milhares de curtidas e comentários foram registrados, com muitos seguidores endossando as ideias e outros tantos condenando-as veementemente. Pouco tempo depois, alguns membros do grupo étnico em questão relataram terem sido alvo de xingamentos e de exclusão em estabelecimentos comerciais locais, além de alguns casos de boicote a pequenos negócios por eles administrados. Houve pressão pública para que a plataforma de mídia social agisse, mas esta, inicialmente, hesitou em remover o conteúdo, afirmando que as publicações, ainda que polêmicas, estavam dentro dos limites da manifestação de pensamento permitida em seus termos de serviço. Após dias de controvérsia e com a escalada dos incidentes de discriminação, a plataforma finalmente decidiu pela exclusão das postagens do influenciador."
+  },
+  "outputs": [
+    

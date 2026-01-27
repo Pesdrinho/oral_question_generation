@@ -62,7 +62,7 @@ def main(flow_input):
         return 1
 
 if __name__ == "__main__":
-    disciplina = "Direito Constitucional"
+    disciplina = "Direito Penal"
     
     flow_input = FlowInput(
         disciplina=disciplina,

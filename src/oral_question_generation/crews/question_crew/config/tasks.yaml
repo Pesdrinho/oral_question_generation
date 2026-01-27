@@ -76,7 +76,8 @@ elaborar_questao_completa:
     
     c) **Requisitos para AMBAS as Perguntas:**
        - Clareza e precisão técnica
-       - Relação direta com o texto de apoio
+       - Relação DIRETA e EXPLÍCITA com o texto de apoio
+       - Use fatos/elementos mencionados no texto para contextualizar a pergunta
        - Permitam respostas elaboradas (não sim/não)
        - Entre 30-100 palavras cada
        - Graduação crescente de dificuldade
