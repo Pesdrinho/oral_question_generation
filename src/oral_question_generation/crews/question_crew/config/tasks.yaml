@@ -1,0 +1,133 @@
+# ===================================================================================================== #
+#                               QUESTION CREW - TASK REFATORADA                                         #
+# ===================================================================================================== #
+
+elaborar_questao_completa:
+  description: |
+    Elabore uma questão jurídica COMPLETA para concurso oral em {disciplina}, incluindo 
+    texto de apoio, perguntas estruturadas e tópicos de avaliação.
+    
+    **DADOS DO CONTEXTO:**
+    - ID da Matéria: {id_materia}
+    - Disciplina: {disciplina}
+    
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  ETAPA 1: PESQUISA - USE A FERRAMENTA DE BUSCA WEB!  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
+    
+    OBRIGATÓRIO: Use a ferramenta WebSearchTool para:
+    - Buscar NOTÍCIAS recentes sobre {disciplina}
+    - Encontrar CASOS REAIS que aconteceram recentemente
+    - Identificar situações fáticas REAIS para usar como inspiração
+    
+    A pesquisa serve para você ter INSPIRAÇÃO para criar uma situação hipotética
+    REALISTA, e NÃO para copiar informações legais para o enunciado.
+    
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  ETAPA 2: CRIAÇÃO DO TEXTO DE APOIO (SEM RESPOSTAS!)  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
+    
+    Crie um texto de apoio (200-400 palavras) que seja:
+    
+    a) **Tipo do Texto** (escolha UM):
+       - Situação hipotética: Caso prático fictício mas realista
+       - Caso concreto: Baseado em situação real (mas SEM mencionar decisões judiciais)
+       - Evento contextualizador: Fato histórico ou atual relevante
+    
+    b) **Características Obrigatórias:**
+       - Contexto claro e bem delimitado
+       - Elementos jurídicos identificáveis IMPLICITAMENTE (não nomeados)
+       - Situação que demande análise jurídica aprofundada
+       - Linguagem técnica apropriada
+       
+    c) **O QUE INCLUIR:**
+       ✅ Fatos relevantes bem descritos
+       ✅ Datas, nomes fictícios, valores quando relevante
+       ✅ Conduta das partes envolvidas
+       ✅ Contexto que permita explorar múltiplos aspectos
+       
+    d) **O QUE NÃO INCLUIR (PROIBIDO):**
+       ❌ Artigos de lei ("art. 5º", "art. 37")
+       ❌ Nomes de teses ou temas ("Tema 1.040", "tese da...")
+       ❌ Referências a tribunais ("STF decidiu", "segundo o STJ")
+       ❌ Conclusões jurídicas ("isso configura", "aplica-se a regra")
+       ❌ Termos que revelam a resposta ("portanto", "logo", "assim sendo")
+       ❌ Indicações de solução ("deve-se alegar", "o correto seria")
+    
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  ETAPA 3: FORMULAÇÃO DAS PERGUNTAS (ABERTAS, SEM PISTAS!)  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
+    
+    Formule EXATAMENTE 2 perguntas que:
+    
+    a) **Primeira Pergunta (Nível Básico-Intermediário):**
+       - Explore conceitos fundamentais
+       - Teste compreensão dos institutos jurídicos
+       - Permita aplicação prática ao texto de apoio
+       - Exemplo BOM: "Analise a situação de João sob a perspectiva da responsabilidade civil."
+       - Exemplo RUIM: "Analise se configura responsabilidade objetiva nos termos do art. 927..."
+    
+    b) **Segunda Pergunta (Nível Intermediário-Avançado):**
+       - Explore aspectos controvertidos
+       - Teste capacidade de análise crítica
+       - Demande argumentação elaborada
+       - Exemplo BOM: "Discorra sobre as possíveis teses de defesa de Maria."
+       - Exemplo RUIM: "Discorra sobre a tese do STJ no Tema 987 sobre..."
+    
+    c) **Requisitos para AMBAS as Perguntas:**
+       - Clareza e precisão técnica
+       - Relação DIRETA e EXPLÍCITA com o texto de apoio
+       - Use fatos/elementos mencionados no texto para contextualizar a pergunta
+       - Permitam respostas elaboradas (não sim/não)
+       - Entre 30-100 palavras cada
+       - Graduação crescente de dificuldade
+       - JAMAIS mencionar artigos, súmulas, teses ou tribunais
+    
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  VALIDAÇÃO FINAL - RELEIA ANTES DE ENVIAR!  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
+    
+    Antes de finalizar, verifique se o enunciado NÃO contém:
+    - [ ] "portanto", "logo", "assim", "configura", "aplica-se"
+    - [ ] "nos termos", "conforme", "segundo", "de acordo com"
+    - [ ] "STF", "STJ", "TST", "TSE", "TRF"
+    - [ ] "Tema", "súmula", "tese"
+    - [ ] "art.", "artigo", "§", "inciso"
+    - [ ] Qualquer dispositivo legal específico
+    
+    Se encontrar QUALQUER um desses termos, REESCREVA o enunciado!
+    
+    **FORMATO DE OUTPUT OBRIGATÓRIO (JSON EXATO):**
+    
+    O output seguirá automaticamente o modelo QuestionCrewOutput. Exemplo completo:
+    
+    {
+      "id_materia": "{id_materia}",
+      "disciplina": "{disciplina}",
+      "texto_apoio": "Texto completo de 200-400 palavras SEM dispositivos legais...",
+      "tipo_texto_apoio": "situação hipotética",
+      "perguntas": [
+        "Pergunta 1 SEM mencionar artigos ou teses...",
+        "Pergunta 2 SEM mencionar jurisprudência específica..."
+      ]
+    }
+    
+    **VALIDAÇÕES OBRIGATÓRIAS:**
+    - ✓ Texto de apoio entre 200-400 palavras
+    - ✓ EXATAMENTE 2 perguntas
+    - ✓ Cada pergunta entre 30-100 palavras
+    - ✓ Tipo de texto de apoio válido
+    - ✓ NENHUM artigo, súmula, tema ou tribunal mencionado
+  
+  expected_output: |
+    Uma questão jurídica completa estruturada no modelo QuestionCrewOutput, contendo:
+    - Texto de apoio contextualizado (200-400 palavras) SEM dispositivos legais
+    - Tipo do texto de apoio
+    - EXATAMENTE 2 perguntas estruturadas (30-100 palavras cada) SEM mencionar artigos/teses
+    - Tópicos de avaliação hierarquizados
+    
+    O enunciado NÃO deve conter respostas, pistas de solução, ou menção a 
+    dispositivos legais, súmulas ou jurisprudência específica.
+    
+    O output será automaticamente estruturado em JSON pelo CrewAI usando o modelo 
+    Pydantic QuestionCrewOutput.

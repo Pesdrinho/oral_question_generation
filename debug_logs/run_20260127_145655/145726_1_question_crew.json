@@ -1,0 +1,40 @@
+{
+  "step": "1_question_crew",
+  "timestamp": "2026-01-27T14:57:26.445676",
+  "inputs": {
+    "disciplina": "Direito Constitucional",
+    "id_materia": "45f88f55c75ad199792acf683fa8b616"
+  },
+  "outputs": {
+    "id_materia": "45f88f55c75ad199792acf683fa8b616",
+    "disciplina": "Direito Constitucional",
+    "texto_apoio": "O estado de Rio Claro enfrenta, há mais de um ano, uma escalada de violência urbana sem precedentes. Grupos criminosos organizados intensificaram suas ações, realizando ataques coordenados a instituições públicas, bloqueando vias e impondo um 'toque de recolher' não oficial em diversas cidades. A polícia militar e civil local, apesar dos esforços, demonstram dificuldades crescentes em conter a situação, com relatos de desmotivação e de deficiência estrutural e de recursos. Em paralelo, o governo estadual de Rio Claro, sob a gestão do Governador Arthur Mendes, acumula atrasos significativos no pagamento dos salários de servidores públicos essenciais, incluindo profissionais da segurança e da saúde, há mais de três meses. Essa situação tem gerado greves e paralisações em setores críticos, agravando o ambiente de insegurança e instabilidade. Além disso, surgiram denúncias consistentes, veiculadas pela imprensa e investigadas pelo Ministério Público Estadual, de que o Governador Arthur Mendes estaria interferindo diretamente nas investigações de um esquema de desvio de verbas públicas e de facilitação da atuação de milícias, utilizando sua prerrogativa para nomear e exonerar chefes de polícia de forma a proteger aliados políticos implicados. As denúncias indicam que tais ações têm obstaculizado o avanço das apurações, comprometendo a capacidade do aparato de segurança do Estado de Rio Claro de reagir eficazmente à crise. A Assembleia Legislativa do Estado de Rio Claro encontra-se em recesso, e o vice-governador está afastado por motivos de saúde.",
+    "tipo_texto_apoio": "situação hipotética",
+    "perguntas": [
+      "Considerando o cenário descrito no estado de Rio Claro, que elementos factuais poderiam ser levados em conta para uma eventual discussão sobre a adoção de uma medida excepcional para restabelecer a ordem e a normalidade institucional?",
+      "Diante das denúncias de interferência do Governador Arthur Mendes nas investigações e da autonomia de Rio Claro, avalie as implicações e os possíveis caminhos procedimentais para justificar uma ação extraordinária da União, considerando a natureza das diferentes motivações presentes na crise."
+    ]
+  },
+  "metadata": {
+    "flags": {
+      "total_errors": 0,
+      "total_warnings": 0,
+      "has_critical": false,
+      "tools_status": {
+        "rag_tool": "ok",
+        "web_search": "ok"
+      },
+      "crews_status": {
+        "question_crew": "ok",
+        "answer_crew": "ok"
+      },
+      "quality_flags": {
+        "used_rag_sources": false,
+        "used_web_sources": true,
+        "enunciado_validated": true
+      },
+      "errors": [],
+      "warnings": []
+    }
+  }
+}

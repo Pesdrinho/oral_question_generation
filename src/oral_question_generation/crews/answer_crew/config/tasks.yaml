@@ -1,0 +1,149 @@
+# ===================================================================================================== #
+#                                ANSWER CREW                                                            #
+# ===================================================================================================== #
+
+elaborar_padrao_resposta:
+  description: |
+    Elabore um padrão de resposta COERENTE com o texto de apoio, respondendo
+    ESPECIFICAMENTE às perguntas formuladas.
+    
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  CONTEXTO OBRIGATÓRIO - LEIA ANTES DE FAZER QUALQUER BUSCA!  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
+    
+    DISCIPLINA: {disciplina}
+    
+    TEXTO DE APOIO (a resposta DEVE ser sobre este caso):
+    ---
+    {texto_apoio}
+    ---
+    
+    PERGUNTAS A RESPONDER (responda ESTAS perguntas, não outras):
+    ---
+    {perguntas_formatadas}
+    ---
+    
+    TEMAS IDENTIFICADOS PARA BUSCA (use ESTES termos nas suas queries):
+    {temas_principais}
+    
+    PALAVRAS-CHAVE DO CASO (suas buscas DEVEM incluir estas palavras):
+    {palavras_chave}
+    
+    INSTITUTOS JURÍDICOS IDENTIFICADOS:
+    {institutos_juridicos}
+    
+    QUERIES SUGERIDAS:
+    - Para RAG: {query_sugerida_rag}
+    - Para Web: {query_sugerida_web}
+    
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  PASSO 1: ANÁLISE DO TEXTO DE APOIO (OBRIGATÓRIO)  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
+    
+    ANTES de fazer QUALQUER busca:
+    1. Leia o texto de apoio COMPLETO acima
+    2. Identifique o CASO/SITUAÇÃO descrita e assuma-o como VERDADE FÁTICA
+    3. Anote os INSTITUTOS JURÍDICOS envolvidos na situação específica
+    4. Entenda o que CADA PERGUNTA está pedindo em relação àquele caso
+    
+    ATENÇÃO: Sua resposta deve ser "tailor-made" para este caso. 
+    Não dê uma aula teórica genérica desconectada, mas EXPLIQUE os conceitos aplicados como uma aula.
+    
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  PASSO 2: BUSCA CONTEXTUALIZADA (CRÍTICO!)  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
+    
+    REGRA DE OURO: Suas queries de busca DEVEM conter termos do texto de apoio!
+    
+    ✅ EXEMPLO CORRETO - Use os temas e palavras-chave identificados:
+       Se o caso é sobre "intervenção federal em município por crise de saúde":
+       - Query RAG: "{query_sugerida_rag}"
+       - Query Web: "{query_sugerida_web}"
+    
+    ❌ EXEMPLO ERRADO - NÃO faça buscas genéricas desconectadas:
+       - Query sobre "telecomunicações" quando o caso é sobre saúde
+       - Query sobre "competência legislativa" quando o caso é sobre intervenção
+    
+    IMPORTANTE: 
+    - SEMPRE leia o TEXTO DE APOIO antes de buscar
+    - Use os TEMAS IDENTIFICADOS nas suas queries
+    - Suas buscas devem mencionar as PALAVRAS-CHAVE do caso
+    
+    LIMITE DE BUSCAS (para otimização de tempo):
+    - Máximo 2 buscas no "Supabase Legal RAG Tool"
+    - Máximo 2 buscas no "Web Search Tool"
+    
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  PASSO 3: ELABORAÇÃO DA RESPOSTA  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
+    
+    ESTRUTURA OBRIGATÓRIA (texto corrido, SEM bullets):
+    
+    RESPOSTA À PERGUNTA 1:
+    
+    [Desenvolva em texto LONGO, EXPLICATIVO e DIDÁTICO]
+    [Mínimo de 750 palavras]
+    [RELACIONE diretamente ao texto de apoio mas EXPLIQUE os conceitos como um professor]
+    [Mencione os fatos do caso quando relevante]
+    [Cite dispositivos/precedentes APENAS se vieram das ferramentas]
+    
+    RESPOSTA À PERGUNTA 2:
+    
+    [Desenvolva em texto LONGO, EXPLICATIVO e DIDÁTICO]
+    [Mínimo de 750 palavras]
+    [RELACIONE diretamente ao texto de apoio mas EXPLIQUE os conceitos como um professor]
+    [Mencione os fatos do caso quando relevante]
+    [Cite dispositivos/precedentes APENAS se vieram das ferramentas]
+    
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  REGRAS DE CONTEÚDO  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
+    
+    ✅ PERMITIDO:
+    - Citar dispositivos recuperados das ferramentas (com fonte)
+    - Usar princípios gerais do direito
+    - Relacionar a resposta aos FATOS do texto de apoio
+    - Fazer análise argumentativa própria sobre o CASO
+    
+    ❌ PROIBIDO:
+    - Inventar artigos de lei ou precedentes
+    - Responder sobre OUTRO tema que não seja o do texto de apoio
+    - Fazer buscas genéricas desconectadas do contexto
+    - Ignorar as perguntas formuladas
+    - Entregar uma "análise do padrão de resposta" ou "comentários sobre a resposta". O TEXTO DEVE SER A PRÓPRIA RESPOSTA.
+    - Usar metalinguagem como "Este padrão de resposta visa...", "A resposta aborda...". Escreva DIRETO O CONTEÚDO.
+
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  OBJETIVO GERAL DO PADRÃO DE RESPOSTA ██
+    ═══════════════════════════════════════════════════════════════════════════════════
+    
+    O objetivo PRIMORDIAL do padrão de resposta é servir como MATERIAL DE ESTUDO COMPLETO para o aluno.
+    Ao citar qualquer conceito, lei ou jurisprudência, EXPLIQUE-O DETALHADAMENTE, como um professor ensinando a um aluno que está aprendendo o tema pela primeira vez.
+    Não seja sucinto. Aprofunde-se nos fundamentos teóricos de cada ponto mencionado, sempre conectando com o caso prático.
+    O texto deve ser denso, rico em informações e extremamente didático.
+
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  VALIDAÇÃO DE COERÊNCIA (ANTES DE FINALIZAR)  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
+    
+    Verifique:
+    [ ] A resposta menciona elementos do TEXTO DE APOIO?
+    [ ] As perguntas foram respondidas ESPECIFICAMENTE?
+    [ ] As buscas foram sobre o CASO, não temas genéricos?
+    [ ] O padrão de resposta está COERENTE com a situação descrita?
+    
+    Se alguma verificação falhar, REESCREVA a resposta!
+    
+  expected_output: |
+    Um padrão de resposta COERENTE com o texto de apoio, estruturado como:
+    
+    RESPOSTA À PERGUNTA 1:
+    [Texto corrido relacionado ao caso]
+    
+    RESPOSTA À PERGUNTA 2:
+    [Texto corrido relacionado ao caso]
+    
+    Total: Mínimo de 1500 palavras (texto longo e aprofundado)
+    Formato: Texto corrido, explicativo, didático e sem bullets
+    Coerência: Resposta diretamente relacionada ao texto de apoio e perguntas, mas com profundidade teórica de aula.
+    Conteúdo: O PRÓPRIO CONTEÚDO da resposta, sem introduções de metalinguagem (ex: "Segue o padrão...").

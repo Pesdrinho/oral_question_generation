@@ -1,0 +1,525 @@
+# Imports padrão
+import json
+import traceback
+from datetime import datetime
+from typing import Optional
+
+# Imports de terceiros
+from crewai.flow.flow import Flow, listen, start
+
+# Imports locais
+from ..config import MATERIAS, MATERIAS_OPCOES
+from ..crews.answer_crew.answer_crew import AnswerCrew
+from ..crews.question_crew.question_crew import QuestionCrew
+from ..formatador_deterministico import formatar_questao_juridica_deterministicamente
+from ..gerador_quesitos_llm import gerar_quesitos_via_llm
+from ..log_utils.flow_logger import FlowLogger, global_logger
+from ..models.crew_outputs import QuestionCrewOutput, AnswerCrewOutput
+from ..models.flow_state import QuestaoFlowState, ContextoExtraidoModel
+from ..models.error_flags import (
+    ErrorSeverity,
+    ErrorSource,
+    ExecutionFlags,
+    FlowExecutionContext
+)
+from ..utils.crew_utils import extrair_resultado_crew, validar_output_crew
+from ..utils.context_extractor import (
+    extrair_contexto_juridico,
+    ContextoExtraido
+)
+from ..utils.coherence_validator import (
+    validar_coerencia,
+)
+from ..tools import set_tool_context, clear_tool_context
+from ..utils.step_debugger import StepDebugger
+
+
+class QuestaoFlow(Flow[QuestaoFlowState]):
+    """
+    Flow estruturado para geração de questões jurídicas.
+
+    REFATORAÇÃO v2.0:
+    - Usa Structured State com QuestaoFlowState (Pydantic)
+    - Acesso tipado via self.state.campo
+    - Serialização consistente com model_dump()
+    - Sem métodos _get/_set_state_value
+
+    RESILIÊNCIA: Este fluxo é projetado para continuar mesmo quando
+    ferramentas falham. Erros são registrados nas flags de execução
+    e incluídos no JSON final para debug.
+    """
+
+    def __init__(self, logger: Optional[FlowLogger] = None):
+        super().__init__()
+        self.logger = logger or global_logger
+
+        # Resetar contexto de execução para nova execução
+        FlowExecutionContext.reset()
+        self.execution_context = FlowExecutionContext.get_instance()
+
+        # Debugger para salvar inputs/outputs
+        self.step_debugger = StepDebugger()
+
+        # Limpar contexto das ferramentas
+        clear_tool_context()
+
+        self.logger.info("QuestaoFlow v2.0 inicializado com Structured State")
+
+    @start()
+    def inicializar_fluxo(self):
+        """Inicializa o fluxo com disciplina do estado."""
+        # Acesso direto tipado ao state
+        disciplina = self.state.disciplina
+        id_materia = self.state.id_materia
+
+        # Registrar início
+        self.state.started_at = datetime.now()
+
+        # Validação da disciplina
+        if disciplina not in MATERIAS_OPCOES:
+            disciplina = MATERIAS_OPCOES[0]  # Usar primeira opção como fallback
+
+        id_materia = MATERIAS.get(disciplina, id_materia)
+
+        # Atualizar estado diretamente
+        self.state.disciplina = disciplina
+        self.state.id_materia = id_materia
+
+        self.logger.info(f"Fluxo inicializado para: {disciplina}")
+        return disciplina
+
+    @listen(inicializar_fluxo)
+    def gerar_questao_base(self, disciplina: str):
+        """Executa a Question Crew para gerar elementos base da questão."""
+        flags = self.execution_context.get_flags()
+
+        try:
+            # Executar Question Crew
+            question_crew = QuestionCrew()
+            crew_inputs = {
+                "disciplina": self.state.disciplina,
+                "id_materia": self.state.id_materia
+            }
+
+            self.logger.info("Executando Question Crew...")
+            result = question_crew.crew().kickoff(inputs=crew_inputs)
+
+            # Processar resultado usando utilitário atualizado
+            question_output = extrair_resultado_crew(
+                result,
+                QuestionCrewOutput,
+                self.logger
+            )
+
+            # Validar output
+            if not question_output or not validar_output_crew(
+                question_output,
+                ['disciplina', 'texto_apoio', 'perguntas'],
+                self.logger
+            ):
+                self.logger.warning("Usando fallback para Question Crew")
+                flags.add_warning("Question Crew usou fallback - output não estruturado")
+                question_output = self._create_fallback_question_output()
+
+        except Exception as e:
+            error_msg = str(e)
+            error_details = traceback.format_exc()
+
+            self.logger.error(f"Erro na Question Crew: {error_msg}")
+            flags.add_error(
+                source=ErrorSource.QUESTION_CREW,
+                message=f"Erro ao executar Question Crew: {error_msg}",
+                severity=ErrorSeverity.ERROR,
+                details=error_details
+            )
+
+            # Usar fallback
+            question_output = self._create_fallback_question_output()
+
+        # Salvar no state tipado
+        self.state.question_output = question_output
+        self.logger.info("Question Crew concluída")
+        
+        # Log step
+        self.step_debugger.log_step(
+            "1_question_crew", 
+            inputs=crew_inputs, 
+            outputs=question_output,
+            metadata={"flags": flags.get_error_summary()}
+        )
+        
+        return question_output
+
+    @listen(gerar_questao_base)
+    def extrair_contexto_para_busca(self, question_output: QuestionCrewOutput):
+        """
+        Extrai contexto jurídico do texto de apoio para contextualizar buscas.
+
+        FASE CRÍTICA: Garante que a Answer Crew faça buscas
+        relacionadas ao tema do texto de apoio, não buscas genéricas.
+        """
+        flags = self.execution_context.get_flags()
+
+        try:
+            # Usar output do state (tipado)
+            q_output = self.state.question_output
+            texto_apoio = q_output.texto_apoio if q_output else ""
+            perguntas = q_output.perguntas if q_output else []
+
+            if not texto_apoio:
+                flags.add_warning("Texto de apoio vazio - contexto não extraído")
+                contexto_model = ContextoExtraidoModel()
+            else:
+                # Extrair contexto jurídico
+                self.logger.info("Extraindo contexto jurídico do texto de apoio...")
+                contexto_dataclass = extrair_contexto_juridico(
+                    texto_apoio=texto_apoio,
+                    perguntas=perguntas,
+                    disciplina=self.state.disciplina
+                )
+
+                # Converter dataclass para Pydantic model
+                contexto_model = ContextoExtraidoModel(
+                    temas_principais=contexto_dataclass.temas_principais,
+                    palavras_chave=contexto_dataclass.palavras_chave,
+                    institutos_juridicos=contexto_dataclass.institutos_juridicos,
+                    entidades_mencionadas=contexto_dataclass.entidades_mencionadas,
+                    query_sugerida_rag=contexto_dataclass.query_sugerida_rag,
+                    query_sugerida_web=contexto_dataclass.query_sugerida_web,
+                    disciplina_atual=self.state.disciplina
+                )
+
+                self.logger.info(f"Temas identificados: {contexto_model.temas_principais}")
+                self.logger.info(f"Palavras-chave: {contexto_model.palavras_chave}")
+
+            # Configurar contexto para as ferramentas
+            contexto_dict = contexto_model.model_dump()
+            set_tool_context(contexto_dict)
+
+            # Salvar no state tipado
+            self.state.contexto_extraido = contexto_model
+
+        except Exception as e:
+            error_msg = str(e)
+            self.logger.warning(f"Erro ao extrair contexto: {error_msg}")
+            flags.add_warning(f"Contexto não extraído: {error_msg}")
+
+            # Contexto vazio como fallback
+            contexto_model = ContextoExtraidoModel(disciplina_atual=self.state.disciplina)
+            set_tool_context(contexto_model.model_dump())
+            self.state.contexto_extraido = contexto_model
+
+        # Log step
+        self.step_debugger.log_step(
+            "2_context_extraction", 
+            inputs={"texto_apoio": self.state.question_output.texto_apoio if self.state.question_output else None}, 
+            outputs=contexto_model,
+            metadata={"flags": flags.get_error_summary()}
+        )
+
+        return contexto_model
+
+
+
+    @listen(extrair_contexto_para_busca)
+    def gerar_respostas_avaliacao(self, contexto: ContextoExtraidoModel):
+        """Executa a Answer Crew para gerar padrões de resposta."""
+        flags = self.execution_context.get_flags()
+
+        try:
+            # Executar Answer Crew
+            answer_crew = AnswerCrew()
+
+            # Usar métodos do state para obter dicts formatados
+            question_output_dict = self.state.get_question_output_dict()
+            contexto_dict = self.state.get_contexto_dict()
+
+            crew_inputs = {
+                "disciplina": self.state.disciplina,
+                "id_materia": self.state.id_materia,
+                # Flattened inputs for robust interpolation
+                "texto_apoio": question_output_dict.get("texto_apoio", ""),
+                "perguntas_formatadas": question_output_dict.get("perguntas_formatadas", ""),
+                "temas_principais": contexto_dict.get("temas_principais", ""),
+                "palavras_chave": contexto_dict.get("palavras_chave", ""),
+                "institutos_juridicos": contexto_dict.get("institutos_juridicos", ""),
+                "query_sugerida_rag": contexto_dict.get("query_sugerida_rag", ""),
+                "query_sugerida_web": contexto_dict.get("query_sugerida_web", "")
+            }
+
+            # DEBUG: Log dos dados passados
+            self.logger.info("=== DADOS PASSADOS PARA ANSWER CREW ===")
+            self.logger.info(f"Disciplina: {self.state.disciplina}")
+            self.logger.info(f"Texto de apoio: {question_output_dict.get('texto_apoio', 'N/A')[:100]}...")
+            self.logger.info(f"Perguntas formatadas: {question_output_dict.get('perguntas_formatadas', 'N/A')[:100]}...")
+            self.logger.info(f"Temas: {contexto_dict.get('temas_principais', 'N/A')}")
+            self.logger.info(f"Palavras-chave: {contexto_dict.get('palavras_chave', 'N/A')}")
+            self.logger.info("========================================")
+
+            result = answer_crew.crew().kickoff(inputs=crew_inputs)
+
+            # Processar resultado
+            answer_output = extrair_resultado_crew(
+                result,
+                AnswerCrewOutput,
+                self.logger
+            )
+
+            # Fallback se extração falhar
+            if not answer_output or not validar_output_crew(
+                answer_output,
+                ['padrao_resposta'],
+                self.logger
+            ):
+                self.logger.warning("Usando fallback para Answer Crew")
+                flags.add_warning("Answer Crew usou fallback - output não estruturado")
+                answer_output = self._create_fallback_answer_output()
+
+            # Validação de coerência
+            self._validar_coerencia_resposta(answer_output, flags)
+
+        except Exception as e:
+            error_msg = str(e)
+            error_details = traceback.format_exc()
+
+            self.logger.error(f"Erro na Answer Crew: {error_msg}")
+            flags.add_error(
+                source=ErrorSource.ANSWER_CREW,
+                message=f"Erro ao executar Answer Crew: {error_msg}",
+                severity=ErrorSeverity.ERROR,
+                details=error_details
+            )
+
+            # Usar fallback
+            answer_output = self._create_fallback_answer_output()
+
+        # Salvar no state tipado
+        self.state.answer_output = answer_output
+        self.logger.info("Answer Crew concluída")
+        
+        # Log step
+        self.step_debugger.log_step(
+            "3_answer_crew", 
+            inputs=crew_inputs, 
+            outputs=answer_output,
+            metadata={"flags": flags.get_error_summary()}
+        )
+        
+        return answer_output
+
+    @listen(gerar_respostas_avaliacao)
+    def gerar_quesitos_especificos(self, answer_output: AnswerCrewOutput):
+        """Gera quesitos específicos via LLM."""
+        flags = self.execution_context.get_flags()
+
+        # Extrair perguntas do state tipado
+        perguntas = []
+        texto_apoio = None
+
+        if self.state.question_output:
+            perguntas = self.state.question_output.perguntas or []
+            texto_apoio = self.state.question_output.texto_apoio
+
+        if not perguntas or len(perguntas) != 2:
+            perguntas = [
+                "Discorra sobre os principais aspectos da matéria.",
+                "Analise a aplicação prática dos institutos jurídicos."
+            ]
+            flags.add_warning("Perguntas padrão utilizadas - perguntas originais inválidas")
+
+        try:
+            self.logger.info("Gerando quesitos específicos...")
+            quesitos_especificos = gerar_quesitos_via_llm(
+                perguntas=perguntas,
+                disciplina=self.state.disciplina,
+                texto_apoio=texto_apoio,
+                logger=self.logger
+            )
+        except Exception as e:
+            self.logger.error(f"Erro ao gerar quesitos: {e}")
+            flags.add_warning(f"Quesitos específicos não gerados: {str(e)}")
+            quesitos_especificos = []
+
+        # Salvar no state tipado
+        self.state.quesitos_especificos = quesitos_especificos
+        
+        # Log step
+        self.step_debugger.log_step(
+            "4_quesitos_especificos", 
+            inputs={"perguntas": perguntas, "texto_apoio": texto_apoio}, 
+            outputs=quesitos_especificos,
+            metadata={"flags": flags.get_error_summary()}
+        )
+        
+        return quesitos_especificos
+
+    @listen(gerar_quesitos_especificos)
+    def formatar_questao_final(self, quesitos_especificos: list):
+        """Formata a questão final usando formatação determinística."""
+        flags = self.execution_context.get_flags()
+
+        try:
+            self.logger.info("Formatando questão final...")
+            questao_final = formatar_questao_juridica_deterministicamente(
+                question_output=self.state.question_output,
+                answer_output=self.state.answer_output,
+                quesitos_especificos=self.state.quesitos_especificos,
+                disciplina=self.state.disciplina,
+                id_materia=self.state.id_materia
+            )
+
+            # Adicionar flags de execução ao output final
+            if questao_final:
+                questao_final.set_execution_flags(flags)
+                if self.state.started_at:
+                    delta = datetime.now() - self.state.started_at
+                    questao_final.tempo_geracao = delta.total_seconds()
+
+        except Exception as e:
+            error_msg = str(e)
+            error_details = traceback.format_exc()
+
+            self.logger.error(f"Erro na formatação: {error_msg}")
+            flags.add_error(
+                source=ErrorSource.FORMATTER,
+                message=f"Erro ao formatar questão: {error_msg}",
+                severity=ErrorSeverity.CRITICAL,
+                details=error_details
+            )
+            questao_final = None
+
+        # Salvar no state tipado
+        self.state.formatter_output = questao_final
+        self.state.execution_flags = flags.get_error_summary()
+
+        # Limpar contexto das ferramentas ao final
+        clear_tool_context()
+
+        # Log do status final
+        if flags.has_errors:
+            self.logger.warning(f"Questão gerada com {len(flags.errors)} erro(s)")
+        else:
+            self.logger.info("Questão final formatada com sucesso")
+
+
+
+        # Log step final
+        self.step_debugger.log_step(
+            "5_final_output", 
+            inputs={"state": "final_state_aggregation"}, 
+            outputs=questao_final,
+            metadata={"flags": flags.get_error_summary(), "tempo_geracao": questao_final.tempo_geracao if questao_final else None}
+        )
+
+        return questao_final
+
+    # ===================================================================================================== #
+    #                                         MÉTODOS AUXILIARES                                            #
+    # ===================================================================================================== #
+
+    def get_execution_flags(self) -> dict:
+        """Retorna as flags de execução atuais."""
+        return self.execution_context.get_flags().get_error_summary()
+
+    def _validar_coerencia_resposta(self, answer_output: AnswerCrewOutput, flags: ExecutionFlags):
+        """Valida se a resposta está coerente com o texto de apoio."""
+        if not answer_output or not self.state.question_output:
+            return
+
+        texto_apoio = self.state.question_output.texto_apoio
+        padrao_resposta = answer_output.padrao_resposta
+
+        if not texto_apoio or not padrao_resposta:
+            return
+
+        resultado_coerencia = validar_coerencia(texto_apoio, padrao_resposta)
+
+        if not resultado_coerencia.is_coherent:
+            self.logger.warning("⚠️  ALERTA: Resposta pode estar desconectada do texto de apoio!")
+            self.logger.warning(f"Score de coerência: {resultado_coerencia.overlap_score:.0%}")
+            self.logger.warning(f"Temas do apoio: {resultado_coerencia.temas_apoio[:3]}")
+            self.logger.warning(f"Temas da resposta: {resultado_coerencia.temas_resposta[:3]}")
+
+            flags.add_warning(
+                f"⚠️ COERÊNCIA BAIXA ({resultado_coerencia.overlap_score:.0%}): {resultado_coerencia.sugestao}"
+            )
+
+            flags.add_error(
+                source=ErrorSource.ANSWER_CREW,
+                message=f"Resposta desconectada do texto de apoio (score: {resultado_coerencia.overlap_score:.0%})",
+                severity=ErrorSeverity.WARNING,
+                details=str(resultado_coerencia.to_dict())
+            )
+
+    def _create_fallback_question_output(self) -> QuestionCrewOutput:
+        """Cria output de fallback para Question Crew."""
+        return QuestionCrewOutput(
+            id_materia=self.state.id_materia or "MAT001",
+            disciplina=self.state.disciplina or "Direito Civil",
+            texto_apoio=f"Situação hipotética para avaliação oral em {self.state.disciplina}.",
+            tipo_texto_apoio="situação hipotética",
+            perguntas=[
+                f"Discorra sobre os principais aspectos de {self.state.disciplina}.",
+                f"Analise a aplicação prática dos institutos de {self.state.disciplina}."
+            ]
+        )
+
+    def _create_fallback_answer_output(self) -> AnswerCrewOutput:
+        """Cria output de fallback para Answer Crew."""
+        padrao = self._gerar_padrao_disciplina(self.state.disciplina)
+
+        # Se temos perguntas, tentar personalizar
+        if self.state.question_output and self.state.question_output.perguntas:
+            padrao = self._gerar_padrao_personalizado(
+                self.state.disciplina,
+                self.state.question_output.perguntas
+            )
+
+        return AnswerCrewOutput(padrao_resposta=padrao)
+
+    def _gerar_padrao_personalizado(self, disciplina: str, perguntas: list) -> str:
+        """Gera padrão de resposta personalizado baseado nas perguntas."""
+        elementos_esperados = []
+
+        for pergunta in perguntas:
+            pergunta_lower = pergunta.lower()
+
+            if any(word in pergunta_lower for word in ['analise', 'analyze']):
+                elementos_esperados.append("análise crítica dos institutos jurídicos")
+            if any(word in pergunta_lower for word in ['princípio', 'principle']):
+                elementos_esperados.append("demonstração dos princípios fundamentais")
+            if any(word in pergunta_lower for word in ['aplicação', 'application', 'aplique']):
+                elementos_esperados.append("aplicação prática ao caso concreto")
+            if any(word in pergunta_lower for word in ['responsabilidade', 'liability']):
+                elementos_esperados.append("identificação dos elementos da responsabilidade")
+            if any(word in pergunta_lower for word in ['procedimento', 'process']):
+                elementos_esperados.append("conhecimento dos procedimentos legais")
+            if any(word in pergunta_lower for word in ['direito', 'lei', 'legal']):
+                elementos_esperados.append("fundamentação legal adequada")
+
+        if not elementos_esperados:
+            return self._gerar_padrao_disciplina(disciplina)
+
+        padrao = f"O candidato deve demonstrar: {', '.join(elementos_esperados)}. "
+        padrao += f"A resposta deve evidenciar conhecimento sólido de {disciplina}, "
+        padrao += "capacidade de articulação lógica dos argumentos e aplicação adequada "
+        padrao += "dos institutos jurídicos ao contexto apresentado na questão."
+
+        return padrao
+
+    def _gerar_padrao_disciplina(self, disciplina: str) -> str:
+        """Gera padrão de resposta específico por disciplina."""
+        padroes = {
+            "Direito Civil": "O candidato deve demonstrar conhecimento dos institutos fundamentais do direito civil, capacidade de análise de relações jurídicas entre particulares e aplicação adequada das normas às situações concretas.",
+            "Direito Constitucional": "O candidato deve demonstrar conhecimento dos princípios constitucionais fundamentais, compreensão da estrutura do Estado e aplicação adequada dos direitos e garantias fundamentais.",
+            "Direito Administrativo": "O candidato deve demonstrar conhecimento dos princípios da administração pública, compreensão dos atos administrativos e aplicação adequada do regime jurídico-administrativo.",
+            "Direito Processual Civil": "O candidato deve demonstrar conhecimento dos institutos processuais, compreensão dos procedimentos judiciais e aplicação adequada das normas processuais.",
+            "Direito Penal": "O candidato deve demonstrar conhecimento da teoria geral do crime, compreensão dos tipos penais e aplicação adequada das normas penais.",
+            "Direito Tributário": "O candidato deve demonstrar conhecimento do sistema tributário nacional, compreensão das espécies tributárias e aplicação adequada da legislação fiscal.",
+            "Direito do Trabalho": "O candidato deve demonstrar conhecimento das relações de trabalho, compreensão dos direitos trabalhistas e aplicação adequada da legislação laboral."
+        }
+
+        return padroes.get(disciplina,
+            f"O candidato deve demonstrar conhecimento dos institutos fundamentais de {disciplina}, "
+            "capacidade de análise jurídica e aplicação adequada das normas às situações práticas."
+        )
