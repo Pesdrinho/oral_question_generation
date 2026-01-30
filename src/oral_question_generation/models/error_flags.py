@@ -119,9 +119,31 @@ class ExecutionFlags(BaseModel):
         # Atualizar flags baseado na fonte
         self._update_flags_from_error(source)
     
-    def add_warning(self, message: str):
-        """Adiciona um aviso à lista."""
-        self.warnings.append(message)
+    def add_warning(
+        self, 
+        message: str = "",
+        source: Optional[ErrorSource] = None,
+        details: Optional[str] = None
+    ):
+        """
+        Adiciona um aviso à lista.
+        
+        Args:
+            message: Mensagem do aviso
+            source: Fonte opcional do aviso (para tracking)
+            details: Detalhes adicionais opcionais
+        """
+        # Formatar mensagem com detalhes se fornecidos
+        if source and details:
+            full_message = f"[{source.value}] {message} - {details}"
+        elif source:
+            full_message = f"[{source.value}] {message}"
+        elif details:
+            full_message = f"{message} - {details}"
+        else:
+            full_message = message
+        
+        self.warnings.append(full_message)
     
     def _update_flags_from_error(self, source: ErrorSource):
         """Atualiza flags baseado na fonte do erro."""
