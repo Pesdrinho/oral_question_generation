@@ -31,7 +31,9 @@ class QuestionCrewOutput(BaseModel):
         description="Tipo do texto de apoio (situação hipotética, texto doutrinário ou evento contextualizador)"
     )
     perguntas: List[str] = Field(
-        description="Lista de perguntas que compõem o núcleo da questão"
+        description="Lista com EXATAMENTE 2 perguntas que compõem o núcleo da questão. OBRIGATÓRIO: sempre 2 perguntas, nem mais nem menos.",
+        min_length=2,
+        max_length=2
     )
 
 class AnswerCrewOutput(BaseModel):

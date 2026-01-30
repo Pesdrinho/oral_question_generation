@@ -58,6 +58,11 @@ elaborar_questao_completa:
     ██  ETAPA 3: FORMULAÇÃO DAS PERGUNTAS (ABERTAS, SEM PISTAS!)  ██
     ═══════════════════════════════════════════════════════════════════════════════════
     
+    ⚠️⚠️⚠️ ATENÇÃO CRÍTICA: QUANTIDADE DE PERGUNTAS ⚠️⚠️⚠️
+    Você DEVE formular EXATAMENTE 2 (DUAS) perguntas. 
+    NÃO GERE 3 PERGUNTAS! NÃO GERE 1 PERGUNTA!
+    Se você gerar qualquer quantidade diferente de 2 perguntas, o sistema falhará.
+    
     Formule EXATAMENTE 2 perguntas que:
     
     a) **Primeira Pergunta (Nível Básico-Intermediário):**

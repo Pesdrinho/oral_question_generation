@@ -94,7 +94,7 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
         supabase_url: str = ""
         supabase_key: str = ""
         openai_api_key: str = ""
-        table_name: str = "documents_embeddings"
+        table_name: str = "documents"
         max_results: int = 5
         min_similarity: float = 0.7
         
@@ -106,7 +106,7 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
             supabase_url: Optional[str] = None,
             supabase_key: Optional[str] = None,
             openai_api_key: Optional[str] = None,
-            table_name: str = "documents_embeddings",
+            table_name: str = "documents",
             max_results: int = 5,
             min_similarity: float = 0.7
         ):
