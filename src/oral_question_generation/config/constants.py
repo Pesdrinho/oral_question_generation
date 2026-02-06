@@ -13,6 +13,7 @@ MATERIAS = {
     "Direito Administrativo": "7ec8a50a26280d8eca9b69bd4b961c88",
     "Direito Processual Civil": "c8e9d1f80e384587bc4a2597f1d11c79", 
     "Direito Tributário": "9b02a36d166453f20a5804420ca7e712",
+    "Direito Penal": "ay73908596t35739ec3aee3i2d3fca6e",
     "Direito Financeiro": "bb0c37d2d5f172b98be3018d5871fde8",
     "Direito Ambiental": "0adc4eda0d9674f99b32a0b5a4fb9721",
     "Direito Civil": "0b27066cdb963e07f3138b9f88ae2a22",
