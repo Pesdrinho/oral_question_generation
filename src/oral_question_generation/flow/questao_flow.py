@@ -27,9 +27,7 @@ from ..utils.context_extractor import (
     extrair_contexto_juridico,
     ContextoExtraido
 )
-from ..utils.coherence_validator import (
-    validar_coerencia,
-)
+
 from ..tools import set_tool_context, clear_tool_context, get_rag_results, clear_rag_results
 from ..utils.step_debugger import StepDebugger
 from ..models.rag_references import ReferenciasRAGCollection
@@ -293,8 +291,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 flags.add_warning("Answer Crew usou fallback - output não estruturado")
                 answer_output = self._create_fallback_answer_output()
 
-            # Validação de coerência
-            self._validar_coerencia_resposta(answer_output, flags)
+
 
         except Exception as e:
             error_msg = str(e)
@@ -519,35 +516,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         
         return "\n".join(linhas)
 
-    def _validar_coerencia_resposta(self, answer_output: AnswerCrewOutput, flags: ExecutionFlags):
-        """Valida se a resposta está coerente com o texto de apoio."""
-        if not answer_output or not self.state.question_output:
-            return
 
-        texto_apoio = self.state.question_output.texto_apoio
-        padrao_resposta = answer_output.padrao_resposta
-
-        if not texto_apoio or not padrao_resposta:
-            return
-
-        resultado_coerencia = validar_coerencia(texto_apoio, padrao_resposta)
-
-        if not resultado_coerencia.is_coherent:
-            self.logger.warning("⚠️  ALERTA: Resposta pode estar desconectada do texto de apoio!")
-            self.logger.warning(f"Score de coerência: {resultado_coerencia.overlap_score:.0%}")
-            self.logger.warning(f"Temas do apoio: {resultado_coerencia.temas_apoio[:3]}")
-            self.logger.warning(f"Temas da resposta: {resultado_coerencia.temas_resposta[:3]}")
-
-            flags.add_warning(
-                f"⚠️ COERÊNCIA BAIXA ({resultado_coerencia.overlap_score:.0%}): {resultado_coerencia.sugestao}"
-            )
-
-            flags.add_error(
-                source=ErrorSource.ANSWER_CREW,
-                message=f"Resposta desconectada do texto de apoio (score: {resultado_coerencia.overlap_score:.0%})",
-                severity=ErrorSeverity.WARNING,
-                details=str(resultado_coerencia.to_dict())
-            )
 
     def _create_fallback_question_output(self) -> QuestionCrewOutput:
         """Cria output de fallback para Question Crew."""

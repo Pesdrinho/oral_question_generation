@@ -56,7 +56,6 @@ try:
         set_tool_context,
         get_tool_context,
         clear_tool_context,
-        validate_query_context,
         # Funções de captura RAG para observabilidade
         get_rag_results,
         clear_rag_results
@@ -72,7 +71,6 @@ except ImportError as e:
     set_tool_context = None
     get_tool_context = None
     clear_tool_context = None
-    validate_query_context = None
     get_rag_results = None
     clear_rag_results = None
     RESILIENT_TOOLS_AVAILABLE = False
@@ -102,7 +100,6 @@ if RESILIENT_TOOLS_AVAILABLE:
         "set_tool_context",
         "get_tool_context",
         "clear_tool_context",
-        "validate_query_context",
         "get_rag_results",
         "clear_rag_results"
     ])

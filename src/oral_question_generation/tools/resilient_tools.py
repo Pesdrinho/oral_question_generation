@@ -114,71 +114,15 @@ INSTRUÇÕES IMPORTANTES:
 """
 
 
-def get_context_warning(query: str, sugestao: str) -> str:
+
+def log_query_info(tool_name: str, query: str) -> None:
     """
-    Gera um aviso quando a query não está contextualizada.
+    Loga informações sobre a query executada para observabilidade.
+    Não bloqueia nem gera warnings — apenas registra.
     """
-    contexto = get_tool_context()
-    return f"""
-═══════════════════════════════════════════════════════════════════════════════════
-⚠️  AVISO: QUERY NÃO CONTEXTUALIZADA
-═══════════════════════════════════════════════════════════════════════════════════
-
-Sua busca "{query}" parece não estar relacionada ao texto de apoio.
-
-TEMAS DO TEXTO DE APOIO: {', '.join(contexto.get('temas_principais', []))}
-PALAVRAS-CHAVE: {', '.join(contexto.get('palavras_chave', []))}
-
-QUERY SUGERIDA: {sugestao}
-
-Por favor, reformule sua busca usando termos relacionados ao caso específico.
-Sua busca DEVE mencionar os temas do texto de apoio!
-
-EXEMPLO:
-- ❌ ERRADO: "{query}"
-- ✅ CORRETO: "{sugestao}"
-
-═══════════════════════════════════════════════════════════════════════════════════
-"""
-
-
-def validate_query_context(query: str) -> tuple[bool, float]:
-    """
-    Valida se a query está contextualizada com o tema da questão.
-    
-    Returns:
-        Tuple[bool, float]: (é_contextualizada, score_de_relevância)
-    """
-    contexto = get_tool_context()
-    query_lower = query.lower()
-    
-    temas = contexto.get("temas_principais", [])
-    palavras_chave = contexto.get("palavras_chave", [])
-    
-    # Se não há contexto definido, aceitar qualquer query
-    if not temas and not palavras_chave:
-        return True, 1.0
-    
-    # Contar termos do contexto presentes na query
-    termos_encontrados = 0
-    total_termos = len(temas) + len(palavras_chave)
-    
-    for tema in temas:
-        if tema.lower() in query_lower:
-            termos_encontrados += 2  # Temas têm peso maior
-    
-    for palavra in palavras_chave:
-        if palavra.lower() in query_lower:
-            termos_encontrados += 1
-    
-    # Calcular score
-    max_score = len(temas) * 2 + len(palavras_chave)
-    score = termos_encontrados / max_score if max_score > 0 else 1.0
-    
-    # Considerar contextualizada se score >= 0.2 (pelo menos 20% dos termos)
-    is_contextual = score >= 0.2
-    
-    return is_contextual, score
+    import logging
+    logger = logging.getLogger('oral_question_generation')
+    logger.info(f"🔍 [{tool_name}] Query: '{query[:100]}{'...' if len(query) > 100 else ''}'")
 
 
 if CREWAI_AVAILABLE:
@@ -220,24 +164,34 @@ if CREWAI_AVAILABLE:
         
         def _try_initialize(self):
             """Tenta inicializar a ferramenta interna."""
+            import logging
+            logger = logging.getLogger('oral_question_generation')
             try:
                 from .supabase_vector_tool import SupabaseVectorTool, SUPABASE_AVAILABLE
                 
                 if not SUPABASE_AVAILABLE:
                     self._initialization_error = "Dependências do Supabase não instaladas"
+                    logger.error(f"[RAG] ❌ Init falhou: {self._initialization_error}")
                     return
                 
                 self._inner_tool = SupabaseVectorTool()
+                logger.info("[RAG] ✅ SupabaseVectorTool inicializada com sucesso")
                 
             except ImportError as e:
                 self._initialization_error = f"Import error: {str(e)}"
+                logger.error(f"[RAG] ❌ Init falhou: {self._initialization_error}")
             except ValueError as e:
                 self._initialization_error = f"Configuração inválida: {str(e)}"
+                logger.error(f"[RAG] ❌ Init falhou: {self._initialization_error}")
             except Exception as e:
                 self._initialization_error = f"Erro de inicialização: {str(e)}"
+                logger.error(f"[RAG] ❌ Init falhou: {self._initialization_error}")
         
         def _run(self, query: str = "", **kwargs) -> str:
-            """Executa a busca com validação de contexto e tratamento de erros."""
+            """Executa a busca RAG com tratamento de erros e logging detalhado."""
+            import logging
+            logger = logging.getLogger('oral_question_generation')
+            
             context = FlowExecutionContext.get_instance()
             flags = context.get_flags()
             
@@ -246,72 +200,68 @@ if CREWAI_AVAILABLE:
                 query = kwargs.get('query', '') or kwargs.get('q', '')
             
             if not query:
+                logger.warning("[RAG] Chamada sem query — retornando aviso ao agente")
                 return "Por favor, forneça uma consulta de busca."
             
-            # Verificar limite de chamadas
+            # Log da chamada
             self._call_count += 1
+            logger.info(f"🔍 [RAG] Chamada #{self._call_count}/{self._max_calls}: '{query[:120]}'")
+            
+            # Verificar limite de chamadas
             if self._call_count > self._max_calls:
+                logger.warning(f"[RAG] Limite de {self._max_calls} chamadas atingido")
                 flags.add_warning(
                     source=ErrorSource.SUPABASE_RAG,
                     message=f"Limite de {self._max_calls} chamadas RAG atingido",
                     details=f"Query ignorada: {query}"
                 )
-                return f"""
-⚠️ LIMITE DE BUSCAS ATINGIDO
-
-Você já fez {self._max_calls} buscas no RAG. Para otimizar o tempo:
-- Use as informações já obtidas
-- Foque na elaboração da resposta
-"""
-            
-            # Validar contexto da query
-            is_contextual, score = validate_query_context(query)
-            if not is_contextual:
-                tool_ctx = get_tool_context()
-                sugestao = tool_ctx.get("query_sugerida_rag", query)
-                
-                flags.add_warning(
-                    source=ErrorSource.SUPABASE_RAG,
-                    message=f"Query não contextualizada (score: {score:.2f})",
-                    details=f"Query: {query}"
-                )
-                
-                # Ainda executa, mas avisa
-                warning = get_context_warning(query, sugestao)
-            else:
-                warning = ""
+                return f"Limite de {self._max_calls} buscas RAG atingido. Use as informações já obtidas."
             
             # Verificar se houve erro na inicialização
             if self._initialization_error:
+                logger.error(f"[RAG] ❌ Ferramenta não inicializada: {self._initialization_error}")
                 flags.add_error(
                     source=ErrorSource.SUPABASE_RAG,
                     message=f"Ferramenta RAG não inicializada: {self._initialization_error}",
                     severity=ErrorSeverity.ERROR,
                     details=self._initialization_error
                 )
-                return warning + get_fallback_response("Supabase RAG", query, self._initialization_error)
+                return get_fallback_response("Supabase RAG", query, self._initialization_error)
             
-            # Tentar executar a ferramenta
+            # Executar a ferramenta
             try:
                 result = self._inner_tool._run(query=query, **kwargs)
                 
-                # Verificar se o resultado indica sucesso
-                if "DOCUMENTOS ENCONTRADOS" in result or "RESULTADO" in result:
+                # Log do resultado
+                result_len = len(result) if result else 0
+                has_docs = "DOCUMENTOS ENCONTRADOS" in result or "RESULTADO" in result if result else False
+                logger.info(f"[RAG] ✅ Resultado recebido ({result_len} chars, docs_encontrados={has_docs})")
+                
+                if has_docs:
                     flags.used_rag_sources = True
+                else:
+                    logger.warning(f"[RAG] ⚠️ Busca executada mas nenhum documento encontrado")
                 
                 # Capturar resultados brutos para observabilidade
                 if hasattr(self._inner_tool, '_last_results') and self._inner_tool._last_results:
+                    num_results = len(self._inner_tool._last_results)
+                    logger.info(f"[RAG] 📄 {num_results} resultado(s) bruto(s) capturado(s) para observabilidade")
                     global _RAG_RESULTS_STORE
                     _RAG_RESULTS_STORE.append({
                         "query": getattr(self._inner_tool, '_last_query', query),
                         "results": self._inner_tool._last_results
                     })
+                else:
+                    logger.warning(f"[RAG] ⚠️ Nenhum resultado bruto capturado (_last_results vazio)")
                 
-                return warning + result if warning else result
+                return result
                 
             except Exception as e:
                 error_msg = str(e)
                 error_details = traceback.format_exc()
+                
+                logger.error(f"[RAG] ❌ Erro na execução: {error_msg}")
+                logger.error(f"[RAG] Traceback: {error_details[:500]}")
                 
                 flags.add_error(
                     source=ErrorSource.SUPABASE_RAG,
@@ -320,7 +270,7 @@ Você já fez {self._max_calls} buscas no RAG. Para otimizar o tempo:
                     details=error_details
                 )
                 
-                return warning + get_fallback_response("Supabase RAG", query, error_msg)
+                return get_fallback_response("Supabase RAG", query, error_msg)
 
 
     class ContextAwareWebSearchTool(BaseTool):
@@ -361,9 +311,12 @@ Você já fez {self._max_calls} buscas no RAG. Para otimizar o tempo:
         
         def _try_initialize(self):
             """Tenta inicializar a ferramenta interna."""
+            import logging
+            logger = logging.getLogger('oral_question_generation')
             try:
                 from .web_search_tool import WebSearchTool
                 self._inner_tool = WebSearchTool()
+                logger.info("[WebSearch] ✅ WebSearchTool inicializada com sucesso")
                 
             except ImportError as e:
                 self._initialization_error = f"Import error: {str(e)}"
@@ -371,7 +324,10 @@ Você já fez {self._max_calls} buscas no RAG. Para otimizar o tempo:
                 self._initialization_error = f"Erro de inicialização: {str(e)}"
         
         def _run(self, query: str = "", **kwargs) -> str:
-            """Executa a busca com validação de contexto e tratamento de erros."""
+            """Executa a busca web com tratamento de erros e logging detalhado."""
+            import logging
+            logger = logging.getLogger('oral_question_generation')
+            
             context = FlowExecutionContext.get_instance()
             flags = context.get_flags()
             
@@ -380,63 +336,54 @@ Você já fez {self._max_calls} buscas no RAG. Para otimizar o tempo:
                 query = kwargs.get('query', '') or kwargs.get('q', '')
             
             if not query:
+                logger.warning("[WebSearch] Chamada sem query — retornando aviso ao agente")
                 return "Por favor, forneça uma consulta de busca."
             
-            # Verificar limite de chamadas
+            # Log da chamada
             self._call_count += 1
+            logger.info(f"🔍 [WebSearch] Chamada #{self._call_count}/{self._max_calls}: '{query[:120]}'")
+            
+            # Verificar limite de chamadas
             if self._call_count > self._max_calls:
+                logger.warning(f"[WebSearch] Limite de {self._max_calls} chamadas atingido")
                 flags.add_warning(
                     source=ErrorSource.WEB_SEARCH,
                     message=f"Limite de {self._max_calls} chamadas Web atingido",
                     details=f"Query ignorada: {query}"
                 )
-                return f"""
-⚠️ LIMITE DE BUSCAS ATINGIDO
-
-Você já fez {self._max_calls} buscas na Web. Para otimizar o tempo:
-- Use as informações já obtidas
-- Foque na elaboração da resposta
-"""
-            
-            # Validar contexto da query
-            is_contextual, score = validate_query_context(query)
-            if not is_contextual:
-                tool_ctx = get_tool_context()
-                sugestao = tool_ctx.get("query_sugerida_web", query)
-                
-                flags.add_warning(
-                    source=ErrorSource.WEB_SEARCH,
-                    message=f"Query não contextualizada (score: {score:.2f})",
-                    details=f"Query: {query}"
-                )
-                
-                warning = get_context_warning(query, sugestao)
-            else:
-                warning = ""
+                return f"Limite de {self._max_calls} buscas Web atingido. Use as informações já obtidas."
             
             # Verificar se houve erro na inicialização
             if self._initialization_error:
+                logger.error(f"[WebSearch] ❌ Ferramenta não inicializada: {self._initialization_error}")
                 flags.add_error(
                     source=ErrorSource.WEB_SEARCH,
                     message=f"Ferramenta WebSearch não inicializada: {self._initialization_error}",
                     severity=ErrorSeverity.WARNING,
                     details=self._initialization_error
                 )
-                return warning + get_fallback_response("Web Search", query, self._initialization_error)
+                return get_fallback_response("Web Search", query, self._initialization_error)
             
-            # Tentar executar a ferramenta
+            # Executar a ferramenta
             try:
                 result = self._inner_tool._run(query=query, **kwargs)
                 
-                # Verificar se o resultado indica sucesso (não é simulado)
-                if "RESULTADO" in result and "simulado" not in result.lower():
+                # Log do resultado
+                result_len = len(result) if result else 0
+                has_results = "RESULTADO" in result and "simulado" not in result.lower() if result else False
+                logger.info(f"[WebSearch] ✅ Resultado recebido ({result_len} chars, sucesso={has_results})")
+                
+                if has_results:
                     flags.used_web_sources = True
                 
-                return warning + result if warning else result
+                return result
                 
             except Exception as e:
                 error_msg = str(e)
                 error_details = traceback.format_exc()
+                
+                logger.error(f"[WebSearch] ❌ Erro na execução: {error_msg}")
+                logger.error(f"[WebSearch] Traceback: {error_details[:500]}")
                 
                 flags.add_error(
                     source=ErrorSource.WEB_SEARCH,
@@ -445,7 +392,7 @@ Você já fez {self._max_calls} buscas na Web. Para otimizar o tempo:
                     details=error_details
                 )
                 
-                return warning + get_fallback_response("Web Search", query, error_msg)
+                return get_fallback_response("Web Search", query, error_msg)
 
 
     # Manter aliases para retrocompatibilidade
