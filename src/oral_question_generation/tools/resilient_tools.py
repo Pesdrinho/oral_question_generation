@@ -38,7 +38,8 @@ _CONTEXT_STORE: dict = {
     "temas_principais": [],
     "palavras_chave": [],
     "query_sugerida_rag": "",
-    "query_sugerida_web": ""
+    "query_sugerida_web": "",
+    "disciplina_atual": ""  # Disciplina da questão (para filtro RAG por area)
 }
 
 
@@ -53,7 +54,8 @@ def set_tool_context(contexto: dict):
         "temas_principais": contexto.get("temas_principais", []),
         "palavras_chave": contexto.get("palavras_chave", []),
         "query_sugerida_rag": contexto.get("query_sugerida_rag", ""),
-        "query_sugerida_web": contexto.get("query_sugerida_web", "")
+        "query_sugerida_web": contexto.get("query_sugerida_web", ""),
+        "disciplina_atual": contexto.get("disciplina_atual", "")
     }
 
 
@@ -69,7 +71,8 @@ def clear_tool_context():
         "temas_principais": [],
         "palavras_chave": [],
         "query_sugerida_rag": "",
-        "query_sugerida_web": ""
+        "query_sugerida_web": "",
+        "disciplina_atual": ""
     }
 
 
@@ -230,6 +233,16 @@ if CREWAI_AVAILABLE:
             
             # Executar a ferramenta
             try:
+                # Injetar disciplina e area do contexto para filtrar chunks
+                tool_ctx = get_tool_context()
+                disciplina_ctx = tool_ctx.get("disciplina_atual", "")
+                
+                # Adicionar filtros aos kwargs se não já fornecidos
+                if disciplina_ctx and "disciplina" not in kwargs and "area" not in kwargs:
+                    kwargs["area"] = disciplina_ctx  # area do chunk = disciplina da questão
+                    kwargs["disciplina"] = disciplina_ctx
+                    logger.info(f"[RAG] 🎯 Filtro aplicado: area='{disciplina_ctx}'")
+                
                 result = self._inner_tool._run(query=query, **kwargs)
                 
                 # Log do resultado

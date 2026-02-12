@@ -2,3 +2,8 @@
 __pycache__/
 lib/
 .DS_Store
+outputs/
+.pytest_cache/
+logs/
+debug_logs/
+.venv/

@@ -202,6 +202,18 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                 # Gerar embedding da query
                 query_embedding = self._generate_embedding(query)
                 
+                # Log dos filtros aplicados
+                filtros_ativos = []
+                if tipo:
+                    filtros_ativos.append(f"tipo={tipo}")
+                if area:
+                    filtros_ativos.append(f"area={area}")
+                if disciplina:
+                    filtros_ativos.append(f"disciplina={disciplina}")
+                
+                if LOGGER_AVAILABLE and filtros_ativos:
+                    global_logger.info(f"🎯 RAG: Aplicando filtros: {', '.join(filtros_ativos)}")
+                
                 # Buscar no Supabase usando RPC (função match_documents)
                 results = self._search_vectors(query_embedding, tipo, area, disciplina)
                 

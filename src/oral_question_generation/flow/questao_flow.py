@@ -85,6 +85,9 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         self.state.disciplina = disciplina
         self.state.id_materia = id_materia
 
+        # Configurar contexto inicial para as ferramentas (permite filtro RAG desde a Question Crew)
+        set_tool_context({"disciplina_atual": disciplina})
+
         self.logger.info(f"Fluxo inicializado para: {disciplina}")
         return disciplina
 
