@@ -30,8 +30,9 @@ from ..utils.context_extractor import (
 from ..utils.coherence_validator import (
     validar_coerencia,
 )
-from ..tools import set_tool_context, clear_tool_context
+from ..tools import set_tool_context, clear_tool_context, get_rag_results, clear_rag_results
 from ..utils.step_debugger import StepDebugger
+from ..models.rag_references import ReferenciasRAGCollection
 
 
 class QuestaoFlow(Flow[QuestaoFlowState]):
@@ -60,8 +61,9 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         # Debugger para salvar inputs/outputs
         self.step_debugger = StepDebugger()
 
-        # Limpar contexto das ferramentas
+        # Limpar contexto das ferramentas e resultados RAG anteriores
         clear_tool_context()
+        clear_rag_results()
 
         self.logger.info("QuestaoFlow v2.0 inicializado com Structured State")
 
@@ -139,6 +141,15 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         # Salvar no state tipado
         self.state.question_output = question_output
         self.logger.info("Question Crew concluída")
+        
+        # Validar se RAG foi usado na Question Crew
+        rag_results_after_question = get_rag_results()
+        if not rag_results_after_question:
+            self.logger.warning("⚠️ Question Crew NÃO usou busca RAG! Isto será registrado nas flags.")
+            flags.add_warning("Question Crew não realizou busca RAG - texto de apoio sem base vetorial")
+        else:
+            total_docs = sum(len(r.get('results', [])) for r in rag_results_after_question)
+            self.logger.info(f"✅ Question Crew usou RAG: {len(rag_results_after_question)} consulta(s), {total_docs} documento(s)")
         
         # Log step
         self.step_debugger.log_step(
@@ -225,6 +236,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
     def gerar_respostas_avaliacao(self, contexto: ContextoExtraidoModel):
         """Executa a Answer Crew para gerar padrões de resposta."""
         flags = self.execution_context.get_flags()
+        rag_before_answer = len(get_rag_results())
 
         try:
             # Executar Answer Crew
@@ -244,7 +256,9 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 "palavras_chave": contexto_dict.get("palavras_chave", ""),
                 "institutos_juridicos": contexto_dict.get("institutos_juridicos", ""),
                 "query_sugerida_rag": contexto_dict.get("query_sugerida_rag", ""),
-                "query_sugerida_web": contexto_dict.get("query_sugerida_web", "")
+                "query_sugerida_web": contexto_dict.get("query_sugerida_web", ""),
+                # Contexto RAG da etapa anterior (Question Crew)
+                "contexto_rag_anterior": self._formatar_contexto_rag_anterior()
             }
 
             # DEBUG: Log dos dados passados
@@ -254,7 +268,11 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             self.logger.info(f"Perguntas formatadas: {question_output_dict.get('perguntas_formatadas', 'N/A')[:100]}...")
             self.logger.info(f"Temas: {contexto_dict.get('temas_principais', 'N/A')}")
             self.logger.info(f"Palavras-chave: {contexto_dict.get('palavras_chave', 'N/A')}")
+            self.logger.info(f"Contexto RAG anterior: {'SIM' if crew_inputs['contexto_rag_anterior'] else 'NÃO disponível'}")
             self.logger.info("========================================")
+
+            # Registrar quantidade de RAG results antes da Answer Crew
+            rag_before_answer = len(get_rag_results())
 
             result = answer_crew.crew().kickoff(inputs=crew_inputs)
 
@@ -296,6 +314,15 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         # Salvar no state tipado
         self.state.answer_output = answer_output
         self.logger.info("Answer Crew concluída")
+        
+        # Validar se RAG foi usado na Answer Crew
+        rag_after_answer = get_rag_results()
+        answer_rag_count = len(rag_after_answer) - rag_before_answer
+        if answer_rag_count <= 0:
+            self.logger.warning("⚠️ Answer Crew NÃO usou busca RAG!")
+            flags.add_warning("Answer Crew não realizou busca RAG - padrão de resposta sem base vetorial")
+        else:
+            self.logger.info(f"✅ Answer Crew usou RAG: {answer_rag_count} nova(s) consulta(s)")
         
         # Log step
         self.step_debugger.log_step(
@@ -360,12 +387,18 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
 
         try:
             self.logger.info("Formatando questão final...")
+            
+            # Coletar referências RAG acumuladas durante a execução
+            referencias_rag = self._coletar_referencias_rag()
+            self.state.referencias_rag = referencias_rag
+            
             questao_final = formatar_questao_juridica_deterministicamente(
                 question_output=self.state.question_output,
                 answer_output=self.state.answer_output,
                 quesitos_especificos=self.state.quesitos_especificos,
                 disciplina=self.state.disciplina,
-                id_materia=self.state.id_materia
+                id_materia=self.state.id_materia,
+                referencias_rag=referencias_rag,
             )
 
             # Adicionar flags de execução ao output final
@@ -392,8 +425,9 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         self.state.formatter_output = questao_final
         self.state.execution_flags = flags.get_error_summary()
 
-        # Limpar contexto das ferramentas ao final
+        # Limpar contexto das ferramentas e resultados RAG ao final
         clear_tool_context()
+        clear_rag_results()
 
         # Log do status final
         if flags.has_errors:
@@ -420,6 +454,70 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
     def get_execution_flags(self) -> dict:
         """Retorna as flags de execução atuais."""
         return self.execution_context.get_flags().get_error_summary()
+
+    def _coletar_referencias_rag(self) -> ReferenciasRAGCollection:
+        """
+        Coleta e estrutura todas as referências RAG acumuladas durante a execução.
+        
+        Lê os resultados brutos do store global de captura RAG e constrói
+        uma ReferenciasRAGCollection para auditoria.
+        
+        Returns:
+            ReferenciasRAGCollection com todas as referências capturadas
+        """
+        rag_data = get_rag_results()
+        collection = ReferenciasRAGCollection()
+        
+        if not rag_data:
+            self.logger.info("📚 Nenhuma referência RAG capturada para esta questão")
+            return collection
+        
+        for entry in rag_data:
+            query = entry.get("query", "")
+            results = entry.get("results", [])
+            collection.adicionar_resultados(query, results)
+        
+        self.logger.info(collection.resumo_auditoria())
+        
+        return collection
+
+    def _formatar_contexto_rag_anterior(self) -> str:
+        """
+        Formata os resultados RAG capturados até agora como texto legível
+        para passar como contexto ao Answer Crew.
+        
+        Returns:
+            String com resumo dos documentos RAG já recuperados
+        """
+        rag_data = get_rag_results()
+        
+        if not rag_data:
+            return "Nenhuma consulta RAG foi realizada na etapa anterior."
+        
+        linhas = ["Documentos recuperados pela busca RAG na etapa de geração do texto de apoio:\n"]
+        
+        for entry in rag_data:
+            query = entry.get("query", "")
+            results = entry.get("results", [])
+            linhas.append(f"Query: '{query}'")
+            
+            for i, result in enumerate(results, 1):
+                metadata = result.get("metadata", {})
+                doc_name = metadata.get("document_name", "Documento")
+                source = metadata.get("source", "")
+                tipo = metadata.get("tipo", "documento")
+                content = result.get("content", "")
+                # Truncar conteúdo se muito longo
+                content_preview = content[:300] + "..." if len(content) > 300 else content
+                
+                linhas.append(f"  {i}. [{tipo.upper()}] {doc_name}")
+                if source:
+                    linhas.append(f"     Fonte: {source}")
+                linhas.append(f"     Conteúdo: {content_preview}")
+            
+            linhas.append("")
+        
+        return "\n".join(linhas)
 
     def _validar_coerencia_resposta(self, answer_output: AnswerCrewOutput, flags: ExecutionFlags):
         """Valida se a resposta está coerente com o texto de apoio."""

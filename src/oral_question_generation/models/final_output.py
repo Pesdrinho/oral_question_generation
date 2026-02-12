@@ -12,6 +12,7 @@ from .base import (
     TopicoAvaliacao
 )
 from .error_flags import ExecutionFlags
+from .rag_references import ReferenciasRAGCollection
 
 
 class QuestaoJuridica(BaseModel):
@@ -95,6 +96,12 @@ class QuestaoJuridica(BaseModel):
         default=None
     )
     
+    # REFERÊNCIAS RAG - OBSERVABILIDADE
+    referencias_rag: Optional[ReferenciasRAGCollection] = Field(
+        description="Referências RAG usadas na geração — para auditoria",
+        default=None
+    )
+    
     class Config:
         """Configuração do modelo Pydantic."""
         json_encoders = {
@@ -157,6 +164,10 @@ class QuestaoJuridica(BaseModel):
             export_dict["debug"] = {
                 "execution_flags": self.execution_flags
             }
+        
+        # Adicionar referências RAG se existirem
+        if self.referencias_rag and self.referencias_rag.referencias:
+            export_dict["referencias_rag"] = self.referencias_rag.model_dump()
         
         return export_dict
     

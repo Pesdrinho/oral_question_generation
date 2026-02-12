@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 # Imports locais
 from .crew_outputs import QuestionCrewOutput, AnswerCrewOutput
+from .rag_references import ReferenciasRAGCollection
 
 
 class ContextoExtraidoModel(BaseModel):
@@ -93,6 +94,12 @@ class QuestaoFlowState(BaseModel):
     execution_flags: Dict[str, Any] = Field(
         default_factory=dict,
         description="Flags de erro e warnings da execução"
+    )
+
+    # Referências RAG para observabilidade/auditoria
+    referencias_rag: Optional[ReferenciasRAGCollection] = Field(
+        default=None,
+        description="Referências RAG capturadas durante a execução para auditoria"
     )
 
     # Metadados

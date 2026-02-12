@@ -29,8 +29,8 @@ class AnswerCrew:
         config_dir = os.path.join(os.path.dirname(__file__), 'config')
         
         # Garante que a chave CHROMA_OPENAI_API_KEY esteja configurada para a memória
-        if not os.environ.get('CHROMA_OPENAI_API_KEY') and os.environ.get('OPENAI_API_KEY'):
-            os.environ['CHROMA_OPENAI_API_KEY'] = os.environ.get('OPENAI_API_KEY')
+        if not os.environ.get('CHROMA_OPENAI_API_KEY') and os.environ.get('OPENROUTER_API_KEY'):
+            os.environ['CHROMA_OPENAI_API_KEY'] = os.environ.get('OPENROUTER_API_KEY')
         
         with open(f"{config_dir}/agents.yaml", 'r', encoding='utf-8') as f:
             self.agents_config = yaml.safe_load(f)
@@ -146,7 +146,8 @@ class AnswerCrew:
                 "provider": "openai",
                 "config": {
                     "model": "text-embedding-3-small",
-                    "api_key": os.environ.get('OPENAI_API_KEY')
+                    "api_key": os.environ.get('OPENROUTER_API_KEY'),
+                    "api_base": "https://openrouter.ai/api/v1"
                 }
             }
         )

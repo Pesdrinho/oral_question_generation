@@ -12,10 +12,31 @@ elaborar_questao_completa:
     - Disciplina: {disciplina}
     
     ═══════════════════════════════════════════════════════════════════════════════════
-    ██  ETAPA 1: PESQUISA - USE A FERRAMENTA DE BUSCA WEB!  ██
+    ██  ETAPA 0: BUSCA RAG OBRIGATÓRIA (PRIMEIRA AÇÃO!)  ██
     ═══════════════════════════════════════════════════════════════════════════════════
     
-    OBRIGATÓRIO: Use a ferramenta WebSearchTool para:
+    ⚠️⚠️⚠️ ESTA É A SUA PRIMEIRA AÇÃO — ANTES DE TUDO! ⚠️⚠️⚠️
+    
+    Use a ferramenta "Supabase Legal RAG Tool" para buscar conteúdo jurídico 
+    relevante na base vetorial de {disciplina}.
+    
+    EXEMPLOS DE QUERIES PARA A BUSCA RAG:
+    - "temas relevantes e atuais em {disciplina}"
+    - "institutos jurídicos fundamentais de {disciplina}"
+    - "casos e situações práticas em {disciplina}"
+    
+    O conteúdo retornado pelo RAG será a BASE FACTUAL para a criação do texto de apoio.
+    Você DEVE usar os temas, institutos e situações encontrados na busca como inspiração
+    direta para construir a questão.
+    
+    Se a primeira busca retornar poucos resultados, faça UMA segunda busca 
+    com termos mais específicos ou diferentes.
+    
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  ETAPA 1: PESQUISA WEB - USE PARA COMPLEMENTAR  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
+    
+    APÓS a busca RAG, use a ferramenta WebSearchTool para:
     - Buscar NOTÍCIAS recentes sobre {disciplina}
     - Encontrar CASOS REAIS que aconteceram recentemente
     - Identificar situações fáticas REAIS para usar como inspiração
@@ -27,7 +48,7 @@ elaborar_questao_completa:
     ██  ETAPA 2: CRIAÇÃO DO TEXTO DE APOIO (SEM RESPOSTAS!)  ██
     ═══════════════════════════════════════════════════════════════════════════════════
     
-    Crie um texto de apoio (200-400 palavras) que seja:
+    Crie um texto de apoio (200-400 palavras) BASEADO NOS RESULTADOS DO RAG que seja:
     
     a) **Tipo do Texto** (escolha UM):
        - Situação hipotética: Caso prático fictício mas realista
@@ -39,6 +60,7 @@ elaborar_questao_completa:
        - Elementos jurídicos identificáveis IMPLICITAMENTE (não nomeados)
        - Situação que demande análise jurídica aprofundada
        - Linguagem técnica apropriada
+       - CONSTRUÍDO A PARTIR dos temas encontrados na busca RAG
        
     c) **O QUE INCLUIR:**
        ✅ Fatos relevantes bem descritos
@@ -118,6 +140,7 @@ elaborar_questao_completa:
     }
     
     **VALIDAÇÕES OBRIGATÓRIAS:**
+    - ✓ Busca RAG foi realizada (OBRIGATÓRIO!)
     - ✓ Texto de apoio entre 200-400 palavras
     - ✓ EXATAMENTE 2 perguntas
     - ✓ Cada pergunta entre 30-100 palavras
@@ -133,6 +156,8 @@ elaborar_questao_completa:
     
     O enunciado NÃO deve conter respostas, pistas de solução, ou menção a 
     dispositivos legais, súmulas ou jurisprudência específica.
+    
+    O texto de apoio DEVE ter sido construído com base nos resultados da busca RAG.
     
     O output será automaticamente estruturado em JSON pelo CrewAI usando o modelo 
     Pydantic QuestionCrewOutput.

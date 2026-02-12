@@ -73,6 +73,21 @@ def clear_tool_context():
     }
 
 
+# Armazenamento global dos resultados RAG para observabilidade
+_RAG_RESULTS_STORE: list = []
+
+
+def get_rag_results() -> list:
+    """Retorna todos os resultados RAG capturados durante a execução."""
+    return _RAG_RESULTS_STORE.copy()
+
+
+def clear_rag_results():
+    """Limpa os resultados RAG capturados."""
+    global _RAG_RESULTS_STORE
+    _RAG_RESULTS_STORE = []
+
+
 def get_fallback_response(tool_name: str, query: str, error: str) -> str:
     """
     Gera uma resposta de fallback quando a ferramenta falha.
@@ -283,6 +298,14 @@ Você já fez {self._max_calls} buscas no RAG. Para otimizar o tempo:
                 # Verificar se o resultado indica sucesso
                 if "DOCUMENTOS ENCONTRADOS" in result or "RESULTADO" in result:
                     flags.used_rag_sources = True
+                
+                # Capturar resultados brutos para observabilidade
+                if hasattr(self._inner_tool, '_last_results') and self._inner_tool._last_results:
+                    global _RAG_RESULTS_STORE
+                    _RAG_RESULTS_STORE.append({
+                        "query": getattr(self._inner_tool, '_last_query', query),
+                        "results": self._inner_tool._last_results
+                    })
                 
                 return warning + result if warning else result
                 

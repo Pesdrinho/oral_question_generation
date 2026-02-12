@@ -36,6 +36,9 @@ elaborar_padrao_resposta:
     - Para RAG: {query_sugerida_rag}
     - Para Web: {query_sugerida_web}
     
+    CONTEXTO RAG DA ETAPA ANTERIOR (use como base adicional):
+    {contexto_rag_anterior}
+    
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  PASSO 1: ANÁLISE DO TEXTO DE APOIO (OBRIGATÓRIO)  ██
     ═══════════════════════════════════════════════════════════════════════════════════
@@ -50,24 +53,24 @@ elaborar_padrao_resposta:
     Não dê uma aula teórica genérica desconectada, mas EXPLIQUE os conceitos aplicados como uma aula.
     
     ═══════════════════════════════════════════════════════════════════════════════════
-    ██  PASSO 2: BUSCA CONTEXTUALIZADA (CRÍTICO!)  ██
+    ██  PASSO 2: BUSCA RAG OBRIGATÓRIA (PRIMEIRA AÇÃO DE BUSCA!)  ██
     ═══════════════════════════════════════════════════════════════════════════════════
+    
+    ⚠️⚠️⚠️ SUA PRIMEIRA AÇÃO DE BUSCA deve ser usar "Supabase Legal RAG Tool" ⚠️⚠️⚠️
+    
+    Use a query sugerida ou crie uma baseada nos temas do texto de apoio:
+    - Query RAG: "{query_sugerida_rag}"
     
     REGRA DE OURO: Suas queries de busca DEVEM conter termos do texto de apoio!
     
-    ✅ EXEMPLO CORRETO - Use os temas e palavras-chave identificados:
+    ✅ EXEMPLO CORRETO:
        Se o caso é sobre "intervenção federal em município por crise de saúde":
-       - Query RAG: "{query_sugerida_rag}"
-       - Query Web: "{query_sugerida_web}"
+       - Query RAG: "intervenção federal município saúde"
     
-    ❌ EXEMPLO ERRADO - NÃO faça buscas genéricas desconectadas:
+    ❌ EXEMPLO ERRADO:
        - Query sobre "telecomunicações" quando o caso é sobre saúde
-       - Query sobre "competência legislativa" quando o caso é sobre intervenção
     
-    IMPORTANTE: 
-    - SEMPRE leia o TEXTO DE APOIO antes de buscar
-    - Use os TEMAS IDENTIFICADOS nas suas queries
-    - Suas buscas devem mencionar as PALAVRAS-CHAVE do caso
+    Após a busca RAG, você PODE complementar com a Web Search Tool se necessário.
     
     LIMITE DE BUSCAS (para otimização de tempo):
     - Máximo 2 buscas no "Supabase Legal RAG Tool"
@@ -85,7 +88,7 @@ elaborar_padrao_resposta:
     [Mínimo de 750 palavras]
     [RELACIONE diretamente ao texto de apoio mas EXPLIQUE os conceitos como um professor]
     [Mencione os fatos do caso quando relevante]
-    [Cite dispositivos/precedentes APENAS se vieram das ferramentas]
+    [Cite dispositivos/precedentes APENAS se vieram das ferramentas de busca]
     
     RESPOSTA À PERGUNTA 2:
     
@@ -93,7 +96,7 @@ elaborar_padrao_resposta:
     [Mínimo de 750 palavras]
     [RELACIONE diretamente ao texto de apoio mas EXPLIQUE os conceitos como um professor]
     [Mencione os fatos do caso quando relevante]
-    [Cite dispositivos/precedentes APENAS se vieram das ferramentas]
+    [Cite dispositivos/precedentes APENAS se vieram das ferramentas de busca]
     
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  REGRAS DE CONTEÚDO  ██
@@ -104,7 +107,7 @@ elaborar_padrao_resposta:
     - Usar princípios gerais do direito
     - Relacionar a resposta aos FATOS do texto de apoio
     - Fazer análise argumentativa própria sobre o CASO
-    
+
     ❌ PROIBIDO:
     - Inventar artigos de lei ou precedentes
     - Responder sobre OUTRO tema que não seja o do texto de apoio
@@ -127,6 +130,7 @@ elaborar_padrao_resposta:
     ═══════════════════════════════════════════════════════════════════════════════════
     
     Verifique:
+    [ ] Eu usei "Supabase Legal RAG Tool" ANTES de elaborar a resposta?
     [ ] A resposta menciona elementos do TEXTO DE APOIO?
     [ ] As perguntas foram respondidas ESPECIFICAMENTE?
     [ ] As buscas foram sobre o CASO, não temas genéricos?

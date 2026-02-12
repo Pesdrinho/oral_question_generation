@@ -38,6 +38,11 @@ from .final_output import (
     QuestaoJuridica
 )
 
+from .rag_references import (
+    ReferenciaRAG,
+    ReferenciasRAGCollection
+)
+
 from .error_flags import (
     ErrorSeverity,
     ErrorSource,
@@ -68,6 +73,10 @@ __all__ = [
     
     # Final output
     "QuestaoJuridica",
+    
+    # RAG references
+    "ReferenciaRAG",
+    "ReferenciasRAGCollection",
     
     # Error flags
     "ErrorSeverity",

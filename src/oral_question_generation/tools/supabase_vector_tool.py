@@ -93,19 +93,21 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
         
         supabase_url: str = ""
         supabase_key: str = ""
-        openai_api_key: str = ""
+        openrouter_api_key: str = ""
         table_name: str = "documents"
         max_results: int = 5
         min_similarity: float = 0.7
         
         _client: Optional[Any] = None
         _openai_client: Optional[Any] = None
+        _last_results: List[Dict[str, Any]] = []
+        _last_query: str = ""
         
         def __init__(
             self,
             supabase_url: Optional[str] = None,
             supabase_key: Optional[str] = None,
-            openai_api_key: Optional[str] = None,
+            openrouter_api_key: Optional[str] = None,
             table_name: str = "documents",
             max_results: int = 5,
             min_similarity: float = 0.7
@@ -114,13 +116,15 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
             
             self.supabase_url = supabase_url or os.getenv("SUPABASE_URL", "")
             self.supabase_key = supabase_key or os.getenv("SUPABASE_SERVICE_KEY", "")
-            self.openai_api_key = openai_api_key or os.getenv("OPENAI_API_KEY", "")
+            self.openrouter_api_key = openrouter_api_key or os.getenv("OPENROUTER_API_KEY", "")
             self.table_name = table_name
             self.max_results = max_results
             self.min_similarity = min_similarity
             
             self._client = None
             self._openai_client = None
+            self._last_results = []
+            self._last_query = ""
         
         def _get_supabase_client(self) -> Client:
             """Inicializa ou retorna cliente Supabase existente."""
@@ -133,15 +137,18 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
             return self._client
         
         def _get_openai_client(self) -> OpenAI:
-            """Inicializa ou retorna cliente OpenAI existente."""
+            """Inicializa ou retorna cliente OpenAI via OpenRouter."""
             if self._openai_client is None:
-                if not self.openai_api_key:
-                    raise ValueError("OPENAI_API_KEY deve estar configurado")
-                self._openai_client = OpenAI(api_key=self.openai_api_key)
+                if not self.openrouter_api_key:
+                    raise ValueError("OPENROUTER_API_KEY deve estar configurado")
+                self._openai_client = OpenAI(
+                    api_key=self.openrouter_api_key,
+                    base_url="https://openrouter.ai/api/v1"
+                )
             return self._openai_client
         
         def _generate_embedding(self, text: str) -> List[float]:
-            """Gera embedding usando OpenAI text-embedding-3-small."""
+            """Gera embedding usando text-embedding-3-small via OpenRouter."""
             client = self._get_openai_client()
             response = client.embeddings.create(
                 model="text-embedding-3-small",
@@ -197,6 +204,10 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                 
                 # Buscar no Supabase usando RPC (função match_documents)
                 results = self._search_vectors(query_embedding, tipo, area, disciplina)
+                
+                # Armazenar resultados brutos para captura pela camada de observabilidade
+                self._last_results = results or []
+                self._last_query = query
                 
                 # Observabilidade: Logar documentos encontrados
                 if LOGGER_AVAILABLE and results:

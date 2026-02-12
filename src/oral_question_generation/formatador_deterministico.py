@@ -8,6 +8,7 @@ from .config import MATERIAS
 from .models.base import TopicoAvaliacao, QuesitoPergunta
 from .models.crew_outputs import QuestionCrewOutput, AnswerCrewOutput
 from .models.final_output import QuestaoJuridica
+from .models.rag_references import ReferenciasRAGCollection
 from .quesitos_constantes import (
     gerar_id_deterministico,
     obter_quesitos_fixos
@@ -19,7 +20,8 @@ def formatar_questao_juridica_deterministicamente(
     quesitos_especificos: List[QuesitoPergunta],
     disciplina: str,
     id_materia: str,
-    timestamp: Optional[datetime] = None
+    timestamp: Optional[datetime] = None,
+    referencias_rag: Optional[ReferenciasRAGCollection] = None
 ) -> QuestaoJuridica:
     """
     Formata uma questão jurídica completa de forma 100% determinística.
@@ -96,7 +98,10 @@ def formatar_questao_juridica_deterministicamente(
         
         # Informações técnicas (opcionais)
         tempo_geracao=None,
-        tokens_utilizados=None
+        tokens_utilizados=None,
+        
+        # Referências RAG para auditoria
+        referencias_rag=referencias_rag,
     )
     
     return questao_final
