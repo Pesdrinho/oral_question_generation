@@ -192,11 +192,37 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                     from .resilient_tools import get_tool_context
                     contexto = get_tool_context()
                     disciplina = contexto.get("disciplina_atual")
-                    # Normalizar nome da disciplina (espaços -> underscore)
-                    if disciplina:
-                        disciplina = disciplina.replace(" ", "_")
                 except (ImportError, AttributeError):
                     pass
+
+            # Função de normalização robusta
+            def normalizar_valor(val: Optional[str]) -> Optional[str]:
+                if not val:
+                    return None
+                
+                # 1. Limpeza básica: remover espaços extras
+                val = " ".join(val.strip().split())
+                
+                # 2. Tentar encontrar match case-insensitive nas matérias oficiais
+                try:
+                    from ..config.constants import MATERIAS_OPCOES
+                    for opcao in MATERIAS_OPCOES:
+                        if val.lower() == opcao.lower():
+                            return opcao
+                except (ImportError, Exception):
+                    pass
+                
+                return val
+
+            # Aplicar normalização
+            area = normalizar_valor(area)
+            disciplina = normalizar_valor(disciplina)
+            
+            # Sincronizar area e disciplina se um deles estiver vazio
+            if not area and disciplina:
+                area = disciplina
+            elif not disciplina and area:
+                disciplina = area
             
             try:
                 # Gerar embedding da query
@@ -217,6 +243,17 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                 # Buscar no Supabase usando RPC (função match_documents)
                 results = self._search_vectors(query_embedding, tipo, area, disciplina)
                 
+                # Fallback: se nenhum resultado com filtros, tentar sem filtros de área/disciplina
+                if not results and (area or disciplina):
+                    if LOGGER_AVAILABLE:
+                        global_logger.warning(
+                            f"⚠️ RAG: Nenhum documento encontrado com filtros (area={area}, disciplina={disciplina}). "
+                            f"Tentando busca sem filtros de área..."
+                        )
+                    results = self._search_vectors(query_embedding, tipo=tipo, area=None, disciplina=None)
+                    if results and LOGGER_AVAILABLE:
+                        global_logger.info(f"✅ RAG Fallback: {len(results)} documento(s) encontrado(s) sem filtro de área")
+                
                 # Armazenar resultados brutos para captura pela camada de observabilidade
                 self._last_results = results or []
                 self._last_query = query
@@ -226,11 +263,16 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                     docs_found = []
                     for r in results:
                         meta = r.get("metadata", {})
-                        doc_info = f"{meta.get('document_name', 'Desconhecido')} ({meta.get('source', 'N/A')})"
+                        doc_info = f"{meta.get('document_name', 'Desconhecido')}"
                         docs_found.append(doc_info)
                     
+                    # Log detalhado para auditoria visível nos logs
+                    documentos_str = ", ".join(docs_found[:3])
+                    if len(docs_found) > 3:
+                        documentos_str += f" e mais {len(docs_found)-3}"
+                    
                     global_logger.info(
-                        f"🔍 RAG: {len(results)} documentos encontrados para query: '{query[:50]}...'",
+                        f"� [RAG AUDIT] {len(results)} docs p/ '{query[:50]}...': [{documentos_str}]",
                         extra={"documents_used": docs_found, "query": query}
                     )
                 elif LOGGER_AVAILABLE:

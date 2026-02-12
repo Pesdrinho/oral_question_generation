@@ -25,7 +25,7 @@ gemini_pro = LLM(
 )
 
 gemini_flash = LLM(
-    model="openrouter/google/gemini-2.5-flash",
+    model="openrouter/google/gemini-3-flash-preview",
     base_url="https://openrouter.ai/api/v1",
     api_key=os.getenv("OPENROUTER_API_KEY")
 )
