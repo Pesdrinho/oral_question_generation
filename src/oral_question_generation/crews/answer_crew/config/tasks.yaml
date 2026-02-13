@@ -102,7 +102,8 @@ elaborar_padrao_resposta:
     ██  REGRAS DE CONTEÚDO  ██
     ═══════════════════════════════════════════════════════════════════════════════════
     
-    ✅ PERMITIDO:
+    ✅ PERMITIDO E OBRIGATÓRIO:
+    - Citar o NÚMERO DO INFORMATIVO ou NOME DA FONTE recuperada no RAG (Ex: "Conforme decidido no Informativo nº XXX do STF...", "De acordo com a Tese de Repercussão Geral...")
     - Citar dispositivos recuperados das ferramentas (com fonte)
     - Usar princípios gerais do direito
     - Relacionar a resposta aos FATOS do texto de apoio
@@ -135,6 +136,7 @@ elaborar_padrao_resposta:
     [ ] As perguntas foram respondidas ESPECIFICAMENTE?
     [ ] As buscas foram sobre o CASO, não temas genéricos?
     [ ] O padrão de resposta está COERENTE com a situação descrita?
+    [ ] CITEI OBRIGATORIAMENTE O INFORMATIVO/FONTE RECUPERADO NO RAG? (Ex: "Conforme Informativo X do STF...")
     
     Se alguma verificação falhar, REESCREVA a resposta!
     

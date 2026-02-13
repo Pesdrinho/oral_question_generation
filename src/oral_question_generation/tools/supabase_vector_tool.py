@@ -98,7 +98,7 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
         supabase_key: str = ""
         openrouter_api_key: str = ""
         table_name: str = "documents"
-        max_results: int = 5
+        max_results: int = 2
         min_similarity: float = 0.7
         
         _client: Optional[Any] = None
@@ -112,8 +112,8 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
             supabase_key: Optional[str] = None,
             openrouter_api_key: Optional[str] = None,
             table_name: str = "documents",
-            max_results: int = 5,
-            min_similarity: float = 0.7
+            max_results: int = 2,
+            min_similarity: float = 0.5
         ):
             super().__init__()
             

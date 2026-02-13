@@ -45,7 +45,8 @@ gemini_pro = LLM(
 gemini_flash = LLM(
     model="openrouter/google/gemini-2.5-flash",
     base_url=OPENROUTER_BASE_URL,
-    api_key=OPENROUTER_API_KEY
+    api_key=OPENROUTER_API_KEY,
+    temperature=0.5
 )
 
 gemini_flash_thinking = LLM(
