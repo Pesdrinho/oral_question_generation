@@ -13,7 +13,7 @@ from typing import List, Dict, Any, Optional, Tuple
 
 try:
     import litellm
-    from ..llms import gemini_flash
+    from ..config.llm_config import gemini_flash
     LLM_AVAILABLE = True
     # Configurar LiteLLM
     litellm.set_verbose = False

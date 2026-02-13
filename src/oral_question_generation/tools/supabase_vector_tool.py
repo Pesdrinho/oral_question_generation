@@ -10,21 +10,24 @@ from pydantic import BaseModel, Field
 try:
     from crewai.tools import BaseTool
     CREWAI_AVAILABLE = True
-except ImportError:
+except ImportError as e:
+    print(f"⚠️ [RAG Tool] Falha ao importar CrewAI: {e}")
     CREWAI_AVAILABLE = False
 
 try:
     from supabase import create_client, Client
     from openai import OpenAI
     SUPABASE_AVAILABLE = True
-except ImportError:
+except ImportError as e:
+    print(f"⚠️ [RAG Tool] Falha ao importar Supabase/OpenAI: {e}")
     SUPABASE_AVAILABLE = False
 
 # Import local logger
 try:
     from ..log_utils.flow_logger import global_logger
     LOGGER_AVAILABLE = True
-except ImportError:
+except ImportError as e:
+    print(f"⚠️ [RAG Tool] Falha ao importar Logger: {e}")
     LOGGER_AVAILABLE = False
 
 

@@ -1,6 +1,12 @@
 # 1. Imagem base
 FROM python:3.11-slim
 
+# Instalar dependências de sistema
+RUN apt-get update && apt-get install -y \
+    build-essential \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
 # 2. Define o diretório de trabalho
 WORKDIR /app
 
