@@ -91,53 +91,46 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         self.logger.info(f"Fluxo inicializado para: {disciplina}")
         return disciplina
 
+    # Minimum word count for texto_apoio (below 200 target, but hard floor)
+    _MIN_TEXTO_APOIO_WORDS = 150
+    # Minimum word count for padrao_resposta (well below 1500 target, but catches garbage)
+    _MIN_PADRAO_RESPOSTA_WORDS = 200
+
     @listen(inicializar_fluxo)
     def gerar_questao_base(self, disciplina: str):
         """Executa a Question Crew para gerar elementos base da questão."""
         flags = self.execution_context.get_flags()
 
-        try:
-            # Executar Question Crew
-            question_crew = QuestionCrew()
-            crew_inputs = {
-                "disciplina": self.state.disciplina,
-                "id_materia": self.state.id_materia
-            }
+        question_output = self._executar_question_crew(flags)
 
-            self.logger.info("Executando Question Crew...")
-            result = question_crew.crew().kickoff(inputs=crew_inputs)
-
-            # Processar resultado usando utilitário atualizado
-            question_output = extrair_resultado_crew(
-                result,
-                QuestionCrewOutput,
-                self.logger
-            )
-
-            # Validar output
-            if not question_output or not validar_output_crew(
-                question_output,
-                ['disciplina', 'texto_apoio', 'perguntas'],
-                self.logger
-            ):
-                self.logger.warning("Usando fallback para Question Crew")
-                flags.add_warning("Question Crew usou fallback - output não estruturado")
-                question_output = self._create_fallback_question_output()
-
-        except Exception as e:
-            error_msg = str(e)
-            error_details = traceback.format_exc()
-
-            self.logger.error(f"Erro na Question Crew: {error_msg}")
-            flags.add_error(
-                source=ErrorSource.QUESTION_CREW,
-                message=f"Erro ao executar Question Crew: {error_msg}",
-                severity=ErrorSeverity.ERROR,
-                details=error_details
-            )
-
-            # Usar fallback
-            question_output = self._create_fallback_question_output()
+        # Validar tamanho do texto de apoio e retry se necessário
+        if question_output and question_output.texto_apoio:
+            word_count = len(question_output.texto_apoio.split())
+            if word_count < self._MIN_TEXTO_APOIO_WORDS:
+                self.logger.warning(
+                    f"⚠️ texto_apoio com apenas {word_count} palavras "
+                    f"(mínimo: {self._MIN_TEXTO_APOIO_WORDS}). Executando retry..."
+                )
+                flags.add_warning(
+                    f"Question Crew gerou texto_apoio curto ({word_count} palavras). Retry executado."
+                )
+                # Retry: limpar RAG results e executar novamente
+                clear_rag_results()
+                set_tool_context({"disciplina_atual": self.state.disciplina})
+                retry_output = self._executar_question_crew(flags)
+                if retry_output and retry_output.texto_apoio:
+                    retry_words = len(retry_output.texto_apoio.split())
+                    if retry_words > word_count:
+                        self.logger.info(
+                            f"✅ Retry produziu texto_apoio com {retry_words} palavras "
+                            f"(anterior: {word_count})"
+                        )
+                        question_output = retry_output
+                    else:
+                        self.logger.warning(
+                            f"⚠️ Retry não melhorou ({retry_words} palavras). "
+                            f"Mantendo output original."
+                        )
 
         # Salvar no state tipado
         self.state.question_output = question_output
@@ -154,12 +147,12 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         
         # Log step
         self.step_debugger.log_step(
-            "1_question_crew", 
-            inputs=crew_inputs, 
+            "1_question_crew",
+            inputs={"disciplina": self.state.disciplina, "id_materia": self.state.id_materia},
             outputs=question_output,
             metadata={"flags": flags.get_error_summary()}
         )
-        
+
         return question_output
 
     @listen(gerar_questao_base)
@@ -294,7 +287,18 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 flags.add_warning("Answer Crew usou fallback - output não estruturado")
                 answer_output = self._create_fallback_answer_output()
 
-
+            # Safety net: check word count even after Pydantic validation passed
+            if answer_output and answer_output.padrao_resposta:
+                word_count = len(answer_output.padrao_resposta.split())
+                if word_count < self._MIN_PADRAO_RESPOSTA_WORDS:
+                    self.logger.warning(
+                        f"⚠️ padrao_resposta com apenas {word_count} palavras "
+                        f"(mínimo: {self._MIN_PADRAO_RESPOSTA_WORDS}). Usando fallback."
+                    )
+                    flags.add_warning(
+                        f"Answer Crew gerou padrao_resposta curto ({word_count} palavras). Fallback utilizado."
+                    )
+                    answer_output = self._create_fallback_answer_output()
 
         except Exception as e:
             error_msg = str(e)
@@ -455,6 +459,54 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         """Retorna as flags de execução atuais."""
         return self.execution_context.get_flags().get_error_summary()
 
+    def _executar_question_crew(self, flags) -> Optional[QuestionCrewOutput]:
+        """
+        Executa a Question Crew e retorna o output validado.
+
+        Returns:
+            QuestionCrewOutput validado ou fallback se falhar.
+        """
+        try:
+            question_crew = QuestionCrew()
+            crew_inputs = {
+                "disciplina": self.state.disciplina,
+                "id_materia": self.state.id_materia
+            }
+
+            self.logger.info("Executando Question Crew...")
+            result = question_crew.crew().kickoff(inputs=crew_inputs)
+
+            question_output = extrair_resultado_crew(
+                result,
+                QuestionCrewOutput,
+                self.logger
+            )
+
+            if not question_output or not validar_output_crew(
+                question_output,
+                ['disciplina', 'texto_apoio', 'perguntas'],
+                self.logger
+            ):
+                self.logger.warning("Usando fallback para Question Crew")
+                flags.add_warning("Question Crew usou fallback - output não estruturado")
+                return self._create_fallback_question_output()
+
+            return question_output
+
+        except Exception as e:
+            error_msg = str(e)
+            error_details = traceback.format_exc()
+
+            self.logger.error(f"Erro na Question Crew: {error_msg}")
+            flags.add_error(
+                source=ErrorSource.QUESTION_CREW,
+                message=f"Erro ao executar Question Crew: {error_msg}",
+                severity=ErrorSeverity.ERROR,
+                details=error_details
+            )
+
+            return self._create_fallback_question_output()
+
     def _coletar_referencias_rag(self) -> ReferenciasRAGCollection:
         """
         Coleta e estrutura todas as referências RAG acumuladas durante a execução.
@@ -503,14 +555,20 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             
             for i, result in enumerate(results, 1):
                 metadata = result.get("metadata", {})
-                doc_name = metadata.get("document_name", "Documento")
-                source = metadata.get("source", "")
+                doc_name = metadata.get("titulo_caso") or metadata.get("document_name", "Documento")
+                source = metadata.get("source_file") or metadata.get("source", "")
+                referencia = metadata.get("referencia_caso", "")
+                tema = metadata.get("tema", "")
                 tipo = metadata.get("tipo", "documento")
                 content = result.get("content", "")
                 # Truncar conteúdo se muito longo
                 content_preview = content[:300] + "..." if len(content) > 300 else content
-                
+
                 linhas.append(f"  {i}. [{tipo.upper()}] {doc_name}")
+                if referencia:
+                    linhas.append(f"     Referência: {referencia}")
+                if tema:
+                    linhas.append(f"     Tema: {tema}")
                 if source:
                     linhas.append(f"     Fonte: {source}")
                 linhas.append(f"     Conteúdo: {content_preview}")
@@ -522,8 +580,12 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
 
 
     def _create_fallback_question_output(self) -> QuestionCrewOutput:
-        """Cria output de fallback para Question Crew."""
-        return QuestionCrewOutput(
+        """Cria output de fallback para Question Crew.
+
+        Uses model_construct() to skip Pydantic validation since fallback
+        content is intentionally minimal and already flagged as degraded.
+        """
+        return QuestionCrewOutput.model_construct(
             id_materia=self.state.id_materia or "MAT001",
             disciplina=self.state.disciplina or "Direito Civil",
             texto_apoio=f"Situação hipotética para avaliação oral em {self.state.disciplina}.",
@@ -535,7 +597,11 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         )
 
     def _create_fallback_answer_output(self) -> AnswerCrewOutput:
-        """Cria output de fallback para Answer Crew."""
+        """Cria output de fallback para Answer Crew.
+
+        Uses model_construct() to skip Pydantic validation since fallback
+        content is intentionally minimal and already flagged as degraded.
+        """
         padrao = self._gerar_padrao_disciplina(self.state.disciplina)
 
         # Se temos perguntas, tentar personalizar
@@ -545,7 +611,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 self.state.question_output.perguntas
             )
 
-        return AnswerCrewOutput(padrao_resposta=padrao)
+        return AnswerCrewOutput.model_construct(padrao_resposta=padrao)
 
     def _gerar_padrao_personalizado(self, disciplina: str, perguntas: list) -> str:
         """Gera padrão de resposta personalizado baseado nas perguntas."""

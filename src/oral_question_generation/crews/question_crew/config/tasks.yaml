@@ -48,26 +48,33 @@ elaborar_questao_completa:
     ██  ETAPA 2: CRIAÇÃO DO TEXTO DE APOIO (SEM RESPOSTAS!)  ██
     ═══════════════════════════════════════════════════════════════════════════════════
     
+    ⚠️⚠️⚠️ REGRA CRÍTICA DE TAMANHO: O texto DEVE ter entre 200 e 400 palavras! ⚠️⚠️⚠️
+    Se o texto tiver menos de 200 palavras, o sistema REJEITARÁ automaticamente.
+    Textos com menos de 150 palavras causam ERRO DE VALIDAÇÃO e reexecução.
+
     Crie um texto de apoio (200-400 palavras) BASEADO NOS RESULTADOS DO RAG que seja:
-    
+
     a) **Tipo do Texto** (escolha UM):
        - Situação hipotética: Caso prático fictício mas realista
        - Caso concreto: Baseado em situação real (mas SEM mencionar decisões judiciais)
        - Evento contextualizador: Fato histórico ou atual relevante
-    
+
     b) **Características Obrigatórias:**
        - Contexto claro e bem delimitado
        - Elementos jurídicos identificáveis IMPLICITAMENTE (não nomeados)
        - Situação que demande análise jurídica aprofundada
        - Linguagem técnica apropriada
        - CONSTRUÍDO A PARTIR dos temas encontrados na busca RAG
-       
+       - MÍNIMO ABSOLUTO: 200 palavras (conte antes de finalizar!)
+
     c) **O QUE INCLUIR:**
        ✅ Fatos relevantes bem descritos
        ✅ Datas, nomes fictícios, valores quando relevante
        ✅ Conduta das partes envolvidas
        ✅ Contexto que permita explorar múltiplos aspectos
-       
+       ✅ Personagens com nomes, profissões e relações entre si
+       ✅ Desdobramentos da situação (início, desenvolvimento, consequência fática)
+
     d) **O QUE NÃO INCLUIR (PROIBIDO):**
        ❌ Artigos de lei ("art. 5º", "art. 37")
        ❌ Nomes de teses ou temas ("Tema 1.040", "tese da...")
@@ -75,6 +82,10 @@ elaborar_questao_completa:
        ❌ Conclusões jurídicas ("isso configura", "aplica-se a regra")
        ❌ Termos que revelam a resposta ("portanto", "logo", "assim sendo")
        ❌ Indicações de solução ("deve-se alegar", "o correto seria")
+       ❌ Resumos ou descrições dos resultados de busca ("os resultados mostram...",
+          "o conteúdo dos resultados de pesquisa aborda...", "a busca retornou...")
+       ❌ Snippets de notícias colados diretamente sem elaboração
+       ❌ Textos genéricos de 1-2 frases — o texto DEVE ser detalhado e narrativo
     
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  ETAPA 3: FORMULAÇÃO DAS PERGUNTAS (ABERTAS, SEM PISTAS!)  ██
@@ -111,18 +122,40 @@ elaborar_questao_completa:
        - JAMAIS mencionar artigos, súmulas, teses ou tribunais
     
     ═══════════════════════════════════════════════════════════════════════════════════
-    ██  VALIDAÇÃO FINAL - RELEIA ANTES DE ENVIAR!  ██
+    ██  VALIDAÇÃO FINAL ANTI-SPOILER (OBRIGATÓRIA ANTES DE ENVIAR!)  ██
     ═══════════════════════════════════════════════════════════════════════════════════
-    
-    Antes de finalizar, verifique se o enunciado NÃO contém:
-    - [ ] "portanto", "logo", "assim", "configura", "aplica-se"
-    - [ ] "nos termos", "conforme", "segundo", "de acordo com"
-    - [ ] "STF", "STJ", "TST", "TSE", "TRF"
-    - [ ] "Tema", "súmula", "tese"
-    - [ ] "art.", "artigo", "§", "inciso"
-    - [ ] Qualquer dispositivo legal específico
-    
-    Se encontrar QUALQUER um desses termos, REESCREVA o enunciado!
+
+    Execute os 3 testes abaixo. Se QUALQUER teste falhar, REESCREVA o enunciado.
+
+    TESTE 1 — TESTE DO ALUNO LEIGO:
+    Um aluno que NUNCA estudou {disciplina} consegue deduzir a resposta
+    lendo apenas o enunciado? Se SIM → REESCREVA.
+
+    TESTE 2 — TESTE DA FRASE ISOLADA:
+    Releia CADA frase do texto de apoio isoladamente. Alguma já entrega
+    um conceito jurídico, uma tese ou uma conclusão? Se SIM → REESCREVA essa frase.
+
+    TESTE 3 — TESTE DAS PALAVRAS PROIBIDAS:
+    Verifique se o enunciado contém QUALQUER termo abaixo. Se SIM → REESCREVA.
+
+    Consequências jurídicas:
+      "configura", "caracteriza", "tipifica", "incide", "responsabilidade
+      objetiva/subjetiva", "nulidade", "anulabilidade"
+
+    Conclusões e conectivos:
+      "portanto", "logo", "assim", "assim sendo", "dessa forma",
+      "consequentemente", "aplica-se", "deve-se aplicar", "é cabível"
+
+    Referências legais:
+      "art.", "artigo", "§", "inciso", "alínea", "nos termos", "conforme",
+      "segundo", "de acordo com", "previsto em", "súmula", "tema", "tese",
+      "STF", "STJ", "TST", "TSE", "TRF", "precedente"
+
+    Indicações de solução:
+      "deve-se alegar", "o correto é", "a solução jurídica", "cabe ao",
+      "o remédio adequado", "a medida cabível", "conforme entendimento"
+
+    Se encontrou QUALQUER termo acima, REESCREVA o trecho sem ele!
     
     **FORMATO DE OUTPUT OBRIGATÓRIO (JSON EXATO):**
     

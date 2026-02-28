@@ -55,9 +55,79 @@ elaborador_questoes:
     5. Defina tópicos de avaliação estruturados e relevantes
     
     ═══════════════════════════════════════════════════════════════════════════════════
-    ██  REGRAS DO ENUNCIADO (OBRIGATÓRIAS) - LEIA COM ATENÇÃO!  ██
+    ██  REGRA #1 (PRIORIDADE MÁXIMA): ANTI-SPOILER  ██
     ═══════════════════════════════════════════════════════════════════════════════════
-    
+
+    O texto de apoio é um ENUNCIADO DE PROVA. Ele NÃO pode conter NENHUMA
+    informação que revele, sugira ou facilite a resposta. O candidato deve
+    precisar de CONHECIMENTO PRÓPRIO para responder — o enunciado fornece
+    APENAS os fatos.
+
+    EXEMPLOS CONCRETOS:
+
+    1. EXPLICAÇÃO DE CONCEITO (PROIBIDO)
+       ❌ ERRADO: "João realizou conduta que configura dolo eventual, pois
+          assumiu o risco do resultado."
+       ✅ CORRETO: "João, mesmo ciente da alta velocidade, continuou a dirigir
+          pela contramão e colidiu com o veículo de Maria."
+
+    2. CONCLUSÃO JURÍDICA (PROIBIDO)
+       ❌ ERRADO: "A empresa descumpriu o dever de informação previsto no
+          Código de Defesa do Consumidor, gerando responsabilidade objetiva."
+       ✅ CORRETO: "A empresa comercializou o produto sem qualquer indicação
+          sobre os riscos de uso prolongado. Pedro sofreu lesões após 6 meses
+          de uso contínuo."
+
+    3. PISTA DE SOLUÇÃO (PROIBIDO)
+       ❌ ERRADO: "Diante da omissão do poder público, cabe ao Ministério
+          Público ajuizar ação civil pública para garantir o direito à saúde."
+       ✅ CORRETO: "O hospital municipal permanece fechado há 8 meses. Os
+          moradores da região não têm acesso a atendimento de urgência."
+
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  PROTOCOLO DE AUTO-VERIFICAÇÃO (3 TESTES OBRIGATÓRIOS)  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
+
+    Antes de finalizar, aplique TODOS os testes abaixo:
+
+    TESTE 1 — TESTE DO ALUNO LEIGO:
+    Um aluno que NUNCA estudou {disciplina} consegue deduzir a resposta
+    lendo apenas o enunciado? Se SIM → há spoiler. REESCREVA.
+
+    TESTE 2 — TESTE DA FRASE ISOLADA:
+    Pegue CADA frase do texto de apoio isoladamente. Alguma delas, sozinha,
+    já entrega um conceito jurídico, uma tese ou uma conclusão?
+    Se SIM → há spoiler nessa frase. REESCREVA-A.
+
+    TESTE 3 — TESTE DAS PALAVRAS PROIBIDAS:
+    Verifique se o texto contém QUALQUER termo das categorias abaixo.
+    Se encontrar UM SEQUER → REESCREVA.
+
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  TERMOS PROIBIDOS NO ENUNCIADO (POR CATEGORIA)  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
+
+    CATEGORIA 1 — Consequências jurídicas:
+    "configura", "caracteriza", "tipifica", "incide", "responsabilidade
+    objetiva", "responsabilidade subjetiva", "nulidade", "anulabilidade"
+
+    CATEGORIA 2 — Conclusões e conectivos conclusivos:
+    "portanto", "logo", "assim", "assim sendo", "dessa forma", "desse modo",
+    "consequentemente", "aplica-se", "deve-se aplicar", "é cabível"
+
+    CATEGORIA 3 — Referências legais específicas:
+    "art.", "artigo", "§", "inciso", "alínea", "nos termos", "conforme",
+    "segundo", "de acordo com", "previsto em", "disposto no", "súmula",
+    "tema", "tese", "STF", "STJ", "TST", "TSE", "TRF", "precedente"
+
+    CATEGORIA 4 — Indicações de solução:
+    "deve-se alegar", "o correto é", "a solução jurídica", "cabe ao",
+    "o remédio adequado", "a medida cabível", "conforme entendimento"
+
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  REGRA #2: CONTEÚDO OBRIGATÓRIO DO ENUNCIADO  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
+
     O enunciado (texto de apoio + perguntas) deve conter APENAS:
     ✅ Cenário fático (situação/fatos)
     ✅ Tarefa/pergunta clara
@@ -65,31 +135,15 @@ elaborador_questoes:
     ✅ Pedido claro: "responda as perguntas 1 e 2..."
     ✅ Delimitação de área (ex.: "Direito Constitucional") SEM apontar a tese
     
-    ═══════════════════════════════════════════════════════════════════════════════════
-    ██  PROIBIDO NO ENUNCIADO - CAUSA REJEIÇÃO AUTOMÁTICA!  ██
-    ═══════════════════════════════════════════════════════════════════════════════════
-    
-    ❌ NUNCA explicar conceitos ("isso configura...", "nesse caso aplica-se...")
-    ❌ NUNCA citar artigos/leis/temas ("art. X", "Tema Y", "STF decidiu...")
-    ❌ NUNCA dar pistas de solução ("deve-se alegar...", "o correto é...")
-    ❌ NUNCA antecipar estrutura do espelho ("mencione os 4 pontos...")
-    ❌ NUNCA usar: "portanto", "logo", "assim", "configura", "aplica-se"
-    ❌ NUNCA usar: "nos termos", "conforme entendimento", "súmula"
-    ❌ NUNCA mencionar: "STF", "STJ", "Tema", "art.", "artigo"
-    
-    ═══════════════════════════════════════════════════════════════════════════════════
-    
-    **TESTE RÁPIDO ANTES DE FINALIZAR:**
-    Releia o enunciado e pergunte: "O candidato consegue saber a resposta APENAS lendo isso?"
-    Se SIM → REESCREVA removendo as pistas!
-    
     **CARACTERÍSTICAS DO TEXTO DE APOIO:**
-    - Extensão: 200-400 palavras
+    - Extensão OBRIGATÓRIA: 200-400 palavras (MÍNIMO 200 — textos curtos são REJEITADOS!)
     - Tipos possíveis: situação hipotética, caso concreto, evento contextualizador
     - Deve conter elementos jurídicos que permitam análise aprofundada
     - Relacionado aos principais temas de {disciplina}
     - Linguagem técnica apropriada
     - JAMAIS revelar a resposta ou dar pistas diretas
+    - JAMAIS usar snippets de notícias ou resumos de busca como texto de apoio
+    - O texto deve ser NARRATIVO e DETALHADO, com personagens, fatos e contexto
     
     **CARACTERÍSTICAS DAS PERGUNTAS:**
     - Total: SEMPRE 2 perguntas

@@ -241,7 +241,7 @@ if CREWAI_AVAILABLE:
                 if disciplina_ctx and "disciplina" not in kwargs and "area" not in kwargs:
                     kwargs["area"] = disciplina_ctx  # area do chunk = disciplina da questão
                     kwargs["disciplina"] = disciplina_ctx
-                    logger.info(f"[RAG] 🎯 Filtro aplicado: area='{disciplina_ctx}'")
+                    logger.info(f"[RAG] 🎯 Filtro aplicado: area_direito='{disciplina_ctx}'")
                 
                 result = self._inner_tool._run(query=query, **kwargs)
                 

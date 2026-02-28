@@ -56,16 +56,25 @@ class VectorSearchResult(BaseModel):
     tipo: str = Field(description="Tipo do documento")
     similarity_score: float = Field(description="Score de similaridade")
     metadata: Dict[str, Any] = Field(default_factory=dict, description="Metadados adicionais")
+    # Campos do schema legal_documents
+    titulo_caso: Optional[str] = Field(default=None, description="Título do caso/documento")
+    referencia_caso: Optional[str] = Field(default=None, description="Referência oficial do caso")
+    tema: Optional[str] = Field(default=None, description="Tema jurídico principal")
+    ano: Optional[str] = Field(default=None, description="Ano do documento/decisão")
+    area_direito: Optional[str] = Field(default=None, description="Área do direito")
+    secao_documento: Optional[str] = Field(default=None, description="Seção do documento")
+    resumo_query: Optional[str] = Field(default=None, description="Resumo da query/ementa")
+    link_caso: Optional[str] = Field(default=None, description="Link para o caso/documento original")
 
 
 if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
     class SupabaseVectorTool(BaseTool):
         """
         Ferramenta de busca vetorial para documentos jurídicos usando Supabase.
-        
-        Conecta à tabela documents_embeddings e realiza buscas semânticas
-        usando embeddings OpenAI (1536 dimensões).
-        
+
+        Conecta à tabela legal_documents e realiza buscas semânticas
+        usando embeddings OpenAI (1536 dimensões) via RPC match_legal_documents.
+
         IMPORTANTE: Esta ferramenta DEVE ser usada antes de citar qualquer
         legislação, jurisprudência ou doutrina no padrão de resposta.
         """
@@ -97,7 +106,7 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
         supabase_url: str = ""
         supabase_key: str = ""
         openrouter_api_key: str = ""
-        table_name: str = "documents"
+        table_name: str = "legal_documents"
         max_results: int = 2
         min_similarity: float = 0.7
         
@@ -111,7 +120,7 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
             supabase_url: Optional[str] = None,
             supabase_key: Optional[str] = None,
             openrouter_api_key: Optional[str] = None,
-            table_name: str = "documents",
+            table_name: str = "legal_documents",
             max_results: int = 2,
             min_similarity: float = 0.5
         ):
@@ -231,19 +240,7 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                 # Gerar embedding da query
                 query_embedding = self._generate_embedding(query)
                 
-                # Log dos filtros aplicados
-                filtros_ativos = []
-                if tipo:
-                    filtros_ativos.append(f"tipo={tipo}")
-                if area:
-                    filtros_ativos.append(f"area={area}")
-                if disciplina:
-                    filtros_ativos.append(f"disciplina={disciplina}")
-                
-                if LOGGER_AVAILABLE and filtros_ativos:
-                    global_logger.info(f"🎯 RAG: Aplicando filtros: {', '.join(filtros_ativos)}")
-                
-                # Buscar no Supabase usando RPC (função match_documents)
+                # Buscar no Supabase usando RPC (função match_legal_documents)
                 results = self._search_vectors(query_embedding, tipo, area, disciplina)
                 
                 # Fallback: se nenhum resultado com filtros, tentar sem filtros de área/disciplina
@@ -299,24 +296,24 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
             """
             Executa busca vetorial no Supabase.
             
-            Usa a função RPC match_documents para busca por similaridade.
+            Usa a função RPC match_legal_documents para busca por similaridade.
             """
             client = self._get_supabase_client()
-            
+
             # Montar filtros de metadata
             metadata_filter = {}
             if tipo:
                 metadata_filter["tipo"] = tipo
             if area:
-                metadata_filter["area"] = area
+                metadata_filter["area_direito"] = area
             if disciplina:
-                metadata_filter["disciplina"] = disciplina
-            
+                metadata_filter["area_direito"] = disciplina
+
             # Chamar função RPC de matching
-            # A função match_documents deve existir no Supabase
+            # A função match_legal_documents deve existir no Supabase
             try:
                 response = client.rpc(
-                    "match_documents",
+                    "match_legal_documents",
                     {
                         "query_embedding": query_embedding,
                         "match_count": self.max_results,
@@ -347,14 +344,6 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
             # Buscar todos os documentos e calcular similaridade no cliente
             # Isso é um fallback e não deve ser usado em produção com muitos docs
             query = client.table(self.table_name).select("*")
-            
-            # Aplicar filtros de metadata
-            if tipo:
-                query = query.filter("metadata->>tipo", "eq", tipo)
-            if area:
-                query = query.filter("metadata->>area", "eq", area)
-            if disciplina:
-                query = query.filter("metadata->>disciplina", "eq", disciplina)
             
             # Limitar resultados
             response = query.limit(100).execute()
@@ -412,26 +401,37 @@ Limite-se a princípios gerais ou indique que requer pesquisa adicional.
             
             for i, result in enumerate(results, 1):
                 metadata = result.get("metadata", {})
-                
-                # Extrair informações
+
+                # Extrair informações (com fallbacks para schema antigo)
                 content = result.get("content", "")
-                source = metadata.get("source", "Fonte não identificada")
-                doc_name = metadata.get("document_name", "Documento")
-                tipo = metadata.get("tipo", "documento")
+                titulo = metadata.get("titulo_caso") or metadata.get("document_name", "Documento")
+                referencia = metadata.get("referencia_caso", "")
+                tema = metadata.get("tema", "")
+                ano = metadata.get("ano", "")
+                area = metadata.get("area_direito", "")
+                secao = metadata.get("secao_documento", "")
+                fonte = metadata.get("source_file") or metadata.get("source", "Fonte não identificada")
+                link = metadata.get("link_caso", "")
+                resumo = metadata.get("resumo_query", "")
                 similarity = result.get("similarity", 0)
-                artigo = metadata.get("artigo", "")
-                tribunal = metadata.get("tribunal", "")
-                
+
                 formatted += f"--- RESULTADO {i} ---\n"
-                formatted += f"📄 TIPO: {tipo.upper()}\n"
-                formatted += f"📁 DOCUMENTO: {doc_name}\n"
-                formatted += f"🔗 FONTE: {source}\n"
-                
-                if artigo:
-                    formatted += f"📜 ARTIGO: {artigo}\n"
-                if tribunal:
-                    formatted += f"⚖️ TRIBUNAL: {tribunal}\n"
-                    
+                formatted += f"📄 TITULO: {titulo}\n"
+                if referencia:
+                    formatted += f"📋 REFERENCIA: {referencia}\n"
+                if tema:
+                    formatted += f"🏷️ TEMA: {tema}\n"
+                if ano:
+                    formatted += f"📅 ANO: {ano}\n"
+                if area:
+                    formatted += f"⚖️ AREA: {area}\n"
+                if secao:
+                    formatted += f"📑 SECAO: {secao}\n"
+                formatted += f"🔗 FONTE: {fonte}\n"
+                if link:
+                    formatted += f"🌐 LINK: {link}\n"
+                if resumo:
+                    formatted += f"📝 RESUMO: {resumo}\n"
                 formatted += f"📊 RELEVÂNCIA: {similarity:.1%}\n"
                 formatted += f"\n📝 CONTEÚDO:\n{content}\n\n"
             

@@ -64,6 +64,31 @@ class ReferenciaRAG(BaseModel):
         default=None,
         description="Disciplina associada ao documento"
     )
+    # Campos do schema legal_documents
+    titulo_caso: Optional[str] = Field(
+        default=None,
+        description="Título do caso/documento jurídico"
+    )
+    referencia_caso: Optional[str] = Field(
+        default=None,
+        description="Referência oficial do caso (ex: 'RE 1.234.567/SP')"
+    )
+    tema: Optional[str] = Field(
+        default=None,
+        description="Tema jurídico principal do documento"
+    )
+    ano: Optional[str] = Field(
+        default=None,
+        description="Ano do documento/decisão"
+    )
+    secao_documento: Optional[str] = Field(
+        default=None,
+        description="Seção do documento de onde o chunk foi extraído"
+    )
+    link_caso: Optional[str] = Field(
+        default=None,
+        description="Link para o caso/documento original"
+    )
 
 
 class ReferenciasRAGCollection(BaseModel):
@@ -112,8 +137,8 @@ class ReferenciasRAGCollection(BaseModel):
             metadata = resultado.get("metadata", {})
 
             referencia = ReferenciaRAG(
-                documento_nome=metadata.get("document_name", "Documento não identificado"),
-                documento_fonte=metadata.get("source", "Fonte não identificada"),
+                documento_nome=metadata.get("titulo_caso") or metadata.get("document_name", "Documento não identificado"),
+                documento_fonte=metadata.get("source_file") or metadata.get("source", "Fonte não identificada"),
                 tipo_documento=metadata.get("tipo", "documento"),
                 conteudo_recuperado=resultado.get("content", ""),
                 score_similaridade=resultado.get("similarity", 0.0),
@@ -121,8 +146,14 @@ class ReferenciasRAGCollection(BaseModel):
                 metadados=metadata,
                 artigo=metadata.get("artigo"),
                 tribunal=metadata.get("tribunal"),
-                area_juridica=metadata.get("area"),
-                disciplina=metadata.get("disciplina"),
+                area_juridica=metadata.get("area_direito") or metadata.get("area"),
+                disciplina=metadata.get("area_direito") or metadata.get("disciplina"),
+                titulo_caso=metadata.get("titulo_caso"),
+                referencia_caso=metadata.get("referencia_caso"),
+                tema=metadata.get("tema"),
+                ano=metadata.get("ano"),
+                secao_documento=metadata.get("secao_documento"),
+                link_caso=metadata.get("link_caso"),
             )
             self.referencias.append(referencia)
             self.total_documentos_recuperados += 1

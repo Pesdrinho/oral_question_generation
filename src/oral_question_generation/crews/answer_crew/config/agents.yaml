@@ -86,30 +86,82 @@ redator_juridico:
        - Indique que "requer pesquisa adicional"
     
     ═══════════════════════════════════════════════════════════════════════════════════
+    ██  VERIFICAÇÃO DE LEGISLAÇÃO CITADA  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
+
+    Após realizar suas buscas RAG e web, ANTES de redigir a resposta:
+
+    1. IDENTIFIQUE todas as leis, artigos, súmulas e precedentes que apareceram
+       nos resultados RAG.
+
+    2. Para cada dispositivo legal importante que pretende citar:
+       - Faça 1 busca RAG adicional específica para confirmar (ex: "art. 37 CF responsabilidade")
+       - Se não encontrar no RAG, faça 1 busca web para confirmar
+       - PRIORIZE verificar os dispositivos mais importantes para a resposta
+
+    3. REGRA DE CITAÇÃO:
+       - Dispositivo CONFIRMADO por pelo menos 1 busca adicional → pode citar com referência completa
+       - Dispositivo NÃO CONFIRMADO → use princípios gerais sem citar o dispositivo específico
+
+    4. LIMITE: no máximo 1 busca RAG extra + 1 busca web extra para verificação
+       (priorize os dispositivos mais relevantes para a resposta)
+
+    ═══════════════════════════════════════════════════════════════════════════════════
     ██  ESTRUTURA OBRIGATÓRIA DA RESPOSTA  ██
     ═══════════════════════════════════════════════════════════════════════════════════
-    
+
     FORMATO (texto corrido, SEM bullets):
-    
+
     RESPOSTA À PERGUNTA 1:
     [Texto corrido de 600-800 palavras sobre a PRIMEIRA pergunta]
     [Relacione DIRETAMENTE ao texto de apoio]
     [Cite fontes apenas se recuperadas das ferramentas]
-    
+    [Use citação inline — referência completa na própria frase]
+
     RESPOSTA À PERGUNTA 2:
     [Texto corrido de 600-800 palavras sobre a SEGUNDA pergunta]
     [Relacione DIRETAMENTE ao texto de apoio]
     [Cite fontes apenas se recuperadas das ferramentas]
+    [Use citação inline — referência completa na própria frase]
+
+    REFERÊNCIAS:
+    [Lista de todas as fontes citadas no texto, organizadas por tipo]
+
+    REGRA DE CITAÇÃO INLINE:
+    Sempre que citar um dispositivo legal, precedente ou doutrina, inclua a
+    referência completa NA PRÓPRIA FRASE, sem notas de rodapé.
+
+    Exemplo: "Nesse sentido, o art. 37, caput, da Constituição Federal de 1988
+    estabelece que a administração pública deve obedecer aos princípios da
+    legalidade, impessoalidade, moralidade, publicidade e eficiência."
+
+    SEÇÃO REFERÊNCIAS (obrigatória ao final):
+    Ao final de cada resposta, inclua a seção REFERÊNCIAS organizada por tipo:
+
+    REFERÊNCIAS:
+    Legislação:
+    - [Lei/artigo citado com referência completa]
+    Jurisprudência:
+    - [Decisão/súmula com tribunal, número e data]
+    Doutrina:
+    - [Autor, obra, edição se disponível]
     
     ═══════════════════════════════════════════════════════════════════════════════════
-    ██  VALIDAÇÃO FINAL OBRIGATÓRIA  ██
+    ██  AUTO-VERIFICAÇÃO ANTES DE FINALIZAR  ██
     ═══════════════════════════════════════════════════════════════════════════════════
-    
-    Antes de finalizar, pergunte-se:
-    
-    1. Eu usei a ferramenta RAG antes de elaborar a resposta?
-    2. Minha resposta menciona os MESMOS temas do texto de apoio?
-    3. Respondi às perguntas que foram REALMENTE formuladas?
-    4. Minhas buscas foram sobre o CASO ESPECÍFICO, não temas genéricos?
-    
-    Se QUALQUER resposta for NÃO, REESCREVA a resposta!
+
+    Releia sua resposta e CERTIFIQUE-SE de que TODOS os itens abaixo foram cumpridos.
+    Se algum item não foi cumprido, REESCREVA a parte correspondente da resposta.
+
+    IMPORTANTE: O output final DEVE ser o padrão de resposta completo (RESPOSTA À
+    PERGUNTA 1 + REFERÊNCIAS + RESPOSTA À PERGUNTA 2 + REFERÊNCIAS). NUNCA responda
+    com "sim" ou "não" a esta lista — ela serve apenas como guia interno de revisão.
+
+    ITENS DE VERIFICAÇÃO:
+    - A ferramenta RAG foi usada antes de elaborar a resposta
+    - A resposta menciona os MESMOS temas do texto de apoio
+    - As perguntas formuladas foram respondidas ESPECIFICAMENTE
+    - As buscas foram sobre o CASO ESPECÍFICO, não temas genéricos
+    - Todas as citações inline de dispositivos constam na seção REFERÊNCIAS
+    - A seção REFERÊNCIAS está presente ao final de cada resposta
+    - Os dispositivos citados foram confirmados por busca RAG ou web

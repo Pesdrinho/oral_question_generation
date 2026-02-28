@@ -71,32 +71,72 @@ elaborar_padrao_resposta:
        - Query sobre "telecomunicações" quando o caso é sobre saúde
     
     Após a busca RAG, você PODE complementar com a Web Search Tool se necessário.
-    
+
     LIMITE DE BUSCAS (para otimização de tempo):
     - Máximo 2 buscas no "Supabase Legal RAG Tool"
     - Máximo 2 buscas no "Web Search Tool"
-    
+
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  PASSO 2.5: VERIFICAÇÃO CRUZADA DE LEGISLAÇÃO  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
+
+    Após as buscas do Passo 2, ANTES de redigir a resposta:
+
+    1. Liste os dispositivos legais encontrados nos resultados RAG
+       (artigos, súmulas, teses, precedentes)
+
+    2. Para os dispositivos MAIS IMPORTANTES que pretende citar:
+       - Faça 1 busca RAG extra específica para confirmar
+         (ex: query "art. 37 CF princípios administração pública")
+       - Se não encontrar no RAG, faça 1 busca web extra
+
+    3. Classifique cada dispositivo:
+       - CONFIRMADO: encontrado em pelo menos 2 buscas → citar com referência completa
+       - NÃO CONFIRMADO: encontrado em apenas 1 busca → citar com cautela ou usar princípios gerais
+
+    LIMITE: máximo 1 busca RAG extra + 1 busca web extra para verificação.
+    Priorize verificar os dispositivos mais centrais para a resposta.
+
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  PASSO 3: ELABORAÇÃO DA RESPOSTA  ██
     ═══════════════════════════════════════════════════════════════════════════════════
     
     ESTRUTURA OBRIGATÓRIA (texto corrido, SEM bullets):
-    
+
     RESPOSTA À PERGUNTA 1:
-    
+
     [Desenvolva em texto LONGO, EXPLICATIVO e DIDÁTICO]
     [Mínimo de 750 palavras]
     [RELACIONE diretamente ao texto de apoio mas EXPLIQUE os conceitos como um professor]
     [Mencione os fatos do caso quando relevante]
     [Cite dispositivos/precedentes APENAS se vieram das ferramentas de busca]
-    
+    [Use CITAÇÃO INLINE: referência completa na própria frase]
+    Exemplo: "O art. 5º, XXXV, da Constituição Federal de 1988 assegura que..."
+
+    REFERÊNCIAS:
+    Legislação:
+    - [Cada lei/artigo citado na resposta 1]
+    Jurisprudência:
+    - [Cada decisão/súmula citada na resposta 1]
+    Doutrina:
+    - [Cada autor/obra citado na resposta 1]
+
     RESPOSTA À PERGUNTA 2:
-    
+
     [Desenvolva em texto LONGO, EXPLICATIVO e DIDÁTICO]
     [Mínimo de 750 palavras]
     [RELACIONE diretamente ao texto de apoio mas EXPLIQUE os conceitos como um professor]
     [Mencione os fatos do caso quando relevante]
     [Cite dispositivos/precedentes APENAS se vieram das ferramentas de busca]
+    [Use CITAÇÃO INLINE: referência completa na própria frase]
+
+    REFERÊNCIAS:
+    Legislação:
+    - [Cada lei/artigo citado na resposta 2]
+    Jurisprudência:
+    - [Cada decisão/súmula citada na resposta 2]
+    Doutrina:
+    - [Cada autor/obra citado na resposta 2]
     
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  REGRAS DE CONTEÚDO  ██
@@ -127,29 +167,56 @@ elaborar_padrao_resposta:
     O texto deve ser denso, rico em informações e extremamente didático.
 
     ═══════════════════════════════════════════════════════════════════════════════════
-    ██  VALIDAÇÃO DE COERÊNCIA (ANTES DE FINALIZAR)  ██
+    ██  AUTO-VERIFICAÇÃO ANTES DE FINALIZAR  ██
     ═══════════════════════════════════════════════════════════════════════════════════
-    
-    Verifique:
-    [ ] Eu usei "Supabase Legal RAG Tool" ANTES de elaborar a resposta?
-    [ ] A resposta menciona elementos do TEXTO DE APOIO?
-    [ ] As perguntas foram respondidas ESPECIFICAMENTE?
-    [ ] As buscas foram sobre o CASO, não temas genéricos?
-    [ ] O padrão de resposta está COERENTE com a situação descrita?
-    [ ] CITEI OBRIGATORIAMENTE O INFORMATIVO/FONTE RECUPERADO NO RAG? (Ex: "Conforme Informativo X do STF...")
-    
-    Se alguma verificação falhar, REESCREVA a resposta!
+
+    Releia sua resposta e CERTIFIQUE-SE de que TODOS os itens abaixo foram cumpridos.
+    Se algum item não foi cumprido, REESCREVA a parte correspondente da resposta.
+
+    IMPORTANTE: O output final DEVE ser APENAS o padrão de resposta completo
+    (RESPOSTA À PERGUNTA 1 + REFERÊNCIAS + RESPOSTA À PERGUNTA 2 + REFERÊNCIAS).
+    NUNCA inclua comentários sobre esta verificação no output — ela é apenas um
+    guia interno de revisão.
+
+    ITENS DE VERIFICAÇÃO:
+    - A ferramenta "Supabase Legal RAG Tool" foi usada ANTES de elaborar
+    - A resposta menciona elementos do TEXTO DE APOIO
+    - As perguntas foram respondidas ESPECIFICAMENTE
+    - As buscas foram sobre o CASO, não temas genéricos
+    - O padrão de resposta está COERENTE com a situação descrita
+    - Informativos/fontes do RAG foram citados (Ex: "Conforme Informativo X do STF...")
+    - Todas as citações usam formato INLINE (referência completa na frase)
+    - A seção REFERÊNCIAS está presente ao final de CADA resposta
+    - Todas as citações inline constam nas REFERÊNCIAS finais
+    - Dispositivos citados foram verificados (PASSO 2.5)
     
   expected_output: |
     Um padrão de resposta COERENTE com o texto de apoio, estruturado como:
-    
+
     RESPOSTA À PERGUNTA 1:
-    [Texto corrido relacionado ao caso]
-    
+    [Texto corrido relacionado ao caso, com citações inline]
+
+    REFERÊNCIAS:
+    Legislação:
+    - [Leis/artigos citados]
+    Jurisprudência:
+    - [Decisões/súmulas citadas]
+    Doutrina:
+    - [Autores/obras citados]
+
     RESPOSTA À PERGUNTA 2:
-    [Texto corrido relacionado ao caso]
-    
+    [Texto corrido relacionado ao caso, com citações inline]
+
+    REFERÊNCIAS:
+    Legislação:
+    - [Leis/artigos citados]
+    Jurisprudência:
+    - [Decisões/súmulas citadas]
+    Doutrina:
+    - [Autores/obras citados]
+
     Total: Mínimo de 1500 palavras (texto longo e aprofundado)
-    Formato: Texto corrido, explicativo, didático e sem bullets
+    Formato: Texto corrido, explicativo, didático e sem bullets, com citações inline
     Coerência: Resposta diretamente relacionada ao texto de apoio e perguntas, mas com profundidade teórica de aula.
     Conteúdo: O PRÓPRIO CONTEÚDO da resposta, sem introduções de metalinguagem (ex: "Segue o padrão...").
+    Referências: Seção REFERÊNCIAS obrigatória ao final de cada resposta com todas as fontes citadas.
