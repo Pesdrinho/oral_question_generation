@@ -12,7 +12,7 @@ elaborar_questao_completa:
     - Disciplina: {disciplina}
     
     ═══════════════════════════════════════════════════════════════════════════════════
-    ██  ETAPA 0: BUSCA RAG OBRIGATÓRIA (PRIMEIRA AÇÃO!)  ██
+    ██  ETAPA 0: BUSCA NA BASE VETORIAL OBRIGATÓRIA (PRIMEIRA AÇÃO!)  ██
     ═══════════════════════════════════════════════════════════════════════════════════
     
     ⚠️⚠️⚠️ ESTA É A SUA PRIMEIRA AÇÃO — ANTES DE TUDO! ⚠️⚠️⚠️
@@ -20,12 +20,12 @@ elaborar_questao_completa:
     Use a ferramenta "Supabase Legal RAG Tool" para buscar conteúdo jurídico 
     relevante na base vetorial de {disciplina}.
     
-    EXEMPLOS DE QUERIES PARA A BUSCA RAG:
+    EXEMPLOS DE QUERIES PARA A BUSCA:
     - "temas relevantes e atuais em {disciplina}"
     - "institutos jurídicos fundamentais de {disciplina}"
     - "casos e situações práticas em {disciplina}"
     
-    O conteúdo retornado pelo RAG será a BASE FACTUAL para a criação do texto de apoio.
+    O conteúdo retornado será a BASE FACTUAL para a criação do texto de apoio.
     Você DEVE usar os temas, institutos e situações encontrados na busca como inspiração
     direta para construir a questão.
     
@@ -36,7 +36,7 @@ elaborar_questao_completa:
     ██  ETAPA 1: PESQUISA WEB - USE PARA COMPLEMENTAR  ██
     ═══════════════════════════════════════════════════════════════════════════════════
     
-    APÓS a busca RAG, use a ferramenta WebSearchTool para:
+    APÓS a busca na base vetorial, use a ferramenta WebSearchTool para:
     - Buscar NOTÍCIAS recentes sobre {disciplina}
     - Encontrar CASOS REAIS que aconteceram recentemente
     - Identificar situações fáticas REAIS para usar como inspiração
@@ -52,7 +52,7 @@ elaborar_questao_completa:
     Se o texto tiver menos de 200 palavras, o sistema REJEITARÁ automaticamente.
     Textos com menos de 150 palavras causam ERRO DE VALIDAÇÃO e reexecução.
 
-    Crie um texto de apoio (200-400 palavras) BASEADO NOS RESULTADOS DO RAG que seja:
+    Crie um texto de apoio (200-400 palavras) BASEADO NOS RESULTADOS DA BUSCA que seja:
 
     a) **Tipo do Texto** (escolha UM):
        - Situação hipotética: Caso prático fictício mas realista
@@ -64,7 +64,7 @@ elaborar_questao_completa:
        - Elementos jurídicos identificáveis IMPLICITAMENTE (não nomeados)
        - Situação que demande análise jurídica aprofundada
        - Linguagem técnica apropriada
-       - CONSTRUÍDO A PARTIR dos temas encontrados na busca RAG
+       - CONSTRUÍDO A PARTIR dos temas encontrados na busca
        - MÍNIMO ABSOLUTO: 200 palavras (conte antes de finalizar!)
 
     c) **O QUE INCLUIR:**
@@ -85,6 +85,9 @@ elaborar_questao_completa:
        ❌ Resumos ou descrições dos resultados de busca ("os resultados mostram...",
           "o conteúdo dos resultados de pesquisa aborda...", "a busca retornou...")
        ❌ Snippets de notícias colados diretamente sem elaboração
+       ❌ Termos técnicos internos como: "RAG", "busca RAG", "base vetorial",
+          "documentos retornados", "embedding", "LLM", "agente", "crew"
+          — o texto deve parecer escrito por um professor humano
        ❌ Textos genéricos de 1-2 frases — o texto DEVE ser detalhado e narrativo
     
     ═══════════════════════════════════════════════════════════════════════════════════
@@ -95,6 +98,20 @@ elaborar_questao_completa:
     Você DEVE formular EXATAMENTE 2 (DUAS) perguntas. 
     NÃO GERE 3 PERGUNTAS! NÃO GERE 1 PERGUNTA!
     Se você gerar qualquer quantidade diferente de 2 perguntas, o sistema falhará.
+    
+    ⚠️⚠️⚠️ REGRA CRÍTICA: DIVERSIDADE ENTRE PERGUNTAS ⚠️⚠️⚠️
+    As duas perguntas DEVEM tratar de ASPECTOS DIFERENTES do caso apresentado.
+    NÃO reformule a mesma ideia com palavras diferentes.
+    Cada pergunta DEVE exigir um tipo de conhecimento DISTINTO do candidato.
+    Exemplos de diversificação:
+    - Pergunta 1 sobre direito material → Pergunta 2 sobre direito processual
+    - Pergunta 1 sobre a conduta das partes → Pergunta 2 sobre a defesa do órgão público
+    - Pergunta 1 sobre conceitos jurídicos → Pergunta 2 sobre estratégias argumentativas
+    
+    ⚠️⚠️⚠️ PERSPECTIVA DO ÓRGÃO PÚBLICO ⚠️⚠️⚠️
+    Lembre-se: os candidatos buscam ingressar em órgãos públicos. SEMPRE que
+    pertinente, ao menos UMA das perguntas deve estimular a análise sob a
+    perspectiva da DEFESA DO ÓRGÃO PÚBLICO ou da atuação institucional.
     
     Formule EXATAMENTE 2 perguntas que:
     
@@ -109,7 +126,8 @@ elaborar_questao_completa:
        - Explore aspectos controvertidos
        - Teste capacidade de análise crítica
        - Demande argumentação elaborada
-       - Exemplo BOM: "Discorra sobre as possíveis teses de defesa de Maria."
+       - PREFERENCIALMENTE, explore a perspectiva da defesa do órgão público
+       - Exemplo BOM: "Quais argumentos a Fazenda Pública poderia apresentar em sua defesa?"
        - Exemplo RUIM: "Discorra sobre a tese do STJ no Tema 987 sobre..."
     
     c) **Requisitos para AMBAS as Perguntas:**
@@ -120,6 +138,8 @@ elaborar_questao_completa:
        - Entre 30-100 palavras cada
        - Graduação crescente de dificuldade
        - JAMAIS mencionar artigos, súmulas, teses ou tribunais
+       - Tratar de aspectos DIFERENTES do caso (NÃO repetir o mesmo ângulo)
+       - Abordar EXCLUSIVAMENTE temas de {disciplina} (não citar institutos de outras matérias)
     
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  VALIDAÇÃO FINAL ANTI-SPOILER (OBRIGATÓRIA ANTES DE ENVIAR!)  ██
@@ -173,24 +193,33 @@ elaborar_questao_completa:
     }
     
     **VALIDAÇÕES OBRIGATÓRIAS:**
-    - ✓ Busca RAG foi realizada (OBRIGATÓRIO!)
+    - ✓ Busca na base vetorial foi realizada (OBRIGATÓRIO!)
     - ✓ Texto de apoio entre 200-400 palavras
     - ✓ EXATAMENTE 2 perguntas
     - ✓ Cada pergunta entre 30-100 palavras
     - ✓ Tipo de texto de apoio válido
     - ✓ NENHUM artigo, súmula, tema ou tribunal mencionado
+    - ✓ As 2 perguntas tratam de ASPECTOS DIFERENTES do caso
+    - ✓ NENHUM termo técnico interno ("RAG", "base vetorial", "LLM", etc.) no texto
+    - ✓ Todos os institutos mencionados pertencem a {disciplina}
+    - ✓ Citações de trechos usam "[...]" para indicar supressões
   
   expected_output: |
     Uma questão jurídica completa estruturada no modelo QuestionCrewOutput, contendo:
     - Texto de apoio contextualizado (200-400 palavras) SEM dispositivos legais
     - Tipo do texto de apoio
     - EXATAMENTE 2 perguntas estruturadas (30-100 palavras cada) SEM mencionar artigos/teses
+    - Perguntas que tratem de ASPECTOS DIFERENTES do caso
     - Tópicos de avaliação hierarquizados
+    - Perspectiva adequada para candidatos a órgãos públicos
     
     O enunciado NÃO deve conter respostas, pistas de solução, ou menção a 
     dispositivos legais, súmulas ou jurisprudência específica.
     
-    O texto de apoio DEVE ter sido construído com base nos resultados da busca RAG.
+    O texto NÃO deve conter termos técnicos internos como "RAG", "busca vetorial",
+    "LLM", "agente" ou qualquer referência ao processo de geração da questão.
+    
+    O texto de apoio DEVE ter sido construído com base nos resultados da busca.
     
     O output será automaticamente estruturado em JSON pelo CrewAI usando o modelo 
     Pydantic QuestionCrewOutput.

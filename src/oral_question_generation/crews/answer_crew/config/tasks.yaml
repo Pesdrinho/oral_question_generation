@@ -33,10 +33,10 @@ elaborar_padrao_resposta:
     {institutos_juridicos}
     
     QUERIES SUGERIDAS:
-    - Para RAG: {query_sugerida_rag}
+    - Para base vetorial: {query_sugerida_rag}
     - Para Web: {query_sugerida_web}
     
-    CONTEXTO RAG DA ETAPA ANTERIOR (use como base adicional):
+    CONTEXTO DA ETAPA ANTERIOR (use como base adicional):
     {contexto_rag_anterior}
     
     ═══════════════════════════════════════════════════════════════════════════════════
@@ -53,24 +53,24 @@ elaborar_padrao_resposta:
     Não dê uma aula teórica genérica desconectada, mas EXPLIQUE os conceitos aplicados como uma aula.
     
     ═══════════════════════════════════════════════════════════════════════════════════
-    ██  PASSO 2: BUSCA RAG OBRIGATÓRIA (PRIMEIRA AÇÃO DE BUSCA!)  ██
+    ██  PASSO 2: BUSCA NA BASE VETORIAL OBRIGATÓRIA (PRIMEIRA AÇÃO DE BUSCA!)  ██
     ═══════════════════════════════════════════════════════════════════════════════════
     
     ⚠️⚠️⚠️ SUA PRIMEIRA AÇÃO DE BUSCA deve ser usar "Supabase Legal RAG Tool" ⚠️⚠️⚠️
     
     Use a query sugerida ou crie uma baseada nos temas do texto de apoio:
-    - Query RAG: "{query_sugerida_rag}"
+    - Query: "{query_sugerida_rag}"
     
     REGRA DE OURO: Suas queries de busca DEVEM conter termos do texto de apoio!
     
     ✅ EXEMPLO CORRETO:
        Se o caso é sobre "intervenção federal em município por crise de saúde":
-       - Query RAG: "intervenção federal município saúde"
+       - Query: "intervenção federal município saúde"
     
     ❌ EXEMPLO ERRADO:
        - Query sobre "telecomunicações" quando o caso é sobre saúde
     
-    Após a busca RAG, você PODE complementar com a Web Search Tool se necessário.
+    Após a busca na base vetorial, você PODE complementar com a Web Search Tool se necessário.
 
     LIMITE DE BUSCAS (para otimização de tempo):
     - Máximo 2 buscas no "Supabase Legal RAG Tool"
@@ -82,19 +82,19 @@ elaborar_padrao_resposta:
 
     Após as buscas do Passo 2, ANTES de redigir a resposta:
 
-    1. Liste os dispositivos legais encontrados nos resultados RAG
+    1. Liste os dispositivos legais encontrados nos resultados
        (artigos, súmulas, teses, precedentes)
 
     2. Para os dispositivos MAIS IMPORTANTES que pretende citar:
-       - Faça 1 busca RAG extra específica para confirmar
+       - Faça 1 busca extra específica para confirmar
          (ex: query "art. 37 CF princípios administração pública")
-       - Se não encontrar no RAG, faça 1 busca web extra
+       - Se não encontrar na base vetorial, faça 1 busca web extra
 
     3. Classifique cada dispositivo:
        - CONFIRMADO: encontrado em pelo menos 2 buscas → citar com referência completa
        - NÃO CONFIRMADO: encontrado em apenas 1 busca → citar com cautela ou usar princípios gerais
 
-    LIMITE: máximo 1 busca RAG extra + 1 busca web extra para verificação.
+    LIMITE: máximo 1 busca extra na base vetorial + 1 busca web extra para verificação.
     Priorize verificar os dispositivos mais centrais para a resposta.
 
     ═══════════════════════════════════════════════════════════════════════════════════
@@ -143,7 +143,7 @@ elaborar_padrao_resposta:
     ═══════════════════════════════════════════════════════════════════════════════════
     
     ✅ PERMITIDO E OBRIGATÓRIO:
-    - Citar o NÚMERO DO INFORMATIVO ou NOME DA FONTE recuperada no RAG (Ex: "Conforme decidido no Informativo nº XXX do STF...", "De acordo com a Tese de Repercussão Geral...")
+    - Citar o NÚMERO DO INFORMATIVO ou NOME DA FONTE recuperada na busca (Ex: "Conforme decidido no Informativo nº XXX do STF...", "De acordo com a Tese de Repercussão Geral...")
     - Citar dispositivos recuperados das ferramentas (com fonte)
     - Usar princípios gerais do direito
     - Relacionar a resposta aos FATOS do texto de apoio
@@ -165,6 +165,63 @@ elaborar_padrao_resposta:
     Ao citar qualquer conceito, lei ou jurisprudência, EXPLIQUE-O DETALHADAMENTE, como um professor ensinando a um aluno que está aprendendo o tema pela primeira vez.
     Não seja sucinto. Aprofunde-se nos fundamentos teóricos de cada ponto mencionado, sempre conectando com o caso prático.
     O texto deve ser denso, rico em informações e extremamente didático.
+    
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  PERSPECTIVA DA DEFESA DO ÓRGÃO PÚBLICO  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
+    
+    O padrão de resposta é destinado a candidatos que buscam ingressar em ÓRGÃOS
+    PÚBLICOS. Quando pertinente, a resposta deve:
+    - Apresentar a perspectiva da DEFESA DO ÓRGÃO PÚBLICO ou da atuação institucional
+    - Argumentar como um futuro servidor/membro do órgão argumentaria
+    - Abordar os fundamentos que sustentam a posição do Estado quando aplicável
+    - Equilibrar a análise sem favorecer unilateralmente o particular
+    
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  FILTRO DE MATÉRIA — EXCLUSIVIDADE DE {disciplina}  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
+    
+    A resposta DEVE abordar EXCLUSIVAMENTE temas de {disciplina}.
+    Se um documento recuperado tratar de outra matéria, IGNORE-O.
+    NÃO cite institutos, teses ou conceitos de outras disciplinas jurídicas,
+    exceto quando estritamente necessário para contextualizar o caso.
+    
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  TERMOS TÉCNICOS INTERNOS PROIBIDOS NO CONTEÚDO  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
+    
+    O padrão de resposta NUNCA deve conter termos que revelem o processo
+    interno de geração. São ABSOLUTAMENTE PROIBIDOS:
+    
+    ❌ "RAG", "busca RAG", "ferramenta RAG", "resultados do RAG"
+    ❌ "base vetorial", "busca vetorial", "embedding"
+    ❌ "LLM", "modelo de linguagem", "IA", "inteligência artificial"
+    ❌ "crew", "agente", "ferramenta de busca" (no contexto de IA)
+    ❌ "os documentos retornados", "os resultados da pesquisa"
+    ❌ "resultado da busca RAG", "conteúdo retornado"
+    
+    SUBSTITUIÇÕES CORRETAS:
+    - Em vez de "conforme resultado da busca RAG", escreva: "Conforme decidido..."
+    - Em vez de "o RAG retornou que...", escreva: "De acordo com a jurisprudência..."
+    - O texto deve parecer escrito por um professor humano especialista
+    
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  CITAÇÃO CORRETA DE DOCUMENTOS E RECORTES  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
+    
+    Ao reescrever integralmente ou citar trechos de documentos recuperados:
+    
+    ✅ OBRIGATÓRIO:
+    - Use reticências entre colchetes para indicar supressões: "[...] texto [...]" 
+    - Indique claramente que o trecho é um recorte do texto original
+    - Exemplo: "[...] foi decidido pelo STF que a norma [...] deve ser
+      interpretada em conformidade com a Constituição [...]"
+    - Traga as partes relevantes dos documentos de forma clara e com pontuação correta
+    
+    ❌ PROIBIDO:
+    - Copiar trechos sem indicar que são recortes
+    - Omitir partes sem usar "[...]" para sinalizar a supressão
+    - Apresentar recortes como se fossem textos completos
 
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  AUTO-VERIFICAÇÃO ANTES DE FINALIZAR  ██
@@ -184,11 +241,15 @@ elaborar_padrao_resposta:
     - As perguntas foram respondidas ESPECIFICAMENTE
     - As buscas foram sobre o CASO, não temas genéricos
     - O padrão de resposta está COERENTE com a situação descrita
-    - Informativos/fontes do RAG foram citados (Ex: "Conforme Informativo X do STF...")
+    - Informativos/fontes foram citados adequadamente (Ex: "Conforme Informativo X do STF...")
     - Todas as citações usam formato INLINE (referência completa na frase)
     - A seção REFERÊNCIAS está presente ao final de CADA resposta
     - Todas as citações inline constam nas REFERÊNCIAS finais
     - Dispositivos citados foram verificados (PASSO 2.5)
+    - A resposta adotou perspectiva adequada para candidatos a órgãos públicos
+    - NÃO há termos técnicos internos ("RAG", "base vetorial", "LLM", "agente", "crew")
+    - Trechos literais de documentos usam "[...]" para indicar supressões
+    - Todo o conteúdo aborda EXCLUSIVAMENTE temas de {disciplina}
     
   expected_output: |
     Um padrão de resposta COERENTE com o texto de apoio, estruturado como:
