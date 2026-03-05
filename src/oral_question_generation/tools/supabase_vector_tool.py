@@ -243,16 +243,13 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                 # Buscar no Supabase usando RPC (função match_legal_documents)
                 results = self._search_vectors(query_embedding, tipo, area, disciplina)
                 
-                # Fallback: se nenhum resultado com filtros, tentar sem filtros de área/disciplina
+                # Se nenhum resultado com filtros, apenas logar (NÃO fazer fallback sem filtro de área)
                 if not results and (area or disciplina):
                     if LOGGER_AVAILABLE:
                         global_logger.warning(
                             f"⚠️ RAG: Nenhum documento encontrado com filtros (area={area}, disciplina={disciplina}). "
-                            f"Tentando busca sem filtros de área..."
+                            f"Não será feito fallback sem filtro de área para evitar contaminação entre matérias."
                         )
-                    results = self._search_vectors(query_embedding, tipo=tipo, area=None, disciplina=None)
-                    if results and LOGGER_AVAILABLE:
-                        global_logger.info(f"✅ RAG Fallback: {len(results)} documento(s) encontrado(s) sem filtro de área")
                 
                 # Armazenar resultados brutos para captura pela camada de observabilidade
                 self._last_results = results or []
@@ -305,9 +302,12 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
             if tipo:
                 metadata_filter["tipo"] = tipo
             if area:
-                metadata_filter["area_direito"] = area
-            if disciplina:
-                metadata_filter["area_direito"] = disciplina
+                metadata_filter["area"] = area
+            elif disciplina:
+                metadata_filter["area"] = disciplina
+
+            # Buscar mais resultados do que o necessário para compensar filtragem pós-busca
+            fetch_count = self.max_results * 3 if (area or disciplina) else self.max_results
 
             # Chamar função RPC de matching
             # A função match_legal_documents deve existir no Supabase
@@ -316,16 +316,38 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                     "match_legal_documents",
                     {
                         "query_embedding": query_embedding,
-                        "match_count": self.max_results,
+                        "match_count": fetch_count,
                         "filter": metadata_filter if metadata_filter else {}
                     }
                 ).execute()
                 
-                return response.data or []
+                results = response.data or []
                 
             except Exception:
                 # Fallback: busca direta na tabela (menos eficiente)
-                return self._search_direct(query_embedding, tipo, area, disciplina)
+                results = self._search_direct(query_embedding, tipo, area, disciplina)
+            
+            # Filtro pós-busca por área: garantir que apenas documentos da área correta sejam retornados
+            area_filtro = area or disciplina
+            if area_filtro and results:
+                filtered = []
+                for r in results:
+                    doc_area = (r.get("metadata", {}) or {}).get("area", "")
+                    if doc_area and doc_area.lower() == area_filtro.lower():
+                        filtered.append(r)
+                
+                if LOGGER_AVAILABLE:
+                    removed = len(results) - len(filtered)
+                    if removed > 0:
+                        global_logger.info(
+                            f"🔒 [RAG] Filtro pós-busca: {removed} documento(s) de outras áreas removido(s). "
+                            f"Mantidos: {len(filtered)} documento(s) da área '{area_filtro}'"
+                        )
+                
+                results = filtered
+            
+            # Limitar ao max_results após filtragem
+            return results[:self.max_results]
         
         def _search_direct(
             self,
@@ -387,14 +409,14 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
             """
             if not results:
                 return f"""
-=== BUSCA RAG: '{query}' ===
+                            === BUSCA RAG: '{query}' ===
 
-NENHUM DOCUMENTO ENCONTRADO na base de conhecimento.
+                            NENHUM DOCUMENTO ENCONTRADO na base de conhecimento.
 
-IMPORTANTE: Como nenhum documento foi encontrado, você NÃO DEVE citar
-legislação ou jurisprudência específica sobre este tema no padrão de resposta.
-Limite-se a princípios gerais ou indique que requer pesquisa adicional.
-"""
+                            IMPORTANTE: Como nenhum documento foi encontrado, você NÃO DEVE citar
+                            legislação ou jurisprudência específica sobre este tema no padrão de resposta.
+                            Limite-se a princípios gerais ou indique que requer pesquisa adicional.
+                        """
             
             formatted = f"=== BUSCA RAG: '{query}' ===\n\n"
             formatted += f"📚 {len(results)} DOCUMENTOS ENCONTRADOS\n\n"
