@@ -156,7 +156,9 @@ elaborar_padrao_resposta:
     - Ignorar as perguntas formuladas
     - Entregar uma "análise do padrão de resposta" ou "comentários sobre a resposta". O TEXTO DEVE SER A PRÓPRIA RESPOSTA.
     - Usar metalinguagem como "Este padrão de resposta visa...", "A resposta aborda...". Escreva DIRETO O CONTEÚDO.
-
+    - UTILIZAR QUALQUER DOCUMENTO OU INFORMAÇÃO RETORNADA PELO RAG SE A "ÁREA" OU "DISCIPLINA DO DOC" FOR DIFERENTE DA DISCIPLINA ATUAL DA QUESTÃO ({disciplina}).
+    - COPIAR E COLAR a formatação crua das ferramentas de busca (Ex: gerar blocos repetitivos com "RESULTADO 1...", "FONTE: ...", "CONTEÚDO: ..."). As referências devem ser listadas de forma natural, orgânica e limpa sem metadados de máquina. Em hipótese alguma gere longas sequências numéricas (como RESULTADO 4, 5, 6...).
+    
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  OBJETIVO GERAL DO PADRÃO DE RESPOSTA ██
     ═══════════════════════════════════════════════════════════════════════════════════

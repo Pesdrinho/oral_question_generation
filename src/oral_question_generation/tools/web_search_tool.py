@@ -220,7 +220,7 @@ Exemplo: "jurisprudência direito trabalhista" """
                 
                 payload = {
                     "q": enhanced_query,
-                    "num": 5,
+                    "num": 2,
                     "hl": "pt-br",
                     "gl": "br"
                 }
@@ -254,22 +254,22 @@ Exemplo: "jurisprudência direito trabalhista" """
             output = f"BUSCA: {query}\n\n"
             results_processed = 0
             
-            for i, result in enumerate(results[:3], 1):
+            for i, result in enumerate(results[:2], 1):
                 try:
                     fonte = result.get("link", "Fonte não disponível")
                     titulo = result.get("title", "Sem título")
                     conteudo = result.get("snippet", "Conteúdo não disponível")
                     
-                    output += f"RESULTADO {i}:\n"
-                    output += f"FONTE: {fonte}\n"
-                    output += f"TÍTULO: {titulo}\n" 
-                    output += f"CONTEÚDO: {conteudo}\n"
+                    output += f"[Página Web {i}]\n"
+                    output += f"Site: {fonte}\n"
+                    output += f"Artigo: {titulo}\n" 
+                    output += f"Texto: {conteudo}\n"
                     output += "-" * 50 + "\n"
                     
                     results_processed += 1
                     
                 except Exception as e:
-                    websearch_logger.warning(f"ERRO AO PROCESSAR RESULTADO {i}: {str(e)}")
+                    websearch_logger.warning(f"ERRO AO PROCESSAR PÁGINA {i}: {str(e)}")
                     # Ignorar resultados com erro e continuar
                     continue
             
@@ -280,22 +280,16 @@ Exemplo: "jurisprudência direito trabalhista" """
             """Gera resposta simulada quando API não está disponível."""
             base_content = f"""BUSCA: {query}
 
-RESULTADO 1:
-FONTE: https://www.stf.jus.br/portal/jurisprudencia/
-TÍTULO: Jurisprudência STF - {query}
-CONTEÚDO: Informações relevantes do Supremo Tribunal Federal sobre {query}. Este é um resultado simulado para demonstração.
+[Página Web 1]
+Site: https://www.stf.jus.br/portal/jurisprudencia/
+Artigo: Jurisprudência STF - {query}
+Texto: Informações relevantes do Supremo Tribunal Federal sobre {query}. Este é um resultado simulado para demonstração.
 --------------------------------------------------
 
-RESULTADO 2:
-FONTE: https://www.stj.jus.br/sites/portalp/Inicio
-TÍTULO: Superior Tribunal de Justiça - {query}
-CONTEÚDO: Decisões e orientações do STJ relacionadas a {query}. Resultado simulado para fins de teste.
---------------------------------------------------
-
-RESULTADO 3:
-FONTE: https://www.planalto.gov.br/ccivil_03/leis/
-TÍTULO: Legislação - {query}
-CONTEÚDO: Legislação brasileira pertinente ao tema {query}. Conteúdo simulado.
+[Página Web 2]
+Site: https://www.stj.jus.br/sites/portalp/Inicio
+Artigo: Superior Tribunal de Justiça - {query}
+Texto: Decisões e orientações do STJ relacionadas a {query}. Resultado simulado para fins de teste.
 --------------------------------------------------
 
 OBSERVAÇÃO: API de busca não configurada ou com erro."""

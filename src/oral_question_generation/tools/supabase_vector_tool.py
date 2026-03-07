@@ -430,7 +430,8 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                 referencia = metadata.get("referencia_caso", "")
                 tema = metadata.get("tema", "")
                 ano = metadata.get("ano", "")
-                area = metadata.get("area_direito", "")
+                area = metadata.get("area") or metadata.get("area_direito", "")
+                disciplina_doc = metadata.get("disciplina", "")
                 secao = metadata.get("secao_documento", "")
                 fonte = metadata.get("source_file") or metadata.get("source", "Fonte não identificada")
                 link = metadata.get("link_caso", "")
@@ -446,7 +447,9 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                 if ano:
                     formatted += f"📅 ANO: {ano}\n"
                 if area:
-                    formatted += f"⚖️ AREA: {area}\n"
+                    formatted += f"⚖️ ÁREA: {area}\n"
+                if disciplina_doc:
+                    formatted += f"📚 DISCIPLINA DO DOC: {disciplina_doc}\n"
                 if secao:
                     formatted += f"📑 SECAO: {secao}\n"
                 formatted += f"🔗 FONTE: {fonte}\n"
@@ -458,10 +461,11 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                 formatted += f"\n📝 CONTEÚDO:\n{content}\n\n"
             
             formatted += """
-=== INSTRUÇÕES DE USO ===
+=== INSTRUÇÕES DE USO (RAG) ===
 ✅ Você PODE citar os dispositivos e precedentes listados acima
 ✅ Transcreva literalmente quando necessário
 ❌ NÃO cite dispositivos que NÃO aparecem nesta busca
+❌ REGRA CRÍTICA: Verifique a "ÁREA" ou "DISCIPLINA DO DOC" de cada resultado acima. Se PERTENCER A UMA DISCIPLINA DIFERENTE do seu contexto atual, IGNORE TOTALMENTE o documento. Ele foi retornado por engano no fallback e não deve ser usado.
 """
             
             return formatted
