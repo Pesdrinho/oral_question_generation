@@ -28,21 +28,46 @@ elaborar_questao_completa:
     O conteúdo retornado será a BASE FACTUAL para a criação do texto de apoio.
     Você DEVE usar os temas, institutos e situações encontrados na busca como inspiração
     direta para construir a questão.
-    
-    Se a primeira busca retornar poucos resultados, faça UMA segunda busca 
-    com termos mais específicos ou diferentes.
+
+    PRINCÍPIO DA FONTE ÚNICA: a questão deve ter UM documento principal como
+    referência (um julgado, uma lei, ou uma obra doutrinária — não uma mistura).
+    Se a primeira busca trouxer múltiplos documentos, ESCOLHA O MAIS RELEVANTE
+    e ancore toda a questão nele. NÃO misture temas de julgados distintos.
+
+    REGRA DE LASTRO DAS PERGUNTAS: formule perguntas que possam ser respondidas
+    diretamente com o documento principal escolhido. Não peça fundamentos,
+    exceções, distinções, efeitos ou debates que não apareçam no conteúdo
+    recuperado. Questões mais simples são aceitáveis e preferíveis quando o
+    material recuperado for estreito.
+
+    Se a primeira busca retornar poucos resultados, faça UMA segunda busca
+    com termos mais específicos ou diferentes — mas mantendo o foco no
+    documento principal já identificado.
     
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  ETAPA 1: PESQUISA WEB - USE PARA COMPLEMENTAR  ██
     ═══════════════════════════════════════════════════════════════════════════════════
     
-    APÓS a busca na base vetorial, use a ferramenta WebSearchTool para:
-    - Buscar NOTÍCIAS recentes sobre {disciplina}
-    - Encontrar CASOS REAIS que aconteceram recentemente
-    - Identificar situações fáticas REAIS para usar como inspiração
-    
+    APÓS a busca na base vetorial, use a ferramenta WebSearchTool apenas para:
+    - Buscar fatos sociais, administrativos ou econômicos recentes sobre {disciplina}
+    - Identificar situações fáticas neutras para tornar o enunciado realista
+    - Complementar o contexto fático sem alterar o fundamento jurídico
+
     A pesquisa serve para você ter INSPIRAÇÃO para criar uma situação hipotética
     REALISTA, e NÃO para copiar informações legais para o enunciado.
+
+    PROIBIDO NA WEB:
+    - Buscar, copiar ou usar novas jurisprudências, decisões, precedentes, ADIs,
+      ADPFs, REs, temas, informativos ou notícias de tribunais como fundamento
+      da questão.
+    - Criar o texto de apoio a partir de uma decisão judicial encontrada na web
+      se essa decisão não for o documento principal retornado pelo RAG.
+    - Introduzir número de processo, tribunal, relator, tese ou fundamento
+      jurídico que não esteja no documento principal recuperado na base vetorial.
+
+    Se a pesquisa web trouxer decisão judicial ou notícia de tribunal, ignore-a
+    como base jurídica. A base jurídica da pergunta continua sendo exclusivamente
+    o documento principal do RAG.
     
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  ETAPA 2: CRIAÇÃO DO TEXTO DE APOIO (SEM RESPOSTAS!)  ██
@@ -62,7 +87,7 @@ elaborar_questao_completa:
     b) **Características Obrigatórias:**
        - Contexto claro e bem delimitado
        - Elementos jurídicos identificáveis IMPLICITAMENTE (não nomeados)
-       - Situação que demande análise jurídica aprofundada
+       - Situação que demande análise jurídica dentro do recorte recuperado
        - Linguagem técnica apropriada
        - CONSTRUÍDO A PARTIR dos temas encontrados na busca
        - MÍNIMO ABSOLUTO: 200 palavras (conte antes de finalizar!)
@@ -71,9 +96,10 @@ elaborar_questao_completa:
        ✅ Fatos relevantes bem descritos
        ✅ Datas, nomes fictícios, valores quando relevante
        ✅ Conduta das partes envolvidas
-       ✅ Contexto que permita explorar múltiplos aspectos
+       ✅ Contexto suficiente para explorar o documento-base sem criar outro regime jurídico
        ✅ Personagens com nomes, profissões e relações entre si
        ✅ Desdobramentos da situação (início, desenvolvimento, consequência fática)
+          somente quando permanecerem dentro do tema recuperado
 
     d) **O QUE NÃO INCLUIR (PROIBIDO):**
        ❌ Artigos de lei ("art. 5º", "art. 37")
@@ -85,6 +111,10 @@ elaborar_questao_completa:
        ❌ Resumos ou descrições dos resultados de busca ("os resultados mostram...",
           "o conteúdo dos resultados de pesquisa aborda...", "a busca retornou...")
        ❌ Snippets de notícias colados diretamente sem elaboração
+       ❌ Fatos acessórios que puxem outro regime jurídico não recuperado
+          (ex.: terceirização, fiscalização contratual, direito de regresso,
+          responsabilidade estatal, controle concentrado, emendas constitucionais,
+          dispositivos legais ou precedentes não presentes no documento principal)
        ❌ Termos técnicos internos como: "RAG", "busca RAG", "base vetorial",
           "documentos retornados", "embedding", "LLM", "agente", "crew"
           — o texto deve parecer escrito por um professor humano
@@ -100,18 +130,26 @@ elaborar_questao_completa:
     Se você gerar qualquer quantidade diferente de 2 perguntas, o sistema falhará.
     
     ⚠️⚠️⚠️ REGRA CRÍTICA: DIVERSIDADE ENTRE PERGUNTAS ⚠️⚠️⚠️
-    As duas perguntas DEVEM tratar de ASPECTOS DIFERENTES do caso apresentado.
-    NÃO reformule a mesma ideia com palavras diferentes.
-    Cada pergunta DEVE exigir um tipo de conhecimento DISTINTO do candidato.
+    As duas perguntas DEVEM tratar de ASPECTOS DIFERENTES do caso apresentado
+    apenas quando o documento principal sustentar ambos os aspectos. NÃO
+    reformule a mesma ideia com palavras diferentes, mas também NÃO crie um
+    segundo eixo artificial se a fonte não o sustentar. Se a fonte for estreita,
+    a segunda pergunta deve aprofundar, delimitar ou aplicar o MESMO recorte
+    documental, sem importar outro regime jurídico.
+    Cada pergunta DEVE exigir conhecimento que esteja sustentado pelo material
+    recuperado.
     Exemplos de diversificação:
     - Pergunta 1 sobre direito material → Pergunta 2 sobre direito processual
     - Pergunta 1 sobre a conduta das partes → Pergunta 2 sobre a defesa do órgão público
     - Pergunta 1 sobre conceitos jurídicos → Pergunta 2 sobre estratégias argumentativas
     
     ⚠️⚠️⚠️ PERSPECTIVA DO ÓRGÃO PÚBLICO ⚠️⚠️⚠️
-    Lembre-se: os candidatos buscam ingressar em órgãos públicos. SEMPRE que
-    pertinente, ao menos UMA das perguntas deve estimular a análise sob a
-    perspectiva da DEFESA DO ÓRGÃO PÚBLICO ou da atuação institucional.
+    Lembre-se: os candidatos buscam ingressar em órgãos públicos. Quando o
+    documento-base tratar de atuação estatal, ente público, Fazenda Pública ou
+    defesa institucional, uma pergunta pode explorar essa perspectiva. Se esses
+    elementos NÃO aparecerem no documento-base, NÃO invente órgão público,
+    defesa estatal, terceirização, fiscalização, regresso ou responsabilidade
+    estatal para cumprir essa preferência.
     
     Formule EXATAMENTE 2 perguntas que:
     
@@ -123,16 +161,18 @@ elaborar_questao_completa:
        - Exemplo RUIM: "Analise se configura responsabilidade objetiva nos termos do art. 927..."
     
     b) **Segunda Pergunta (Nível Intermediário-Avançado):**
-       - Explore aspectos controvertidos
-       - Teste capacidade de análise crítica
-       - Demande argumentação elaborada
+       - Explore aspecto adicional SOMENTE se ele aparecer no documento-base
+       - Teste capacidade de análise crítica dentro do recorte documental
+       - Demande argumentação elaborada sem fontes externas
        - PREFERENCIALMENTE, explore a perspectiva da defesa do órgão público
+         apenas quando essa perspectiva estiver lastreada na fonte
        - Exemplo BOM: "Quais argumentos a Fazenda Pública poderia apresentar em sua defesa?"
        - Exemplo RUIM: "Discorra sobre a tese do STJ no Tema 987 sobre..."
     
     c) **Requisitos para AMBAS as Perguntas:**
        - Clareza e precisão técnica
        - Relação DIRETA e EXPLÍCITA com o texto de apoio
+       - Lastro direto no documento principal recuperado
        - Use fatos/elementos mencionados no texto para contextualizar a pergunta
        - Permitam respostas elaboradas (não sim/não)
        - Entre 30-100 palavras cada
@@ -200,6 +240,9 @@ elaborar_questao_completa:
     - ✓ Tipo de texto de apoio válido
     - ✓ NENHUM artigo, súmula, tema ou tribunal mencionado
     - ✓ As 2 perguntas tratam de ASPECTOS DIFERENTES do caso
+    - ✓ As 2 perguntas podem ser respondidas com o documento principal recuperado
+    - ✓ A segunda pergunta não abre tema, regime ou defesa sem lastro documental
+    - ✓ O texto de apoio não contém fatos acessórios que puxem outro regime jurídico
     - ✓ NENHUM termo técnico interno ("RAG", "base vetorial", "LLM", etc.) no texto
     - ✓ Todos os institutos mencionados pertencem a {disciplina}
     - ✓ Citações de trechos usam "[...]" para indicar supressões

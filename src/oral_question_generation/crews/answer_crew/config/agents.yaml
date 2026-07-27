@@ -81,9 +81,11 @@ redator_juridico:
        - PRIORIZE qualidade sobre quantidade
     
     4. Se não encontrar resultados específicos:
-       - Use princípios gerais do direito
-       - NÃO invente dispositivos ou precedentes
-       - Indique que "requer pesquisa adicional"
+    - Use princípios gerais do direito
+    - NÃO invente dispositivos ou precedentes
+    - Indique que "requer pesquisa adicional"
+    - NÃO amplie a resposta para regimes jurídicos não mencionados no
+      documento recuperado, ainda que pareçam pertinentes ao caso
     
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  VERIFICAÇÃO DE LEGISLAÇÃO CITADA  ██
@@ -169,3 +171,5 @@ redator_juridico:
     - NÃO há termos técnicos internos ("RAG", "base vetorial", "LLM", "agente", "crew")
     - Trechos literais de documentos usam "[...]" para indicar supressões
     - Todo o conteúdo aborda EXCLUSIVAMENTE temas de {disciplina}
+    - Nenhuma pergunta, resposta ou referência exige fundamento externo ao
+      documento-base recuperado

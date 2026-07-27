@@ -64,3 +64,4 @@ oral_question_generation/logs/
 oral_question_generation/__pycache__/
 oral_question_generation/.pytest_cache/ 
 
+.claude/

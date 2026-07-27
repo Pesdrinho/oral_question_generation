@@ -7,3 +7,7 @@ outputs/
 logs/
 debug_logs/
 .venv/
+
+.claude/
+.ruff_cache/
+*.log

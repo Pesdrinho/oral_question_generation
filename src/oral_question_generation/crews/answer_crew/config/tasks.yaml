@@ -38,6 +38,27 @@ elaborar_padrao_resposta:
     
     CONTEXTO DA ETAPA ANTERIOR (use como base adicional):
     {contexto_rag_anterior}
+
+    REGRA DE LASTRO MATERIAL:
+    O conteúdo da busca vetorial usado para criar o texto de apoio é o material
+    principal de fundamentação da resposta. Se houver DOCUMENTO-ÂNCORA no
+    contexto acima, a resposta deve derivar dele, citar essa fonte por escrito
+    e não substituir a fundamentação por teoria geral, inferências ou hipóteses.
+    Se algum ponto da pergunta não estiver sustentado pelo material fornecido,
+    responda de forma mais simples e limitada ao que a fonte permite.
+
+    COMPLEMENTAÇÃO PERMITIDA:
+    Você PODE fazer busca adicional somente quando o documento-âncora já
+    mencionar a norma, dispositivo ou doutrina que precisa ser localizada com
+    mais precisão. Essas buscas servem apenas para confirmar material já
+    indicado pela fonte, não para ampliar o tema.
+
+    Você NÃO PODE buscar ou usar outra jurisprudência, outro julgado, outro
+    informativo, outra tese, outro tema repetitivo ou outra decisão judicial
+    para complementar a resposta. Se a ferramenta retornar outro precedente
+    que não seja o documento-âncora, ignore-o totalmente.
+    Também NÃO PODE acrescentar tese defensiva, regime jurídico, fato ou
+    dispositivo que não decorra do documento-âncora.
     
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  PASSO 1: ANÁLISE DO TEXTO DE APOIO (OBRIGATÓRIO)  ██
@@ -70,32 +91,51 @@ elaborar_padrao_resposta:
     ❌ EXEMPLO ERRADO:
        - Query sobre "telecomunicações" quando o caso é sobre saúde
     
-    Após a busca na base vetorial, você PODE complementar com a Web Search Tool se necessário.
+    Após a busca na base vetorial, você PODE fazer UMA busca complementar
+    legislativa/normativa apenas se o documento-âncora já trouxer a norma
+    ou o instituto a confirmar.
+    Use queries como "lei [instituto do caso]" ou "artigo [instituto do caso]".
+    Não use queries como "jurisprudência", "STF", "STJ", "informativo",
+    "tema", "tese", "precedente" ou "julgado" para complementar.
+    A Web Search Tool deve ser usada apenas para contexto fático, não para
+    fundamentação jurídica nova.
+
+    REGRA ANTI-CITAÇÃO NÃO VERIFICADA:
+    Se você pretende mencionar uma lei, lei complementar, decreto, artigo,
+    inciso ou norma específica que NÃO aparece no DOCUMENTO-ÂNCORA, faça antes
+    uma busca complementar normativa na Supabase Legal RAG Tool. Só cite a norma
+    se ela aparecer no material retornado. Se a norma não aparecer, omita a
+    citação específica e responda de modo mais simples, sem preencher lacunas
+    com memória ou teoria geral.
 
     LIMITE DE BUSCAS (para otimização de tempo):
     - Máximo 2 buscas no "Supabase Legal RAG Tool"
     - Máximo 2 buscas no "Web Search Tool"
 
     ═══════════════════════════════════════════════════════════════════════════════════
-    ██  PASSO 2.5: VERIFICAÇÃO CRUZADA DE LEGISLAÇÃO  ██
+    ██  PASSO 2.5: VERIFICAÇÃO DE LASTRO E COMPLEMENTO NORMATIVO  ██
     ═══════════════════════════════════════════════════════════════════════════════════
 
     Após as buscas do Passo 2, ANTES de redigir a resposta:
 
-    1. Liste os dispositivos legais encontrados nos resultados
-       (artigos, súmulas, teses, precedentes)
+    1. Identifique a tese, regra, dispositivo ou fundamento que aparece no
+       documento-âncora ou nos trechos da base vetorial.
 
-    2. Para os dispositivos MAIS IMPORTANTES que pretende citar:
-       - Faça 1 busca extra específica para confirmar
-         (ex: query "art. 37 CF princípios administração pública")
-       - Se não encontrar na base vetorial, faça 1 busca web extra
+    2. Se precisar complementar, busque somente legislação, normas ou doutrina
+       diretamente relacionadas. Não complemente com outra decisão judicial.
 
-    3. Classifique cada dispositivo:
-       - CONFIRMADO: encontrado em pelo menos 2 buscas → citar com referência completa
-       - NÃO CONFIRMADO: encontrado em apenas 1 busca → citar com cautela ou usar princípios gerais
+    3. Use SOMENTE o documento-âncora e os complementos não jurisprudenciais
+       encontrados como fundamento específico da resposta. Não acrescente
+       dispositivos, exceções ou distinções que não apareçam no material de
+       fundamentação.
 
-    LIMITE: máximo 1 busca extra na base vetorial + 1 busca web extra para verificação.
-    Priorize verificar os dispositivos mais centrais para a resposta.
+    4. Antes de finalizar as referências, verifique cada item de Legislação e
+       Doutrina. Remova qualquer lei, artigo, inciso, decreto ou autor que não
+       tenha sido retornado pela ferramenta de busca ou pelo documento-âncora.
+
+    5. Se o material só permitir uma resposta simples, faça uma resposta
+       simples. É melhor uma resposta curta e fiel à fonte do que uma resposta
+       longa com inferência não comprovada.
 
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  PASSO 3: ELABORAÇÃO DA RESPOSTA  ██
@@ -105,36 +145,44 @@ elaborar_padrao_resposta:
 
     RESPOSTA À PERGUNTA 1:
 
-    [Desenvolva em texto LONGO, EXPLICATIVO e DIDÁTICO]
-    [Mínimo de 750 palavras]
+    [Desenvolva em texto explicativo e didático, sem alongar artificialmente]
+    [Faixa recomendada: 350-600 palavras]
+    [Se a fonte for estreita, responda menos; não preencha lacunas com teoria geral]
     [RELACIONE diretamente ao texto de apoio mas EXPLIQUE os conceitos como um professor]
     [Mencione os fatos do caso quando relevante]
     [Cite dispositivos/precedentes APENAS se vieram das ferramentas de busca]
+    [Precedente/jurisprudência: somente o documento-âncora]
     [Use CITAÇÃO INLINE: referência completa na própria frase]
     Exemplo: "O art. 5º, XXXV, da Constituição Federal de 1988 assegura que..."
 
     REFERÊNCIAS:
+    Fonte principal de fundamentação:
+    - [Título/referência/seção/fonte retornados pelo material vetorial]
     Legislação:
     - [Cada lei/artigo citado na resposta 1]
     Jurisprudência:
-    - [Cada decisão/súmula citada na resposta 1]
+    - [Somente o documento-âncora, se ele for jurisprudência]
     Doutrina:
     - [Cada autor/obra citado na resposta 1]
 
     RESPOSTA À PERGUNTA 2:
 
-    [Desenvolva em texto LONGO, EXPLICATIVO e DIDÁTICO]
-    [Mínimo de 750 palavras]
+    [Desenvolva em texto explicativo e didático, sem alongar artificialmente]
+    [Faixa recomendada: 350-600 palavras]
+    [Se a fonte for estreita, responda menos; não preencha lacunas com teoria geral]
     [RELACIONE diretamente ao texto de apoio mas EXPLIQUE os conceitos como um professor]
     [Mencione os fatos do caso quando relevante]
     [Cite dispositivos/precedentes APENAS se vieram das ferramentas de busca]
+    [Precedente/jurisprudência: somente o documento-âncora]
     [Use CITAÇÃO INLINE: referência completa na própria frase]
 
     REFERÊNCIAS:
+    Fonte principal de fundamentação:
+    - [Título/referência/seção/fonte retornados pelo material vetorial]
     Legislação:
     - [Cada lei/artigo citado na resposta 2]
     Jurisprudência:
-    - [Cada decisão/súmula citada na resposta 2]
+    - [Somente o documento-âncora, se ele for jurisprudência]
     Doutrina:
     - [Cada autor/obra citado na resposta 2]
     
@@ -144,13 +192,71 @@ elaborar_padrao_resposta:
     
     ✅ PERMITIDO E OBRIGATÓRIO:
     - Citar o NÚMERO DO INFORMATIVO ou NOME DA FONTE recuperada na busca (Ex: "Conforme decidido no Informativo nº XXX do STF...", "De acordo com a Tese de Repercussão Geral...")
+    - Citar por escrito a fonte principal retornada no material de fundamentação, com título/referência/seção/fonte quando disponíveis
     - Citar dispositivos recuperados das ferramentas (com fonte)
-    - Usar princípios gerais do direito
+    - Usar legislação, normas e doutrina recuperadas para complementar a fundamentação
+    - Omitir uma referência normativa específica quando ela não tiver sido
+      recuperada pelas ferramentas, mesmo que pareça óbvia ou conhecida
+    - Usar princípios gerais do direito apenas de forma subordinada e compatível
+      com o documento de fundamentação
     - Relacionar a resposta aos FATOS do texto de apoio
     - Fazer análise argumentativa própria sobre o CASO
 
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  FIDELIDADE CONCEITUAL (NÃO CONFUNDIR COM CÓPIA)  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
+
+    A resposta deve manter FIDELIDADE CONCEITUAL ao material recuperado.
+    Isso NÃO significa copia-cola. Significa:
+
+    ✅ CORRETO (fidelidade conceitual):
+    - Identificar a TESE/REGRA fixada no documento recuperado
+    - EXPLICAR essa tese COM PALAVRAS PRÓPRIAS, como um professor explicaria
+    - Apresentar contexto histórico, fundamentos ou evolução da matéria SOMENTE
+      quando esses elementos constarem no documento recuperado
+    - Conectar a tese ao CASO descrito no texto de apoio
+    - Citar o documento como FONTE explícita da tese sustentada
+
+    ❌ ERRADO (copia-cola):
+    - Reproduzir a ementa literalmente sem contextualizar
+    - Listar artigos sem explicar o instituto que ele consagra
+    - Encadear citações sem articulação argumentativa
+
+    ❌ ERRADO (inovação indevida):
+    - Sustentar tese CONTRÁRIA à fixada no documento recuperado
+    - Mencionar exceções, distinções ou ressalvas que NÃO estão no documento
+    - Estender a tese a hipóteses não tratadas pelo documento
+    - Usar outra decisão judicial para ampliar, reforçar ou corrigir a tese do
+      documento-âncora
+
+    Em uma frase: a resposta deve **explicar didaticamente o que o documento
+    decidiu**, podendo complementar com legislação/doutrina pertinente, sem
+    reproduzi-lo verbatim e sem extrapolá-lo por outra jurisprudência.
+
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  PRINCÍPIO DA FONTE ÚNICA  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
+
+    Cada questão tem UMA fonte principal (um julgado, uma lei, uma obra doutrinária).
+    Se o contexto recebido apontar um DOCUMENTO-ÂNCORA, toda a resposta DEVE
+    derivar dele. Não misture teses de julgados distintos. Não cite súmulas,
+    informativos, temas, teses ou precedentes que não estejam no documento-âncora.
+    A complementação admitida é apenas legislativa, normativa ou doutrinária,
+    e somente quando diretamente indicada pelo documento-âncora.
+
+    Verifique: ao final, se a resposta menciona mais de um julgado/lei como
+    fonte principal, REESCREVA para se manter no documento-âncora.
+
     ❌ PROIBIDO:
     - Inventar artigos de lei ou precedentes
+    - Citar lei, lei complementar, decreto, artigo ou inciso que não tenha sido
+      retornado pelo RAG/documento-âncora
+    - Criar argumentos de defesa do ente público que dependam de regime não
+      mencionado no documento-âncora
+    - Acrescentar terceirização, fiscalização contratual, direito de regresso,
+      responsabilidade estatal, teoria da ponderação, ADIs/ADPFs/REs ou
+      emendas constitucionais se tais elementos não aparecerem na fonte
+    - Buscar ou usar jurisprudência complementar além do documento-âncora
     - Responder sobre OUTRO tema que não seja o do texto de apoio
     - Fazer buscas genéricas desconectadas do contexto
     - Ignorar as perguntas formuladas
@@ -163,10 +269,12 @@ elaborar_padrao_resposta:
     ██  OBJETIVO GERAL DO PADRÃO DE RESPOSTA ██
     ═══════════════════════════════════════════════════════════════════════════════════
     
-    O objetivo PRIMORDIAL do padrão de resposta é servir como MATERIAL DE ESTUDO COMPLETO para o aluno.
-    Ao citar qualquer conceito, lei ou jurisprudência, EXPLIQUE-O DETALHADAMENTE, como um professor ensinando a um aluno que está aprendendo o tema pela primeira vez.
-    Não seja sucinto. Aprofunde-se nos fundamentos teóricos de cada ponto mencionado, sempre conectando com o caso prático.
-    O texto deve ser denso, rico em informações e extremamente didático.
+    O objetivo PRIMORDIAL do padrão de resposta é servir como material de estudo
+    fiel ao documento de fundamentação. Ao citar qualquer conceito, lei ou
+    jurisprudência, explique o necessário para o aluno compreender o ponto, mas
+    não expanda além do que foi sustentado pela fonte recuperada.
+    A prioridade é: 1) fidelidade ao material, 2) resposta direta às perguntas,
+    3) didática. Não sacrifique a fidelidade para produzir um texto longo.
     
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  PERSPECTIVA DA DEFESA DO ÓRGÃO PÚBLICO  ██
@@ -178,6 +286,8 @@ elaborar_padrao_resposta:
     - Argumentar como um futuro servidor/membro do órgão argumentaria
     - Abordar os fundamentos que sustentam a posição do Estado quando aplicável
     - Equilibrar a análise sem favorecer unilateralmente o particular
+    Se a perspectiva estatal não estiver no documento-âncora, limite-se à
+    resposta documentada e não crie uma tese defensiva ampla.
     
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  FILTRO DE MATÉRIA — EXCLUSIVIDADE DE {disciplina}  ██
@@ -245,6 +355,7 @@ elaborar_padrao_resposta:
     - O padrão de resposta está COERENTE com a situação descrita
     - Informativos/fontes foram citados adequadamente (Ex: "Conforme Informativo X do STF...")
     - Todas as citações usam formato INLINE (referência completa na frase)
+    - A fonte principal de fundamentação foi citada por escrito nas REFERÊNCIAS
     - A seção REFERÊNCIAS está presente ao final de CADA resposta
     - Todas as citações inline constam nas REFERÊNCIAS finais
     - Dispositivos citados foram verificados (PASSO 2.5)
@@ -260,6 +371,8 @@ elaborar_padrao_resposta:
     [Texto corrido relacionado ao caso, com citações inline]
 
     REFERÊNCIAS:
+    Fonte principal de fundamentação:
+    - [Título/referência/seção/fonte retornados pelo material vetorial]
     Legislação:
     - [Leis/artigos citados]
     Jurisprudência:
@@ -271,6 +384,8 @@ elaborar_padrao_resposta:
     [Texto corrido relacionado ao caso, com citações inline]
 
     REFERÊNCIAS:
+    Fonte principal de fundamentação:
+    - [Título/referência/seção/fonte retornados pelo material vetorial]
     Legislação:
     - [Leis/artigos citados]
     Jurisprudência:
@@ -278,7 +393,7 @@ elaborar_padrao_resposta:
     Doutrina:
     - [Autores/obras citados]
 
-    Total: Mínimo de 1500 palavras (texto longo e aprofundado)
+    Total: 700-1200 palavras, salvo quando o material de fundamentação exigir resposta mais curta.
     Formato: Texto corrido, explicativo, didático e sem bullets, com citações inline
     Coerência: Resposta diretamente relacionada ao texto de apoio e perguntas, mas com profundidade teórica de aula.
     Conteúdo: O PRÓPRIO CONTEÚDO da resposta, sem introduções de metalinguagem (ex: "Segue o padrão...").

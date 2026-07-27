@@ -51,6 +51,13 @@ from .error_flags import (
     FlowExecutionContext
 )
 
+from .inaceitabilidade import (
+    InaceitabilidadeCodigo,
+    Severidade,
+    InaceitabilidadeFlag,
+    InaceitabilidadeColecao,
+)
+
 __all__ = [
     # Base models
     "QuesitoCriterio",
@@ -83,5 +90,11 @@ __all__ = [
     "ErrorSource",
     "ToolError",
     "ExecutionFlags",
-    "FlowExecutionContext"
+    "FlowExecutionContext",
+
+    # Inaceitabilidade (qualidade jurídica)
+    "InaceitabilidadeCodigo",
+    "Severidade",
+    "InaceitabilidadeFlag",
+    "InaceitabilidadeColecao",
 ]

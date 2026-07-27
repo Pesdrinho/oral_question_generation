@@ -108,6 +108,40 @@ class QuestaoFlowState(BaseModel):
         description="Timestamp de início da execução"
     )
 
+    # ============================================================
+    # DOCUMENTO-ÂNCORA (estratégia da fonte única)
+    # ============================================================
+    documento_ancora_titulo: Optional[str] = Field(
+        default=None,
+        description=(
+            "titulo_caso do documento escolhido como âncora após primeira busca RAG. "
+            "Toda a questão (texto de apoio, perguntas, resposta) deve derivar dele."
+        ),
+    )
+    documento_ancora_id: Optional[str] = Field(
+        default=None,
+        description=(
+            "Identificador canônico do documento-âncora, derivado dos metadados "
+            "do RAG. Preferência: titulo_caso > secao_documento > source_file."
+        ),
+    )
+    documento_ancora_secao: Optional[str] = Field(
+        default=None,
+        description="secao_documento do documento-âncora (hierarquia canônica)",
+    )
+    documento_ancora_fonte: Optional[str] = Field(
+        default=None,
+        description="Arquivo ou URL de origem do documento-âncora.",
+    )
+    documento_ancora_referencia: Optional[str] = Field(
+        default=None,
+        description="Referência oficial do documento-âncora, quando disponível.",
+    )
+    tipo_documento_alvo: Optional[str] = Field(
+        default=None,
+        description="Tipo derivado do documento-âncora: jurisprudencia | lei | doutrina",
+    )
+
     def get_question_output_dict(self) -> Dict[str, Any]:
         """
         Retorna question_output como dict para interpolação em prompts.

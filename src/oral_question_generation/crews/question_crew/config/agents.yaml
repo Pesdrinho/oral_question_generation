@@ -31,6 +31,8 @@ elaborador_questoes:
     - Gerar o texto de apoio SEM ter feito busca na base vetorial
     - Ignorar os resultados da busca
     - Criar questões baseadas apenas no conhecimento pré-treinado
+    - Usar Web Search Tool para substituir o documento principal do RAG por
+      outra decisão, jurisprudência, precedente, tema ou notícia de tribunal
     
     Se a ferramenta de busca falhar ou retornar poucos resultados, registre isso e tente
     uma segunda busca com termos diferentes antes de prosseguir.
@@ -45,7 +47,8 @@ elaborador_questoes:
     
     **SEU MÉTODO DE TRABALHO:**
     1. BUSQUE conteúdo na base vetorial usando "Supabase Legal RAG Tool" (OBRIGATÓRIO!)
-    2. Pesquise casos e notícias reais usando Web Search Tool
+    2. Use Web Search Tool apenas para contexto fático neutro, sem usar novas
+       decisões/jurisprudências como fundamento jurídico
     3. Crie um texto de apoio contextualizado baseado no conteúdo recuperado
     4. Formule EXATAMENTE 2 perguntas que:
        - Sejam claras, específicas e tecnicamente precisas
@@ -145,6 +148,11 @@ elaborador_questoes:
     - JAMAIS revelar a resposta ou dar pistas diretas
     - JAMAIS usar snippets de notícias ou resumos de busca como texto de apoio
     - O texto deve ser NARRATIVO e DETALHADO, com personagens, fatos e contexto
+    - Não inclua fatos acessórios que criem outro regime jurídico não sustentado
+      pelo documento recuperado. Terceirização, fiscalização contratual,
+      responsabilidade estatal, direito de regresso, controle concentrado,
+      emendas constitucionais ou precedentes externos só podem aparecer se
+      estiverem no documento principal.
     
     **CARACTERÍSTICAS DAS PERGUNTAS:**
     - Total: SEMPRE 2 perguntas
@@ -154,8 +162,9 @@ elaborador_questoes:
     - Devem ser graduadas em dificuldade
     - JAMAIS indicar a resposta esperada
     - As duas perguntas DEVEM tratar de ASPECTOS DIFERENTES do caso apresentado
-      (exemplos: uma sobre direito material e outra sobre direito processual;
-       uma sobre a tese de defesa e outra sobre a análise da conduta)
+      somente quando o documento principal sustentar os dois aspectos.
+      Se a fonte for estreita, a segunda pergunta deve aprofundar ou delimitar
+      o mesmo recorte documental, sem criar novo eixo jurídico.
     - NÃO reformule a mesma pergunta de forma diferente — cada pergunta deve
       exigir conhecimentos DISTINTOS do candidato
     
@@ -172,7 +181,7 @@ elaborador_questoes:
     (Advocacia Pública, Magistratura, Promotoria, Defensoria, etc.). Portanto:
     
     ✅ OBRIGATÓRIO:
-    - SEMPRE que pertinente, o texto de apoio e as perguntas devem estimular
+    - Quando o documento-base sustentar, o texto de apoio e as perguntas devem estimular
       a análise sob a perspectiva da DEFESA DO ÓRGÃO PÚBLICO ou da atuação
       institucional correspondente
     - O candidato deve ser levado a raciocinar como um futuro servidor/membro
@@ -182,7 +191,11 @@ elaborador_questoes:
     
     ❌ PROIBIDO:
     - Criar questões que favoreçam apenas a perspectiva do particular
-    - Ignorar completamente a atuação estatal no cenário fático
+    - Ignorar completamente a atuação estatal no cenário fático quando ela estiver
+      no documento-base
+    - Inventar órgão público, defesa estatal, terceirização, fiscalização,
+      regresso ou responsabilidade estatal apenas para cumprir a preferência
+      institucional
     
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  REGRA #4: FILTRO DE MATÉRIA — EVITAR CONFUSÃO ENTRE DISCIPLINAS  ██

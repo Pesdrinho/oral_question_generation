@@ -4,6 +4,8 @@ from typing import Any, Dict, List, Optional
 # Imports de terceiros
 from pydantic import BaseModel, Field
 
+from ..utils.document_classifier import detectar_tipo_documento
+
 
 class ReferenciaRAG(BaseModel):
     """
@@ -135,11 +137,24 @@ class ReferenciasRAGCollection(BaseModel):
 
         for resultado in resultados_brutos:
             metadata = resultado.get("metadata", {})
+            tipo_documento = metadata.get("tipo", "documento")
+            tipo_por_identidade = detectar_tipo_documento(
+                titulo_caso=(
+                    metadata.get("titulo_caso")
+                    or metadata.get("document_name")
+                    or metadata.get("source_file")
+                    or metadata.get("source")
+                ),
+                secao_documento=metadata.get("secao_documento"),
+                content=resultado.get("content", ""),
+            )
+            if tipo_por_identidade != "desconhecido":
+                tipo_documento = tipo_por_identidade
 
             referencia = ReferenciaRAG(
                 documento_nome=metadata.get("titulo_caso") or metadata.get("document_name", "Documento não identificado"),
                 documento_fonte=metadata.get("source_file") or metadata.get("source", "Fonte não identificada"),
-                tipo_documento=metadata.get("tipo", "documento"),
+                tipo_documento=tipo_documento,
                 conteudo_recuperado=resultado.get("content", ""),
                 score_similaridade=resultado.get("similarity", 0.0),
                 query_utilizada=query,

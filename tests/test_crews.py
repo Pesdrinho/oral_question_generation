@@ -2,8 +2,6 @@
 import json
 import sys
 import os
-from unittest.mock import Mock, patch
-from pathlib import Path
 
 # Imports de terceiros
 import pytest
@@ -15,9 +13,57 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../.
 from src.oral_question_generation.models import (
     QuestionCrewOutput, AnswerCrewOutput
 )
-from src.oral_question_generation.models.base import (
-    TopicoAvaliacao, ReferenciaLegal
-)
+
+
+def _texto_apoio_valido() -> str:
+    return (
+        "Maria, servidora municipal responsável pela análise de pedidos de licença, "
+        "recebeu requerimento de uma associação local para uso de um espaço público "
+        "durante um evento comunitário. O processo administrativo continha pareceres "
+        "técnicos divergentes, manifestações de moradores do entorno e documentos que "
+        "indicavam risco de impacto na circulação de pessoas. Antes da decisão final, "
+        "um superior hierárquico solicitou prioridade ao pedido, alegando interesse "
+        "público na realização do evento. Maria registrou as informações no processo, "
+        "notificou a associação para complementar documentos e encaminhou o caso para "
+        "decisão fundamentada da autoridade competente. A situação gerou debate sobre "
+        "os limites da atuação administrativa, a necessidade de motivação dos atos e a "
+        "forma adequada de ponderar interesses coletivos em procedimentos internos. "
+        "Nos dias seguintes, a imprensa local questionou a demora na tramitação, "
+        "enquanto moradores pediram transparência sobre os critérios usados. A chefia "
+        "do setor informou que a decisão deveria observar os elementos técnicos e que "
+        "eventual autorização dependeria de condicionantes capazes de reduzir riscos. "
+        "A associação, por sua vez, sustentou que já havia realizado eventos semelhantes "
+        "sem incidentes e que a negativa poderia comprometer atividades culturais "
+        "previamente anunciadas à comunidade."
+    )
+
+
+def _padrao_resposta_valido() -> str:
+    return (
+        "RESPOSTA À PERGUNTA 1: O candidato deve demonstrar compreensão do caso "
+        "apresentado, identificando os elementos jurídicos relevantes sem se afastar "
+        "dos fatos descritos. A análise deve explicar que a atuação administrativa "
+        "exige motivação, coerência procedimental, respeito aos documentos constantes "
+        "dos autos e consideração das manifestações técnicas disponíveis. Também deve "
+        "relacionar a resposta ao papel da autoridade competente, distinguindo a mera "
+        "organização interna do processo de uma imposição indevida de resultado. A "
+        "fundamentação deve ser clara, proporcional ao problema e conectada à situação "
+        "concreta. REFERÊNCIAS: Fonte principal de fundamentação: material jurídico "
+        "indicado no caso. RESPOSTA À PERGUNTA 2: O candidato deve abordar a posição "
+        "institucional do órgão público, indicando que a defesa do ato depende da "
+        "demonstração de procedimento regular, registro das razões consideradas e "
+        "compatibilidade entre a decisão final e os elementos técnicos disponíveis. A "
+        "resposta deve evitar conclusões automáticas e mostrar capacidade de articular "
+        "os fatos do enunciado com os critérios de controle da atuação administrativa. "
+        "Também deve explicar que uma resposta juridicamente adequada não depende de "
+        "ampliar artificialmente a controvérsia, mas de demonstrar por que os elementos "
+        "registrados no procedimento bastam ou não bastam para sustentar a providência "
+        "adotada. REFERÊNCIAS: Fonte principal de fundamentação: material jurídico "
+        "indicado no caso; Legislação: apenas dispositivos efetivamente citados; "
+        "Jurisprudência: apenas precedentes efetivamente citados; Doutrina: apenas "
+        "obras efetivamente citadas."
+    )
+
 
 class TestQuestionCrew:
     """Testes para a Question Crew."""
@@ -28,18 +74,11 @@ class TestQuestionCrew:
         return {
             "id_materia": "45f88f55c75ad199792acf683fa8b616",
             "disciplina": "Direito Constitucional",
-            "texto_apoio": "O Estado brasileiro adota o sistema federativo conforme estabelecido na Constituição Federal...",
+            "texto_apoio": _texto_apoio_valido(),
             "tipo_texto_apoio": "situação hipotética",
             "perguntas": [
-                "Explique o conceito de federalismo no Brasil",
-                "Quais são as competências exclusivas da União?",
-                "Como se dá a repartição de competências tributárias?"
-            ],
-            "topicos_avaliacao": [
-                {
-                    "topico_principal": "Federalismo",
-                    "subtopicos": ["competências", "autonomia", "cooperação"]
-                }
+                "Analise a atuação da autoridade administrativa diante dos fatos narrados.",
+                "Quais argumentos poderiam sustentar a defesa institucional do órgão público?"
             ]
         }
     
@@ -49,9 +88,7 @@ class TestQuestionCrew:
         
         assert output.id_materia == "45f88f55c75ad199792acf683fa8b616"
         assert output.disciplina == "Direito Constitucional"
-        assert len(output.perguntas) == 3
-        assert len(output.topicos_avaliacao) == 1
-        assert output.topicos_avaliacao[0].topico_principal == "Federalismo"
+        assert len(output.perguntas) == 2
     
     def test_question_crew_required_fields(self):
         """Testa campos obrigatórios da Question Crew."""
@@ -63,15 +100,17 @@ class TestQuestionCrew:
         minimal_data = {
             "id_materia": "test_001",
             "disciplina": "Direito Civil",
-            "texto_apoio": "Texto mínimo para teste de validação",
+            "texto_apoio": _texto_apoio_valido(),
             "tipo_texto_apoio": "situação hipotética",
-            "perguntas": ["Pergunta mínima para teste"]
+            "perguntas": [
+                "Analise a situação descrita à luz dos institutos civis pertinentes.",
+                "Indique como os fatos narrados influenciam a solução jurídica."
+            ]
         }
         output = QuestionCrewOutput.model_validate(minimal_data)
         
         assert output.disciplina == "Direito Civil"
-        assert len(output.perguntas) == 1
-        assert len(output.topicos_avaliacao) == 0  # Lista vazia por padrão
+        assert len(output.perguntas) == 2
     
     def test_question_crew_json_serialization(self, mock_question_crew_output):
         """Testa serialização JSON do output."""
@@ -81,7 +120,7 @@ class TestQuestionCrew:
         # Deve ser possível deserializar
         parsed = json.loads(json_str)
         assert parsed["disciplina"] == "Direito Constitucional"
-        assert len(parsed["perguntas"]) == 3
+        assert len(parsed["perguntas"]) == 2
     
     @pytest.mark.parametrize("disciplina", [
         "Direito Constitucional",
@@ -118,14 +157,14 @@ class TestAnswerCrew:
     def mock_answer_crew_output(self):
         """Output mock da Answer Crew (estrutura simplificada)."""
         return {
-            "padrao_resposta": "O candidato deve demonstrar conhecimento dos princípios constitucionais do federalismo brasileiro, explicando a distribuição de competências entre os entes federativos..."
+            "padrao_resposta": _padrao_resposta_valido()
         }
     
     def test_answer_crew_output_validation(self, mock_answer_crew_output):
         """Testa se o output da Answer Crew é válido."""
         output = AnswerCrewOutput.model_validate(mock_answer_crew_output)
         
-        assert "federalismo" in output.padrao_resposta.lower()
+        assert "RESPOSTA À PERGUNTA 1" in output.padrao_resposta
     
     def test_answer_crew_required_fields(self):
         """Testa campos obrigatórios da Answer Crew."""
@@ -135,18 +174,17 @@ class TestAnswerCrew:
     def test_answer_crew_minimal_valid_data(self):
         """Testa com dados mínimos válidos."""
         minimal_data = {
-            "padrao_resposta": "Resposta padrão mínima para teste de validação."
+            "padrao_resposta": _padrao_resposta_valido()
         }
         output = AnswerCrewOutput.model_validate(minimal_data)
         
-        assert output.padrao_resposta == "Resposta padrão mínima para teste de validação."
+        assert "RESPOSTA À PERGUNTA 1" in output.padrao_resposta
     
     def test_answer_crew_timestamps(self, mock_answer_crew_output):
-        """Testa se timestamps são gerados automaticamente."""
+        """Testa que campos extras antigos não são exigidos."""
         output = AnswerCrewOutput.model_validate(mock_answer_crew_output)
         
-        assert output.timestamp is not None
-        assert output.tokens_utilizados is None  # Deve ser None por padrão
+        assert output.padrao_resposta
     
     def test_answer_crew_json_serialization(self, mock_answer_crew_output):
         """Testa serialização JSON do output."""
@@ -154,7 +192,7 @@ class TestAnswerCrew:
         json_str = output.model_dump_json()
         
         parsed = json.loads(json_str)
-        assert "timestamp" in parsed
+        assert "padrao_resposta" in parsed
 
 
 class TestCrewIntegration:
@@ -166,17 +204,19 @@ class TestCrewIntegration:
         question_data = {
             "id_materia": "test_001",
             "disciplina": "Direito Constitucional", 
-            "texto_apoio": "Texto de apoio para análise constitucional...",
+            "texto_apoio": _texto_apoio_valido(),
             "tipo_texto_apoio": "situação hipotética",
-            "perguntas": ["Analise a questão constitucional apresentada"],
-            "topicos_avaliacao": []
+            "perguntas": [
+                "Analise a questão constitucional apresentada no caso.",
+                "Indique os argumentos institucionais cabíveis para o órgão público."
+            ],
         }
         
-        question_output = QuestionCrewOutput.model_validate(question_data)
+        QuestionCrewOutput.model_validate(question_data)
         
         # Answer Crew deve conseguir processar o output da Question Crew
         answer_data = {
-            "padrao_resposta": "O candidato deve abordar os aspectos constitucionais relevantes..."
+            "padrao_resposta": _padrao_resposta_valido()
         }
         
         answer_output = AnswerCrewOutput.model_validate(answer_data)
@@ -189,20 +229,25 @@ class TestCrewIntegration:
         question_data = {
             "id_materia": "test_serialization",
             "disciplina": "Direito Civil",
-            "texto_apoio": "Caso para análise de responsabilidade civil...",
+            "texto_apoio": _texto_apoio_valido(),
             "tipo_texto_apoio": "caso concreto",
-            "perguntas": ["Analise a responsabilidade civil no caso apresentado"]
+            "perguntas": [
+                "Analise a responsabilidade civil no caso apresentado.",
+                "Indique os argumentos defensivos possíveis diante dos fatos."
+            ]
         }
         
         question_output = QuestionCrewOutput.model_validate(question_data)
         question_json = question_output.model_dump()
+        assert question_json["disciplina"] == "Direito Civil"
         
         # Answer Crew deve conseguir usar dados serializados da Question Crew
         answer_data = {
-            "padrao_resposta": "Análise deve considerar os elementos da responsabilidade civil..."
+            "padrao_resposta": _padrao_resposta_valido()
         }
         
         answer_output = AnswerCrewOutput.model_validate(answer_data)
+        assert answer_output.padrao_resposta
         
 
 
@@ -211,12 +256,15 @@ class TestCrewIntegration:
     ("question", {
         "id_materia": "param_test_001",
         "disciplina": "Direito Empresarial",
-        "texto_apoio": "Situação empresarial para análise...",
+        "texto_apoio": _texto_apoio_valido(),
         "tipo_texto_apoio": "situação hipotética",
-        "perguntas": ["Analise os aspectos empresariais"]
+        "perguntas": [
+            "Analise os aspectos empresariais relevantes no caso.",
+            "Indique a linha argumentativa adequada para defesa institucional."
+        ]
     }),
     ("answer", {
-        "padrao_resposta": "Resposta deve abordar legislação empresarial..."
+        "padrao_resposta": _padrao_resposta_valido()
     })
 ])
 def test_parametrized_crew_validation(crew_type, valid_data):
@@ -235,7 +283,7 @@ def test_full_crew_pipeline():
     question_input = {
         "id_materia": "pipeline_test",
         "disciplina": "Direito do Trabalho",
-        "texto_apoio": "Situação trabalhista envolvendo jornada de trabalho...",
+        "texto_apoio": _texto_apoio_valido(),
         "tipo_texto_apoio": "caso concreto",
         "perguntas": [
             "Analise a legalidade da jornada aplicada",
@@ -249,7 +297,11 @@ def test_full_crew_pipeline():
     
     # Segunda etapa: Answer Crew
     answer_input = {
-        "padrao_resposta": "A análise deve considerar a CLT, especialmente os artigos sobre jornada de trabalho..."
+        "padrao_resposta": (
+            _padrao_resposta_valido()
+            + " A análise deve considerar a CLT quando esse fundamento estiver "
+            "expressamente sustentado no material de referência."
+        )
     }
     
     answer_output = AnswerCrewOutput.model_validate(answer_input)
@@ -257,4 +309,4 @@ def test_full_crew_pipeline():
     # Verificar pipeline completo
 
     assert "CLT" in answer_output.padrao_resposta
-    assert question_output.disciplina == "Direito do Trabalho" 
+    assert question_output.disciplina == "Direito do Trabalho"

@@ -4,7 +4,7 @@ import os
 import time
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, Any, Optional
+from typing import Dict, Any, List, Optional
 
 # Imports locais
 from .questao_flow import QuestaoFlow
@@ -232,6 +232,46 @@ class FlowManager:
             self.logger.error(f"Erro ao salvar arquivo: {str(e)}")
             return None
     
+    def executar_lote(
+        self,
+        disciplinas: List[str],
+        max_por_rodada: Optional[int] = None,
+    ) -> List[FlowOutput]:
+        """
+        Executa o fluxo para várias disciplinas, respeitando o limite por rodada.
+
+        Acelera o ciclo de feedback com o revisor humano (João): em vez de gerar
+        questões para todas as disciplinas de uma vez, gera só `max_por_rodada`
+        e retorna para revisão.
+
+        Args:
+            disciplinas: lista de disciplinas a processar (em ordem).
+            max_por_rodada: limite de questões nesta rodada. Se None, usa
+                `MAX_QUESTOES_POR_RODADA` do ambiente (default 3).
+
+        Returns:
+            Lista de FlowOutput, na ordem das disciplinas processadas.
+        """
+        if max_por_rodada is None:
+            try:
+                max_por_rodada = int(os.getenv("MAX_QUESTOES_POR_RODADA", "3"))
+            except ValueError:
+                max_por_rodada = 3
+
+        max_por_rodada = max(1, max_por_rodada)
+        alvos = disciplinas[:max_por_rodada]
+        ignoradas = disciplinas[max_por_rodada:]
+
+        self.logger.info(
+            f"Lote: {len(alvos)} questão(ões) nesta rodada "
+            f"(limite={max_por_rodada}; {len(ignoradas)} adiada(s))"
+        )
+
+        resultados: List[FlowOutput] = []
+        for disciplina in alvos:
+            resultados.append(self.executar_fluxo_completo(disciplina))
+        return resultados
+
     def obter_estatisticas_execucao(self, flow_output: FlowOutput) -> Dict[str, Any]:
         """Extrai estatísticas da execução do fluxo."""
         

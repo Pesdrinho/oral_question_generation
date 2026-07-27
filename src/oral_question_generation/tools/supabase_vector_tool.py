@@ -1,7 +1,5 @@
-# Imports padrão
-import hashlib
-import json
 import os
+import unicodedata
 from typing import Any, Dict, List, Optional, Type
 
 # Imports de terceiros
@@ -46,6 +44,131 @@ class SupabaseSearchInput(BaseModel):
         default=None,
         description="Disciplina jurídica para filtrar busca (ex: 'Direito_Constitucional'). Se não fornecido, será obtido do contexto."
     )
+    documento_ancora_id: Optional[str] = Field(
+        default=None,
+        description="Identificador canônico do documento-âncora que deve restringir a busca."
+    )
+    documento_ancora_titulo: Optional[str] = Field(
+        default=None,
+        description="Título do documento-âncora que deve restringir a busca."
+    )
+    documento_ancora_secao: Optional[str] = Field(
+        default=None,
+        description="Seção do documento-âncora que deve restringir a busca."
+    )
+    documento_ancora_fonte: Optional[str] = Field(
+        default=None,
+        description="Fonte ou arquivo do documento-âncora que deve restringir a busca."
+    )
+    permitir_complemento_nao_jurisprudencial: bool = Field(
+        default=False,
+        description=(
+            "Quando há documento-âncora, permite complementos normativos/"
+            "doutrinários e bloqueia outras jurisprudências."
+        )
+    )
+
+
+def _normalizar_tipo_documento(tipo: Optional[str]) -> str:
+    """Normaliza classificações de documento vindas dos metadados ou heurística."""
+    if not tipo:
+        return "desconhecido"
+
+    tipo_norm = unicodedata.normalize("NFKD", tipo.lower())
+    tipo_norm = "".join(ch for ch in tipo_norm if not unicodedata.combining(ch))
+    tipo_norm = tipo_norm.strip()
+
+    if tipo_norm in {"lei", "legislacao", "legislativo", "norma", "normativo"}:
+        return "lei"
+    if tipo_norm in {"jurisprudencia", "julgado", "decisao", "precedente"}:
+        return "jurisprudencia"
+    if tipo_norm in {"doutrina", "doutrinario"}:
+        return "doutrina"
+    return tipo_norm
+
+
+def _tipo_documento_resultado(metadata: Dict[str, Any], content: str = "") -> str:
+    """Classifica um resultado RAG como lei, jurisprudência, doutrina ou desconhecido."""
+    try:
+        from ..utils.document_classifier import detectar_tipo_documento
+
+        tipo_por_identidade = detectar_tipo_documento(
+            titulo_caso=(
+                metadata.get("titulo_caso")
+                or metadata.get("document_name")
+                or metadata.get("source_file")
+                or metadata.get("source")
+            ),
+            secao_documento=metadata.get("secao_documento"),
+            content=content,
+        )
+        if tipo_por_identidade == "jurisprudencia":
+            return tipo_por_identidade
+    except ImportError:
+        tipo_por_identidade = "desconhecido"
+
+    tipo_meta = _normalizar_tipo_documento(metadata.get("tipo") or metadata.get("tipo_documento"))
+    if tipo_meta != "desconhecido":
+        return tipo_meta
+
+    return tipo_por_identidade
+
+
+def _resultado_compativel_com_ancora(
+    metadata: Dict[str, Any],
+    content: str,
+    anchor_target: Optional[str],
+    documento_ancora_titulo: Optional[str] = None,
+    documento_ancora_secao: Optional[str] = None,
+    documento_ancora_fonte: Optional[str] = None,
+    permitir_complemento_nao_jurisprudencial: bool = False,
+) -> bool:
+    """
+    Permite o próprio documento-âncora e, quando habilitado, complementos
+    legislativos/doutrinários. Bloqueia jurisprudência complementar.
+    """
+    if not anchor_target:
+        return True
+
+    try:
+        from ..utils.document_classifier import identificador_ancora
+
+        doc_id = identificador_ancora(metadata)
+    except ImportError:
+        doc_id = ""
+
+    same_anchor = (
+        bool(doc_id)
+        and doc_id != "documento_desconhecido"
+        and doc_id == anchor_target
+    )
+    same_anchor = same_anchor or (
+        documento_ancora_titulo
+        and (
+            metadata.get("titulo_caso") == documento_ancora_titulo
+            or metadata.get("document_name") == documento_ancora_titulo
+        )
+    )
+    same_anchor = same_anchor or (
+        documento_ancora_secao
+        and metadata.get("secao_documento") == documento_ancora_secao
+    )
+    same_anchor = same_anchor or (
+        documento_ancora_fonte
+        and (
+            metadata.get("source_file") == documento_ancora_fonte
+            or metadata.get("source") == documento_ancora_fonte
+            or metadata.get("document_name") == documento_ancora_fonte
+        )
+    )
+    if same_anchor:
+        return True
+
+    if not permitir_complemento_nao_jurisprudencial:
+        return False
+
+    tipo_doc = _tipo_documento_resultado(metadata, content)
+    return tipo_doc in {"lei", "doutrina"}
 
 
 class VectorSearchResult(BaseModel):
@@ -107,7 +230,9 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
         supabase_key: str = ""
         openrouter_api_key: str = ""
         table_name: str = "legal_documents"
-        max_results: int = 2
+        # Default 1: estratégia da fonte única (anti-mistura). Override via
+        # variável de ambiente RAG_MAX_RESULTS para retomar comportamento legado.
+        max_results: int = 1
         min_similarity: float = 0.7
         
         _client: Optional[Any] = None
@@ -121,15 +246,23 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
             supabase_key: Optional[str] = None,
             openrouter_api_key: Optional[str] = None,
             table_name: str = "legal_documents",
-            max_results: int = 2,
+            max_results: Optional[int] = None,
             min_similarity: float = 0.5
         ):
             super().__init__()
-            
+
             self.supabase_url = supabase_url or os.getenv("SUPABASE_URL", "")
             self.supabase_key = supabase_key or os.getenv("SUPABASE_SERVICE_KEY", "")
             self.openrouter_api_key = openrouter_api_key or os.getenv("OPENROUTER_API_KEY", "")
             self.table_name = table_name
+            # Resolução de max_results:
+            # 1) argumento explícito; 2) env RAG_MAX_RESULTS; 3) default 1 (fonte única)
+            if max_results is None:
+                env_val = os.getenv("RAG_MAX_RESULTS")
+                try:
+                    max_results = int(env_val) if env_val else 1
+                except ValueError:
+                    max_results = 1
             self.max_results = max_results
             self.min_similarity = min_similarity
             
@@ -174,6 +307,11 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
             tipo: Optional[str] = None,
             area: Optional[str] = None,
             disciplina: Optional[str] = None,
+            documento_ancora_id: Optional[str] = None,
+            documento_ancora_titulo: Optional[str] = None,
+            documento_ancora_secao: Optional[str] = None,
+            documento_ancora_fonte: Optional[str] = None,
+            permitir_complemento_nao_jurisprudencial: bool = False,
             **kwargs
         ) -> str:
             """
@@ -194,18 +332,42 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                 tipo = kwargs.get('tipo', tipo)
                 area = kwargs.get('area', area)
                 disciplina = kwargs.get('disciplina', disciplina)
+                documento_ancora_id = kwargs.get('documento_ancora_id', documento_ancora_id)
+                documento_ancora_titulo = kwargs.get('documento_ancora_titulo', documento_ancora_titulo)
+                documento_ancora_secao = kwargs.get('documento_ancora_secao', documento_ancora_secao)
+                documento_ancora_fonte = kwargs.get('documento_ancora_fonte', documento_ancora_fonte)
+                permitir_complemento_nao_jurisprudencial = kwargs.get(
+                    'permitir_complemento_nao_jurisprudencial',
+                    permitir_complemento_nao_jurisprudencial,
+                )
             
             if not query or len(query.strip()) < 3:
                 return "ERRO: Forneça uma consulta válida com pelo menos 3 caracteres."
             
-            # Tentar obter disciplina do contexto se não fornecida
-            if not disciplina:
-                try:
-                    from .resilient_tools import get_tool_context
-                    contexto = get_tool_context()
+            # Tentar obter disciplina e documento-âncora do contexto se não fornecidos
+            try:
+                from .resilient_tools import get_tool_context
+                contexto = get_tool_context()
+                if not disciplina:
                     disciplina = contexto.get("disciplina_atual")
-                except (ImportError, AttributeError):
-                    pass
+                documento_ancora_id = (
+                    documento_ancora_id or contexto.get("documento_ancora_id")
+                )
+                documento_ancora_titulo = (
+                    documento_ancora_titulo or contexto.get("documento_ancora_titulo")
+                )
+                documento_ancora_secao = (
+                    documento_ancora_secao or contexto.get("documento_ancora_secao")
+                )
+                documento_ancora_fonte = (
+                    documento_ancora_fonte or contexto.get("documento_ancora_fonte")
+                )
+                permitir_complemento_nao_jurisprudencial = bool(
+                    permitir_complemento_nao_jurisprudencial
+                    or contexto.get("permitir_complemento_nao_jurisprudencial")
+                )
+            except (ImportError, AttributeError):
+                pass
 
             # Função de normalização robusta
             def normalizar_valor(val: Optional[str]) -> Optional[str]:
@@ -241,7 +403,19 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                 query_embedding = self._generate_embedding(query)
                 
                 # Buscar no Supabase usando RPC (função match_legal_documents)
-                results = self._search_vectors(query_embedding, tipo, area, disciplina)
+                results = self._search_vectors(
+                    query_embedding,
+                    tipo,
+                    area,
+                    disciplina,
+                    documento_ancora_id=documento_ancora_id,
+                    documento_ancora_titulo=documento_ancora_titulo,
+                    documento_ancora_secao=documento_ancora_secao,
+                    documento_ancora_fonte=documento_ancora_fonte,
+                    permitir_complemento_nao_jurisprudencial=(
+                        permitir_complemento_nao_jurisprudencial
+                    ),
+                )
                 
                 # Se nenhum resultado com filtros, apenas logar (NÃO fazer fallback sem filtro de área)
                 if not results and (area or disciplina):
@@ -269,7 +443,7 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                         documentos_str += f" e mais {len(docs_found)-3}"
                     
                     global_logger.info(
-                        f"� [RAG AUDIT] {len(results)} docs p/ '{query[:50]}...': [{documentos_str}]",
+                        f"[RAG AUDIT] {len(results)} docs p/ '{query[:50]}...': [{documentos_str}]",
                         extra={"documents_used": docs_found, "query": query}
                     )
                 elif LOGGER_AVAILABLE:
@@ -288,7 +462,12 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
             query_embedding: List[float],
             tipo: Optional[str] = None,
             area: Optional[str] = None,
-            disciplina: Optional[str] = None
+            disciplina: Optional[str] = None,
+            documento_ancora_id: Optional[str] = None,
+            documento_ancora_titulo: Optional[str] = None,
+            documento_ancora_secao: Optional[str] = None,
+            documento_ancora_fonte: Optional[str] = None,
+            permitir_complemento_nao_jurisprudencial: bool = False,
         ) -> List[Dict[str, Any]]:
             """
             Executa busca vetorial no Supabase.
@@ -298,6 +477,10 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
             client = self._get_supabase_client()
 
             # Montar filtros de metadata
+            # NOTA: O banco real usa metadata.area_direito (não metadata.area).
+            # O filtro RPC continua usando "area" para compatibilidade com a função
+            # match_legal_documents; a checagem real é feita no pós-filtro abaixo,
+            # que considera tanto area quanto area_direito.
             metadata_filter = {}
             if tipo:
                 metadata_filter["tipo"] = tipo
@@ -306,8 +489,23 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
             elif disciplina:
                 metadata_filter["area"] = disciplina
 
+            anchor_filter = {}
+            if documento_ancora_titulo:
+                anchor_filter["titulo_caso"] = documento_ancora_titulo
+            elif documento_ancora_secao:
+                anchor_filter["secao_documento"] = documento_ancora_secao
+            elif documento_ancora_fonte:
+                anchor_filter["source_file"] = documento_ancora_fonte
+
+            if permitir_complemento_nao_jurisprudencial:
+                metadata_filter_com_ancora = metadata_filter
+            else:
+                metadata_filter_com_ancora = {**metadata_filter, **anchor_filter}
+
             # Buscar mais resultados do que o necessário para compensar filtragem pós-busca
             fetch_count = self.max_results * 3 if (area or disciplina) else self.max_results
+            if documento_ancora_id or anchor_filter:
+                fetch_count = max(fetch_count, 30)
 
             # Chamar função RPC de matching
             # A função match_legal_documents deve existir no Supabase
@@ -317,25 +515,47 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                     {
                         "query_embedding": query_embedding,
                         "match_count": fetch_count,
-                        "filter": metadata_filter if metadata_filter else {}
+                        "filter": metadata_filter_com_ancora if metadata_filter_com_ancora else {}
                     }
                 ).execute()
                 
                 results = response.data or []
+
+                if (
+                    not results
+                    and anchor_filter
+                    and not permitir_complemento_nao_jurisprudencial
+                ):
+                    # Some RPC deployments only support a small subset of metadata
+                    # filters. Retry without the anchor filter, but keep the area
+                    # filter and enforce the anchor in the post-filter below.
+                    response = client.rpc(
+                        "match_legal_documents",
+                        {
+                            "query_embedding": query_embedding,
+                            "match_count": fetch_count,
+                            "filter": metadata_filter if metadata_filter else {},
+                        }
+                    ).execute()
+                    results = response.data or []
                 
             except Exception:
                 # Fallback: busca direta na tabela (menos eficiente)
                 results = self._search_direct(query_embedding, tipo, area, disciplina)
             
-            # Filtro pós-busca por área: garantir que apenas documentos da área correta sejam retornados
+            # Filtro pós-busca por área: garantir que apenas documentos da área correta sejam retornados.
+            # Defesa em profundidade: o banco real expõe area_direito (uppercase) e alguns docs antigos
+            # podem ter area. Checamos ambos com normalização case-insensitive.
             area_filtro = area or disciplina
             if area_filtro and results:
                 filtered = []
+                area_filtro_norm = area_filtro.lower().strip()
                 for r in results:
-                    doc_area = (r.get("metadata", {}) or {}).get("area", "")
-                    if doc_area and doc_area.lower() == area_filtro.lower():
+                    meta = r.get("metadata", {}) or {}
+                    doc_area = (meta.get("area") or meta.get("area_direito") or "").lower().strip()
+                    if doc_area and doc_area == area_filtro_norm:
                         filtered.append(r)
-                
+
                 if LOGGER_AVAILABLE:
                     removed = len(results) - len(filtered)
                     if removed > 0:
@@ -343,8 +563,78 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                             f"🔒 [RAG] Filtro pós-busca: {removed} documento(s) de outras áreas removido(s). "
                             f"Mantidos: {len(filtered)} documento(s) da área '{area_filtro}'"
                         )
-                
+
                 results = filtered
+
+            # Filtro pós-busca por documento-âncora: defesa final contra troca
+            # indevida de fonte. Quando habilitado, permite complemento
+            # legislativo/doutrinário, mas bloqueia jurisprudência complementar.
+            anchor_target = (
+                documento_ancora_id
+                or documento_ancora_titulo
+                or documento_ancora_secao
+                or documento_ancora_fonte
+            )
+            if anchor_target and results:
+                filtered_by_anchor = []
+                blocked_by_anchor = []
+                for r in results:
+                    meta = r.get("metadata", {}) or {}
+                    content = r.get("content", "")
+                    if _resultado_compativel_com_ancora(
+                        metadata=meta,
+                        content=content,
+                        anchor_target=anchor_target,
+                        documento_ancora_titulo=documento_ancora_titulo,
+                        documento_ancora_secao=documento_ancora_secao,
+                        documento_ancora_fonte=documento_ancora_fonte,
+                        permitir_complemento_nao_jurisprudencial=(
+                            permitir_complemento_nao_jurisprudencial
+                        ),
+                    ):
+                        filtered_by_anchor.append(r)
+                    else:
+                        blocked_by_anchor.append(
+                            {
+                                "document": (
+                                    meta.get("titulo_caso")
+                                    or meta.get("document_name")
+                                    or meta.get("source_file")
+                                    or meta.get("source")
+                                    or "Documento não identificado"
+                                ),
+                                "tipo": _tipo_documento_resultado(meta, content),
+                            }
+                        )
+
+                if LOGGER_AVAILABLE:
+                    removed = len(results) - len(filtered_by_anchor)
+                    kept_docs = []
+                    for r in filtered_by_anchor[:5]:
+                        meta = r.get("metadata", {}) or {}
+                        kept_docs.append(
+                            str(
+                                meta.get("titulo_caso")
+                                or meta.get("document_name")
+                                or meta.get("source_file")
+                                or meta.get("source")
+                                or "Documento não identificado"
+                            )
+                        )
+                    blocked_docs = [
+                        f"{item['document']} ({item['tipo']})"
+                        for item in blocked_by_anchor[:5]
+                    ]
+                    global_logger.info(
+                        "⚓ [RAG] Auditoria de âncora: "
+                        f"target='{anchor_target[:120]}', "
+                        f"complemento_nao_jurisprudencial={permitir_complemento_nao_jurisprudencial}, "
+                        f"entrada={len(results)}, mantidos={len(filtered_by_anchor)}, "
+                        f"removidos={removed}, mantidos_docs={kept_docs}, "
+                        f"removidos_docs={blocked_docs}"
+                    )
+
+                results = filtered_by_anchor
             
             # Limitar ao max_results após filtragem
             return results[:self.max_results]
@@ -384,9 +674,10 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                             "similarity": score
                         })
             
-            # Ordenar por similaridade e retornar top N
+            # Ordenar por similaridade. O limite final é aplicado depois dos
+            # filtros de área e documento-âncora.
             results_with_score.sort(key=lambda x: x["similarity"], reverse=True)
-            return results_with_score[:self.max_results]
+            return results_with_score
         
         def _cosine_similarity(self, vec1: List[float], vec2: List[float]) -> float:
             """Calcula similaridade de cosseno entre dois vetores."""
@@ -485,4 +776,3 @@ elif not SUPABASE_AVAILABLE:
                 "Supabase ou OpenAI não está instalado. "
                 "Execute: pip install supabase openai"
             )
-

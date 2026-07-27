@@ -1,17 +1,17 @@
 # Imports padrão
 import json
 import os
-from datetime import datetime
+import re
 from typing import List, Dict, Any, Optional
 
 # Imports de terceiros
 import litellm
-from pydantic import ValidationError
 
 # Imports locais
 from .config import gemini_flash, DEFAULT_LLM_TEMPERATURE, DEFAULT_MAX_TOKENS
 from .log_utils.flow_logger import FlowLogger
 from .models.base import QuesitoPergunta, QuesitoCriterio
+from .utils.citation_validator import extrair_citacoes
 
 # Configurar LiteLLM
 litellm.set_verbose = False
@@ -54,7 +54,10 @@ class GeradorQuesitosLLM:
         self, 
         perguntas: List[str], 
         disciplina: str,
-        texto_apoio: Optional[str] = None
+        texto_apoio: Optional[str] = None,
+        padrao_resposta: Optional[str] = None,
+        documento_ancora: Optional[str] = None,
+        conteudo_ancora: Optional[str] = None,
     ) -> List[QuesitoPergunta]:
         """
         Gera quesitos específicos para cada pergunta usando LLM.
@@ -66,6 +69,9 @@ class GeradorQuesitosLLM:
             perguntas: Lista de perguntas da questão (sempre 2)
             disciplina: Disciplina jurídica
             texto_apoio: Texto de apoio da questão (opcional)
+            padrao_resposta: Espelho produzido pela Answer Crew (opcional)
+            documento_ancora: Identificação do documento-base (opcional)
+            conteudo_ancora: Trecho recuperado do documento-base (opcional)
             
         Returns:
             Lista com exatamente 2 quesitos específicos (1 por pergunta)
@@ -81,7 +87,15 @@ class GeradorQuesitosLLM:
         for i, pergunta in enumerate(perguntas_processadas, 1):
             try:
                 if pergunta.strip():  # Se a pergunta não está vazia
-                    quesito = self._gerar_quesito_individual(pergunta, disciplina, i, texto_apoio)
+                    quesito = self._gerar_quesito_individual(
+                        pergunta=pergunta,
+                        disciplina=disciplina,
+                        numero=i,
+                        texto_apoio=texto_apoio,
+                        padrao_resposta=padrao_resposta,
+                        documento_ancora=documento_ancora,
+                        conteudo_ancora=conteudo_ancora,
+                    )
                 else:
                     # Pergunta vazia - gerar quesito genérico
                     quesito = self._criar_quesito_generico(i, disciplina)
@@ -107,7 +121,10 @@ class GeradorQuesitosLLM:
         pergunta: str, 
         disciplina: str, 
         numero: int,
-        texto_apoio: Optional[str] = None
+        texto_apoio: Optional[str] = None,
+        padrao_resposta: Optional[str] = None,
+        documento_ancora: Optional[str] = None,
+        conteudo_ancora: Optional[str] = None,
     ) -> QuesitoPergunta:
         """
         Gera um quesito individual para uma pergunta específica.
@@ -117,12 +134,23 @@ class GeradorQuesitosLLM:
             disciplina: Disciplina jurídica
             numero: Número da pergunta
             texto_apoio: Texto de apoio (opcional)
+            padrao_resposta: Espelho produzido pela Answer Crew (opcional)
+            documento_ancora: Identificação do documento-base (opcional)
+            conteudo_ancora: Trecho recuperado do documento-base (opcional)
             
         Returns:
             QuesitoPergunta individual
         """
         # Construir prompt simplificado para pergunta individual
-        prompt = self._construir_prompt_individual(pergunta, disciplina, numero, texto_apoio)
+        prompt = self._construir_prompt_individual(
+            pergunta=pergunta,
+            disciplina=disciplina,
+            numero=numero,
+            texto_apoio=texto_apoio,
+            padrao_resposta=padrao_resposta,
+            documento_ancora=documento_ancora,
+            conteudo_ancora=conteudo_ancora,
+        )
         
         # Chamar LLM
         response = litellm.completion(
@@ -143,6 +171,17 @@ class GeradorQuesitosLLM:
         
         # Processar resposta individual
         quesito = self._processar_resposta_individual(content, pergunta, numero, disciplina)
+
+        quesito = self._sanitizar_quesito_por_lastro(
+            quesito=quesito,
+            pergunta=pergunta,
+            numero=numero,
+            disciplina=disciplina,
+            texto_apoio=texto_apoio,
+            padrao_resposta=padrao_resposta,
+            documento_ancora=documento_ancora,
+            conteudo_ancora=conteudo_ancora,
+        )
         
         return quesito
     
@@ -151,7 +190,10 @@ class GeradorQuesitosLLM:
         pergunta: str, 
         disciplina: str, 
         numero: int,
-        texto_apoio: Optional[str] = None
+        texto_apoio: Optional[str] = None,
+        padrao_resposta: Optional[str] = None,
+        documento_ancora: Optional[str] = None,
+        conteudo_ancora: Optional[str] = None,
     ) -> str:
         """
         Constrói prompt simplificado para uma pergunta individual.
@@ -161,13 +203,22 @@ class GeradorQuesitosLLM:
             disciplina: Disciplina jurídica
             numero: Número da pergunta
             texto_apoio: Texto de apoio (opcional)
+            padrao_resposta: Espelho produzido pela Answer Crew (opcional)
+            documento_ancora: Identificação do documento-base (opcional)
+            conteudo_ancora: Trecho recuperado do documento-base (opcional)
             
         Returns:
             Prompt estruturado para o LLM
         """
         contexto = f"Disciplina: {disciplina}\n"
         if texto_apoio:
-            contexto += f"Contexto: {texto_apoio[:200]}...\n"
+            contexto += f"Texto de apoio: {texto_apoio[:800]}...\n"
+        if documento_ancora:
+            contexto += f"Documento-base obrigatório: {documento_ancora[:500]}\n"
+        if conteudo_ancora:
+            contexto += f"Trecho recuperado do documento-base: {conteudo_ancora[:2200]}...\n"
+        if padrao_resposta:
+            contexto += f"Padrão de resposta gerado: {padrao_resposta[:2200]}...\n"
         
         prompt = f"""Você é um especialista em avaliação jurídica para concursos orais.
 
@@ -176,6 +227,18 @@ Crie UM quesito específico de avaliação para a pergunta abaixo sobre {discipl
 PERGUNTA {numero}: {pergunta}
 
 {contexto}
+
+REGRA CRÍTICA DE CONTENÇÃO DOCUMENTAL:
+- O quesito deve avaliar SOMENTE o que pode ser sustentado pelo documento-base,
+  pelo trecho recuperado e pelo padrão de resposta acima.
+- NÃO exija artigos, emendas constitucionais, ADIs, ADPFs, REs, REsps, súmulas,
+  temas, precedentes, doutrina, teorias ou regimes jurídicos que não apareçam
+  expressamente no material fornecido.
+- Conceito 3 e conceito 4 devem indicar maior precisão, organização, fidelidade
+  ao documento-base e aplicação ao caso. Eles NÃO podem acrescentar novas fontes
+  ou fundamentos externos.
+- Se a pergunta for ampla, o critério deve restringir a avaliação aos limites
+  do documento-base e do padrão de resposta.
 
 FORMATO DE RESPOSTA OBRIGATÓRIO (apenas JSON):
 {{
@@ -190,8 +253,100 @@ FORMATO DE RESPOSTA OBRIGATÓRIO (apenas JSON):
 }}
 
 Retorne APENAS o JSON, sem explicações."""
-
+        
         return prompt
+
+    def _normalizar_lastro(self, texto: str) -> str:
+        """Normaliza texto para comparação simples de citações."""
+        return re.sub(r"[\s\.\-/º°]+", "", (texto or "").lower())
+
+    def _sanitizar_quesito_por_lastro(
+        self,
+        quesito: QuesitoPergunta,
+        pergunta: str,
+        numero: int,
+        disciplina: str,
+        texto_apoio: Optional[str] = None,
+        padrao_resposta: Optional[str] = None,
+        documento_ancora: Optional[str] = None,
+        conteudo_ancora: Optional[str] = None,
+    ) -> QuesitoPergunta:
+        """
+        Evita que o quesito exija citações ausentes no material fornecido.
+
+        A geração continua LLM-based, mas uma checagem determinística simples
+        troca o quesito por uma versão conservadora quando aparecem referências
+        jurídicas não lastreadas.
+        """
+        dados = quesito.model_dump()
+        texto_quesito = json.dumps(dados, ensure_ascii=False)
+        citacoes = extrair_citacoes(texto_quesito)
+        if not citacoes:
+            return quesito
+
+        lastro = "\n".join(
+            parte or ""
+            for parte in (
+                pergunta,
+                texto_apoio,
+                padrao_resposta,
+                documento_ancora,
+                conteudo_ancora,
+            )
+        )
+        lastro_normalizado = self._normalizar_lastro(lastro)
+        citacoes_sem_lastro = [
+            citacao.texto_original
+            for citacao in citacoes
+            if citacao.texto_normalizado not in lastro_normalizado
+        ]
+
+        if not citacoes_sem_lastro:
+            return quesito
+
+        self.logger.warning(
+            f"Quesito {numero} continha citações sem lastro "
+            f"({', '.join(citacoes_sem_lastro[:5])}). "
+            "Substituindo por quesito conservador."
+        )
+        return self._criar_quesito_conservador(pergunta, numero, disciplina)
+
+    def _criar_quesito_conservador(
+        self,
+        pergunta: str,
+        numero: int,
+        disciplina: str,
+    ) -> QuesitoPergunta:
+        """Cria quesito específico sem exigir fontes externas."""
+        pergunta_resumida = " ".join((pergunta or "").split())[:220]
+        return QuesitoPergunta(
+            quesito_variavel=(
+                f"Avalie a resposta à pergunta {numero} em {disciplina}, "
+                f"nos limites do documento-base e do caso apresentado: {pergunta_resumida}"
+            ),
+            criterios=QuesitoCriterio(
+                conceito_0=(
+                    "Resposta ausente, desconectada do caso ou baseada em fundamentos "
+                    "externos incompatíveis com o documento-base."
+                ),
+                conceito_1=(
+                    "Resposta superficial, com baixa aderência ao documento-base ou "
+                    "com extrapolações relevantes de escopo."
+                ),
+                conceito_2=(
+                    "Resposta adequada, fiel ao documento-base e ao caso, ainda que "
+                    "com organização ou profundidade limitadas."
+                ),
+                conceito_3=(
+                    "Resposta precisa e bem estruturada, aplicando corretamente o "
+                    "conteúdo documentado ao caso sem exigir fontes externas."
+                ),
+                conceito_4=(
+                    "Resposta exemplar, completa nos limites do documento-base, com "
+                    "raciocínio claro, fiel ao recorte documental e sem extrapolações."
+                ),
+            ),
+        )
     
     def _processar_resposta_individual(
         self, 
@@ -311,6 +466,9 @@ def gerar_quesitos_via_llm(
     perguntas: List[str], 
     disciplina: str,
     texto_apoio: Optional[str] = None,
+    padrao_resposta: Optional[str] = None,
+    documento_ancora: Optional[str] = None,
+    conteudo_ancora: Optional[str] = None,
     logger: Optional[FlowLogger] = None
 ) -> List[QuesitoPergunta]:
     """
@@ -320,10 +478,20 @@ def gerar_quesitos_via_llm(
         perguntas: Lista de perguntas
         disciplina: Disciplina jurídica
         texto_apoio: Texto de apoio (opcional)
+        padrao_resposta: Espelho produzido pela Answer Crew (opcional)
+        documento_ancora: Identificação do documento-base (opcional)
+        conteudo_ancora: Trecho recuperado do documento-base (opcional)
         logger: Logger (opcional)
         
     Returns:
         Lista de quesitos gerados
     """
     gerador = GeradorQuesitosLLM(logger)
-    return gerador.gerar_quesitos_via_llm(perguntas, disciplina, texto_apoio) 
+    return gerador.gerar_quesitos_via_llm(
+        perguntas=perguntas,
+        disciplina=disciplina,
+        texto_apoio=texto_apoio,
+        padrao_resposta=padrao_resposta,
+        documento_ancora=documento_ancora,
+        conteudo_ancora=conteudo_ancora,
+    )

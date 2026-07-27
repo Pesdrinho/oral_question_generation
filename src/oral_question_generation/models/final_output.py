@@ -12,6 +12,7 @@ from .base import (
     TopicoAvaliacao
 )
 from .error_flags import ExecutionFlags
+from .inaceitabilidade import InaceitabilidadeColecao
 from .rag_references import ReferenciasRAGCollection
 
 
@@ -101,7 +102,19 @@ class QuestaoJuridica(BaseModel):
         description="Referências RAG usadas na geração — para auditoria",
         default=None
     )
-    
+
+    # INACEITABILIDADES — falhas de qualidade jurídica detectadas
+    inaceitabilidades: Optional[InaceitabilidadeColecao] = Field(
+        description="Flags de qualidade jurídica (anti-alucinação, anti-mistura, etc.)",
+        default=None
+    )
+
+    # AUDITORIA DE QUALIDADE — bloco resumido para revisão humana rápida
+    auditoria_qualidade: Optional[Dict[str, Any]] = Field(
+        description="Bloco de auditoria estruturado: documento-âncora, citações verificadas, flags",
+        default=None
+    )
+
     class Config:
         """Configuração do modelo Pydantic."""
         json_encoders = {
@@ -122,6 +135,70 @@ class QuestaoJuridica(BaseModel):
         if not self.execution_flags:
             return False
         return self.execution_flags.get("total_errors", 0) > 0
+
+    @property
+    def veredicto(self) -> str:
+        """
+        Classifica a questão em uma de três categorias para revisão rápida:
+
+        - 'inaceitavel': há flag BLOQUEANTE (RAG não usado, âncora ignorado, etc.)
+        - 'revisar': há ao menos um WARNING ou citação não verificada
+        - 'apta': sem flags, com RAG usado e citações verificadas
+
+        Returns:
+            'inaceitavel' | 'revisar' | 'apta'
+        """
+        if self.inaceitabilidades and self.inaceitabilidades.tem_bloqueantes:
+            return "inaceitavel"
+
+        if self.inaceitabilidades and self.inaceitabilidades.total > 0:
+            return "revisar"
+
+        # Garantia adicional via auditoria
+        aq = self.auditoria_qualidade or {}
+        if aq.get("total_consultas_rag", 0) == 0:
+            return "inaceitavel"
+
+        citacoes = aq.get("citacoes") or {}
+        if citacoes.get("nao_verificadas", 0) > 0:
+            return "revisar"
+
+        return "apta"
+
+    @property
+    def motivos_veredicto(self) -> List[str]:
+        """Retorna até 3 motivos principais que justificam o veredito."""
+        motivos: List[str] = []
+
+        aq = self.auditoria_qualidade or {}
+        if aq.get("total_consultas_rag", 0) == 0:
+            motivos.append("Nenhuma chamada RAG durante a geração (alto risco de alucinação)")
+
+        citacoes = aq.get("citacoes") or {}
+        nao_verif = citacoes.get("nao_verificadas", 0)
+        if nao_verif:
+            motivos.append(f"{nao_verif} citação(ões) não encontrada(s) no RAG")
+
+        if citacoes.get("mistura_fontes"):
+            motivos.append("Resposta mistura conteúdo de múltiplos documentos")
+
+        escopo = aq.get("escopo_documental") or {}
+        total_escopo = escopo.get("total_issues", 0)
+        if total_escopo:
+            motivos.append(
+                f"{total_escopo} extrapolação(ões) de escopo documental detectada(s)"
+            )
+
+        if self.inaceitabilidades:
+            for flag in self.inaceitabilidades.flags:
+                if flag.codigo.value == "no_anchor_respected":
+                    motivos.append("Documento-âncora foi ignorado pela resposta")
+                    break
+
+        if not aq.get("enunciado_limpo", True):
+            motivos.append("Enunciado contém termos que revelam a resposta")
+
+        return motivos[:3]
     
     def get_tool_status(self) -> Dict[str, str]:
         """Retorna status das ferramentas."""
@@ -168,12 +245,19 @@ class QuestaoJuridica(BaseModel):
         # Adicionar referências RAG se existirem
         if self.referencias_rag and self.referencias_rag.referencias:
             export_dict["referencias_rag"] = self.referencias_rag.model_dump()
-        
+
+        # Adicionar inaceitabilidades e auditoria de qualidade
+        if self.inaceitabilidades and self.inaceitabilidades.flags:
+            export_dict["inaceitabilidades"] = self.inaceitabilidades.model_dump()
+        if self.auditoria_qualidade:
+            export_dict["auditoria_qualidade"] = self.auditoria_qualidade
+
         return export_dict
     
     def get_summary(self) -> str:
         """
-        Retorna um resumo textual da questão.
+        Retorna um resumo textual da questão, incluindo bloco de auditoria
+        de qualidade jurídica (para revisão humana rápida).
         """
         # Status das ferramentas
         tool_status = ""
@@ -182,14 +266,53 @@ class QuestaoJuridica(BaseModel):
             rag = "✓" if tools.get("rag_tool") == "ok" else "✗"
             web = "✓" if tools.get("web_search") == "ok" else "✗"
             tool_status = f"\nFerramentas: RAG {rag} | Web {web}"
-            
+
             if self.execution_flags.get("total_errors", 0) > 0:
                 tool_status += f"\nErros: {self.execution_flags['total_errors']}"
-        
+
+        # Bloco de auditoria de qualidade jurídica
+        auditoria = ""
+        if self.auditoria_qualidade:
+            aq = self.auditoria_qualidade
+            ancora = aq.get("documento_ancora") or "(não usado)"
+            tipo_alvo = aq.get("tipo_documento_alvo") or "n/d"
+            citacoes = aq.get("citacoes") or {}
+            total_cit = citacoes.get("total_citacoes", 0)
+            verif = citacoes.get("verificadas", 0)
+            mistura = citacoes.get("mistura_fontes", False)
+            escopo = aq.get("escopo_documental") or {}
+            total_escopo = escopo.get("total_issues", 0)
+            enunciado_ok = aq.get("enunciado_limpo", True)
+
+            inacc = aq.get("inaceitabilidades_resumo", {})
+            total_flags = inacc.get("total", 0)
+
+            veredicto_emoji = {
+                "apta": "✅ APTA",
+                "revisar": "⚠️ REVISAR",
+                "inaceitavel": "🛑 INACEITÁVEL",
+            }.get(self.veredicto, "?")
+
+            auditoria = (
+                f"\n\n— AUDITORIA DE QUALIDADE —"
+                f"\nVeredicto: {veredicto_emoji}"
+                f"\nDocumento-âncora: {ancora}"
+                f"\nTipo alvo: {tipo_alvo}"
+                f"\nEnunciado limpo: {'✓' if enunciado_ok else '✗'}"
+                f"\nCitações verificadas: {verif}/{total_cit}"
+                f"\nMistura de fontes: {'⚠️ SIM' if mistura else '✓ NÃO'}"
+                f"\nExtrapolações documentais: {total_escopo}"
+                f"\nInaceitabilidades: {total_flags}"
+            )
+
+            motivos = self.motivos_veredicto
+            if motivos:
+                auditoria += "\nMotivos: " + " | ".join(motivos)
+
         return f"""
 Questão {self.id_questao} - {self.disciplina}
 Perguntas: {len(self.perguntas)}
 Quesitos Fixos: 5 (padrão oral)
 Quesitos Variáveis: {len(self.quesitos_especificos)}
-Validação: {'✓' if self.validacao_estrutural else '✗'}{tool_status}
+Validação: {'✓' if self.validacao_estrutural else '✗'}{tool_status}{auditoria}
         """.strip()

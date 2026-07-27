@@ -10,7 +10,7 @@ relacionados ao caso específico, não buscas genéricas.
 
 import re
 from dataclasses import dataclass, field
-from typing import List, Set
+from typing import List
 
 
 @dataclass
@@ -194,16 +194,6 @@ def _extrair_entidades(texto: str) -> List[str]:
     """Extrai entidades (nomes próprios, órgãos) do texto."""
     entidades = []
     
-    # Padrão para nomes próprios (palavras capitalizadas)
-    # Excluir palavras comuns que aparecem capitalizadas no início de frases
-    palavras_ignorar = {
-        "o", "a", "os", "as", "um", "uma", "de", "da", "do", "das", "dos",
-        "em", "no", "na", "nos", "nas", "por", "para", "com", "sem",
-        "que", "qual", "quais", "quando", "como", "onde", "porque",
-        "se", "não", "sim", "muito", "pouco", "mais", "menos",
-        "este", "esta", "esse", "essa", "aquele", "aquela"
-    }
-    
     # Buscar padrões de nomes próprios
     padroes = [
         r"(?:Município|Estado|Cidade|Vila|União)\s+(?:de\s+)?([A-Z][a-záàâãéèêíìîóòôõúùû]+(?:\s+[A-Z][a-záàâãéèêíìîóòôõúùû]+)*)",
@@ -288,8 +278,8 @@ def _gerar_query_web(contexto: ContextoExtraido, disciplina: str) -> str:
     if contexto.palavras_chave:
         partes.extend(contexto.palavras_chave[:2])
     
-    # Adicionar "jurisprudência" ou "legislação" para direcionar busca
-    partes.append("jurisprudência STF STJ")
+    # Web é apenas contexto fático; não deve direcionar para jurisprudência.
+    partes.append("notícias contexto fático")
     
     return " ".join(partes[:5])
 
@@ -316,5 +306,3 @@ def formatar_contexto_para_prompt(contexto: ContextoExtraido) -> str:
     linhas.append(f"QUERY SUGERIDA WEB: {contexto.query_sugerida_web}")
     
     return "\n".join(linhas)
-
-

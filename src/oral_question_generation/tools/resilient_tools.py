@@ -8,7 +8,7 @@ Este módulo fornece wrappers que:
 """
 
 import traceback
-from typing import Any, List, Optional, Type
+from typing import Any, Optional, Type
 
 from pydantic import BaseModel, Field, PrivateAttr
 
@@ -39,7 +39,13 @@ _CONTEXT_STORE: dict = {
     "palavras_chave": [],
     "query_sugerida_rag": "",
     "query_sugerida_web": "",
-    "disciplina_atual": ""  # Disciplina da questão (para filtro RAG por area)
+    "disciplina_atual": "",  # Disciplina da questão (para filtro RAG por area)
+    "documento_ancora_id": "",
+    "documento_ancora_titulo": "",
+    "documento_ancora_secao": "",
+    "documento_ancora_fonte": "",
+    "documento_ancora_referencia": "",
+    "permitir_complemento_nao_jurisprudencial": False,
 }
 
 
@@ -55,7 +61,16 @@ def set_tool_context(contexto: dict):
         "palavras_chave": contexto.get("palavras_chave", []),
         "query_sugerida_rag": contexto.get("query_sugerida_rag", ""),
         "query_sugerida_web": contexto.get("query_sugerida_web", ""),
-        "disciplina_atual": contexto.get("disciplina_atual", "")
+        "disciplina_atual": contexto.get("disciplina_atual", ""),
+        "documento_ancora_id": contexto.get("documento_ancora_id", ""),
+        "documento_ancora_titulo": contexto.get("documento_ancora_titulo", ""),
+        "documento_ancora_secao": contexto.get("documento_ancora_secao", ""),
+        "documento_ancora_fonte": contexto.get("documento_ancora_fonte", ""),
+        "documento_ancora_referencia": contexto.get("documento_ancora_referencia", ""),
+        "permitir_complemento_nao_jurisprudencial": contexto.get(
+            "permitir_complemento_nao_jurisprudencial",
+            False,
+        ),
     }
 
 
@@ -72,7 +87,13 @@ def clear_tool_context():
         "palavras_chave": [],
         "query_sugerida_rag": "",
         "query_sugerida_web": "",
-        "disciplina_atual": ""
+        "disciplina_atual": "",
+        "documento_ancora_id": "",
+        "documento_ancora_titulo": "",
+        "documento_ancora_secao": "",
+        "documento_ancora_fonte": "",
+        "documento_ancora_referencia": "",
+        "permitir_complemento_nao_jurisprudencial": False,
     }
 
 
@@ -236,12 +257,34 @@ if CREWAI_AVAILABLE:
                 # Injetar disciplina e area do contexto para filtrar chunks
                 tool_ctx = get_tool_context()
                 disciplina_ctx = tool_ctx.get("disciplina_atual", "")
+                documento_ancora_id = tool_ctx.get("documento_ancora_id", "")
                 
                 # Adicionar filtros aos kwargs se não já fornecidos
                 if disciplina_ctx and "disciplina" not in kwargs and "area" not in kwargs:
                     kwargs["area"] = disciplina_ctx  # area do chunk = disciplina da questão
                     kwargs["disciplina"] = disciplina_ctx
                     logger.info(f"[RAG] 🎯 Filtro aplicado: area_direito='{disciplina_ctx}'")
+
+                # Enforce document anchor for downstream searches after Question Crew.
+                # The Answer Crew may vary the semantic query, but it must not switch
+                # to a different same-discipline document.
+                if documento_ancora_id and "documento_ancora_id" not in kwargs:
+                    kwargs["documento_ancora_id"] = documento_ancora_id
+                    kwargs["documento_ancora_titulo"] = tool_ctx.get("documento_ancora_titulo", "")
+                    kwargs["documento_ancora_secao"] = tool_ctx.get("documento_ancora_secao", "")
+                    kwargs["documento_ancora_fonte"] = tool_ctx.get("documento_ancora_fonte", "")
+                    kwargs["permitir_complemento_nao_jurisprudencial"] = tool_ctx.get(
+                        "permitir_complemento_nao_jurisprudencial",
+                        False,
+                    )
+                    logger.info(
+                        "[RAG] ⚓ Filtro de documento-âncora aplicado: "
+                        f"id='{documento_ancora_id[:120]}', "
+                        f"titulo='{kwargs['documento_ancora_titulo'][:120]}', "
+                        f"fonte='{kwargs['documento_ancora_fonte'][:120]}', "
+                        "complemento_nao_jurisprudencial="
+                        f"{kwargs['permitir_complemento_nao_jurisprudencial']}"
+                    )
                 
                 result = self._inner_tool._run(query=query, **kwargs)
                 
@@ -253,7 +296,7 @@ if CREWAI_AVAILABLE:
                 if has_docs:
                     flags.used_rag_sources = True
                 else:
-                    logger.warning(f"[RAG] ⚠️ Busca executada mas nenhum documento encontrado")
+                    logger.warning("[RAG] ⚠️ Busca executada mas nenhum documento encontrado")
                 
                 # Capturar resultados brutos para observabilidade
                 if hasattr(self._inner_tool, '_last_results') and self._inner_tool._last_results:
@@ -265,7 +308,7 @@ if CREWAI_AVAILABLE:
                         "results": self._inner_tool._last_results
                     })
                 else:
-                    logger.warning(f"[RAG] ⚠️ Nenhum resultado bruto capturado (_last_results vazio)")
+                    logger.warning("[RAG] ⚠️ Nenhum resultado bruto capturado (_last_results vazio)")
                 
                 return result
                 
@@ -299,9 +342,12 @@ if CREWAI_AVAILABLE:
         Ferramenta de busca web para conteúdo jurídico atual.
         
         Use para buscar:
-        - Notícias recentes sobre temas jurídicos
-        - Decisões judiciais atuais
-        - Casos reais para contextualização
+        - Notícias recentes sobre fatos sociais, administrativos ou econômicos
+        - Casos reais para contextualização fática neutra
+        - Dados contextuais que NÃO alterem o fundamento jurídico da questão
+
+        NÃO use esta ferramenta para buscar decisões judiciais, precedentes,
+        informativos, ADIs, ADPFs, REs, temas ou teses como fundamento jurídico.
         
         IMPORTANTE: Suas queries DEVEM estar relacionadas ao texto de apoio!
         Se a ferramenta falhar ou a query não estiver contextualizada, 

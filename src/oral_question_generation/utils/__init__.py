@@ -73,7 +73,7 @@ __all__ = [
     'validar_coerencia',
     'gerar_alerta_desconexao',
     'extrair_temas',
-    
+
     # Chunking utilities
     'MarkdownChunker',
     'MetadataExtractor'
