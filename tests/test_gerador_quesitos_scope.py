@@ -6,10 +6,11 @@ from src.oral_question_generation.models.base import QuesitoCriterio, QuesitoPer
 
 
 def test_sanitiza_quesito_com_citacao_sem_lastro():
-    with patch("src.oral_question_generation.gerador_quesitos_llm.gemini_flash") as llm:
-        llm.api_key = "test-key"
-        llm.model = "test-model"
-        llm.base_url = "https://example.test"
+    llm = Mock()
+    llm.api_key = "test-key"
+    llm.model = "test-model"
+    llm.base_url = "https://example.test"
+    with patch("src.oral_question_generation.gerador_quesitos_llm.get_llm", return_value=llm):
         gerador = GeradorQuesitosLLM(logger=Mock())
 
     quesito = QuesitoPergunta(

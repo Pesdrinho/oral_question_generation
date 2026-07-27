@@ -39,10 +39,8 @@ class FlowManager:
         self.logger.info(f"Iniciando execução para disciplina: {disciplina}")
         
         try:
-            # Validação simples da disciplina
-            if disciplina not in MATERIAS:
-                disciplina = list(MATERIAS.keys())[0]  # Usar primeira disciplina disponível
-            
+            disciplina = self._validar_disciplina(disciplina)
+
             # Criar input estruturado
             flow_input = FlowInput(
                 disciplina=disciplina,
@@ -92,9 +90,31 @@ class FlowManager:
                 flow_metadata=metadata
             )
     
+    def _validar_disciplina(self, disciplina: str) -> str:
+        """
+        Valida a disciplina solicitada.
+
+        Uma disciplina desconhecida é rejeitada em vez de substituída
+        silenciosamente: gerar uma questão de matéria diferente da pedida é
+        pior do que falhar de forma explícita.
+
+        Raises:
+            ValueError: se a disciplina for vazia ou não estiver em MATERIAS.
+        """
+        if not disciplina or not disciplina.strip():
+            raise ValueError("Disciplina não pode estar vazia")
+
+        if disciplina not in MATERIAS:
+            raise ValueError(
+                f"Disciplina '{disciplina}' não é suportada. "
+                f"Disciplinas disponíveis: {', '.join(MATERIAS)}"
+            )
+
+        return disciplina
+
     def _executar_questao_flow(
-        self, 
-        flow_input: FlowInput, 
+        self,
+        flow_input: FlowInput,
         metadata: FlowMetadata
     ) -> Optional[QuestaoJuridica]:
         """Executa o QuestaoFlow principal."""
@@ -113,22 +133,14 @@ class FlowManager:
         # Executar o flow
         result = flow.kickoff(inputs=initial_state)
         
-        # Extrair resultado final
-        formatter_output = None
-        
-        # Tentar diferentes formas de acessar o resultado
-        if hasattr(flow, '_get_state_value'):
-            formatter_output = flow._get_state_value('formatter_output')
-        
-        if not formatter_output and hasattr(result, 'formatter_output'):
-            formatter_output = result.formatter_output
-        
-        if not formatter_output and hasattr(flow, 'state'):
-            if hasattr(flow.state, 'get'):
-                formatter_output = flow.state.get('formatter_output')
-            else:
-                formatter_output = getattr(flow.state, 'formatter_output', None)
-        
+        # Extrair resultado final.
+        # `QuestaoFlow` é um `Flow[QuestaoFlowState]`: o passo final grava a
+        # questão em `state.formatter_output` e também a retorna do kickoff.
+        formatter_output = getattr(flow.state, "formatter_output", None)
+
+        if not formatter_output:
+            formatter_output = getattr(result, "formatter_output", None)
+
         if formatter_output:
             self.logger.info("Formatter output encontrado")
             return formatter_output

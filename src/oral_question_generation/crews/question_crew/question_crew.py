@@ -7,7 +7,7 @@ import yaml
 from crewai import Agent, Crew, Process, Task
 
 # Imports locais
-from ...config import gemini_flash
+from ...config import get_llm
 from ...tools import RESILIENT_TOOLS_AVAILABLE, ContextAwareWebSearchTool, ContextAwareSupabaseVectorTool
 from ...models.crew_outputs import QuestionCrewOutput
 
@@ -96,7 +96,7 @@ class QuestionCrew:
             role=config['role'],
             goal=config['goal'],
             backstory=config['backstory'],
-            llm=gemini_flash,
+            llm=get_llm("gemini_flash"),
             tools=self.tools,
             verbose=False,
             allow_delegation=False,

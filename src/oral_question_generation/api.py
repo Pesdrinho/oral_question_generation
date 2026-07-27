@@ -292,14 +292,9 @@ async def root():
 async def health_check():
     """Verifica saúde da API."""
     try:
-        # Teste rápido do sistema
-        payload_teste = {
-            "disciplina": "Direito Constitucional",
-        }
-        
-        # Não executar geração completa, apenas verificar imports
-        from main import executar_fluxo_por_payload
-        
+        # Não executar geração completa, apenas verificar que o pipeline importa.
+        from .main import executar_fluxo_por_payload  # noqa: F401
+
         return {
             "status": "healthy",
             "timestamp": datetime.now().isoformat(),

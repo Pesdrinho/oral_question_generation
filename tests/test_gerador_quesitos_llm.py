@@ -1,369 +1,259 @@
 """
 Testes unitários para o gerador de quesitos via LLM.
 
-Este módulo testa as funcionalidades de geração de quesitos específicos
-usando LLM, incluindo processamento de respostas e fallbacks.
+O gerador faz **uma chamada de LLM por pergunta** (`_gerar_quesito_individual`),
+e não uma chamada em lote. A saída é sempre uma lista de exatamente 2
+`QuesitoPergunta`, cada um com `quesito_variavel` e `criterios`.
+
+Histórico: a versão anterior deste arquivo testava um desenho em lote
+(`_construir_prompt`, `_processar_resposta_llm`) e os campos
+`pergunta_relacionada` / `criterio_especifico` / `conceitos_avaliacao`, todos
+removidos. A sanitização por lastro é coberta em `test_gerador_quesitos_scope.py`.
 """
 
-import pytest
-from unittest.mock import Mock, patch, MagicMock
 import json
+from unittest.mock import Mock, patch
+
+import pytest
 
 from src.oral_question_generation.gerador_quesitos_llm import (
+    DEFAULT_LLM_CONFIG,
     GeradorQuesitosLLM,
     gerar_quesitos_via_llm,
-    DEFAULT_LLM_CONFIG
 )
-from src.oral_question_generation.models.base import QuesitoPergunta, QuesitoCriterio
-from src.oral_question_generation.logging import FlowLogger
+from src.oral_question_generation.log_utils import FlowLogger
+from src.oral_question_generation.models.base import QuesitoPergunta
+
+QUESITO_JSON = {
+    "quesito_variavel": "Avalie a distinção entre diligência e juntada de documento novo",
+    "criterios": {
+        "conceito_0": "Não identifica a distinção nem fundamenta a resposta",
+        "conceito_1": "Identifica parcialmente a distinção, sem fundamentação suficiente",
+        "conceito_2": "Identifica a distinção e a fundamenta adequadamente",
+    },
+}
 
 
-class TestGeradorQuesitosLLM:
-    """Testes para a classe GeradorQuesitosLLM."""
-    
-    @pytest.fixture
-    def mock_logger(self):
-        """Fixture para logger mock."""
-        return Mock(spec=FlowLogger)
-    
-    @pytest.fixture
-    def gerador(self, mock_logger):
-        """Fixture para instância do gerador."""
-        with patch.dict('os.environ', {'OPENROUTER_API_KEY': 'test_key'}):
-            return GeradorQuesitosLLM(logger=mock_logger)
-    
+def _llm_falso(api_key: str | None = "test-key") -> Mock:
+    """Objeto no formato do `LLM` do CrewAI, como `get_llm` o devolveria."""
+    llm = Mock()
+    llm.api_key = api_key
+    llm.model = "test-model"
+    llm.base_url = "https://example.test"
+    return llm
+
+
+def _resposta_llm(payload: dict) -> Mock:
+    """Monta o objeto de resposta que `litellm.completion` devolve."""
+    resposta = Mock()
+    resposta.choices = [Mock()]
+    resposta.choices[0].message.content = json.dumps(payload, ensure_ascii=False)
+    return resposta
+
+
+@pytest.fixture
+def mock_logger() -> Mock:
+    return Mock(spec=FlowLogger)
+
+
+@pytest.fixture
+def gerador(mock_logger) -> GeradorQuesitosLLM:
+    with patch(
+        "src.oral_question_generation.gerador_quesitos_llm.get_llm",
+        return_value=_llm_falso(),
+    ):
+        return GeradorQuesitosLLM(logger=mock_logger)
+
+
+@pytest.mark.unit
+class TestInicializacao:
     def test_inicializacao_sucesso(self, mock_logger):
-        """Testa inicialização bem-sucedida do gerador."""
-        # Arrange & Act
-        with patch('src.oral_question_generation.gerador_quesitos_llm.gemini_flash') as mock_llm:
-            mock_llm.api_key = 'test_key'
+        with patch(
+            "src.oral_question_generation.gerador_quesitos_llm.get_llm",
+            return_value=_llm_falso(),
+        ):
             gerador = GeradorQuesitosLLM(logger=mock_logger)
-        
-        # Assert
-        assert gerador.logger == mock_logger
-        assert gerador.api_key == 'test_key'
-        assert gerador.model is not None
-    
-    def test_inicializacao_sem_api_key(self, mock_logger):
-        """Testa que ValueError é levantado quando API key não está disponível."""
-        # Arrange & Act & Assert
-        with patch('src.oral_question_generation.gerador_quesitos_llm.gemini_flash') as mock_llm:
-            mock_llm.api_key = None
+
+        assert gerador.logger is mock_logger
+        assert gerador.api_key == "test-key"
+        assert gerador.model == "test-model"
+        assert gerador.api_base == "https://example.test"
+
+    def test_inicializacao_sem_api_key_deve_falhar(self, mock_logger):
+        with patch(
+            "src.oral_question_generation.gerador_quesitos_llm.get_llm",
+            return_value=_llm_falso(api_key=None),
+        ):
             with pytest.raises(ValueError, match="OPENROUTER_API_KEY não encontrada"):
                 GeradorQuesitosLLM(logger=mock_logger)
-    
-    def test_inicializacao_logger_automatico(self):
-        """Testa criação automática de logger quando não fornecido."""
-        # Arrange & Act
-        with patch.dict('os.environ', {'OPENROUTER_API_KEY': 'test_key'}):
+
+    def test_logger_criado_automaticamente(self):
+        with patch(
+            "src.oral_question_generation.gerador_quesitos_llm.get_llm",
+            return_value=_llm_falso(),
+        ):
             gerador = GeradorQuesitosLLM()
-        
-        # Assert
-        assert gerador.logger is not None
+
         assert isinstance(gerador.logger, FlowLogger)
-    
-    @patch('src.oral_question_generation.gerador_quesitos_llm.litellm.completion')
-    def test_gerar_quesitos_via_llm_sucesso(self, mock_completion, gerador):
-        """Testa geração bem-sucedida de quesitos via LLM."""
-        # Arrange
-        perguntas = ["Analise o caso", "Explique os conceitos"]
-        disciplina = "Direito Civil"
-        
-        mock_response = Mock()
-        mock_response.choices = [Mock()]
-        mock_response.choices[0].message.content = json.dumps({
-            "quesitos": [
-                {
-                    "pergunta_relacionada": "Analise a situação jurídica",
-                    "criterio_especifico": "Deve demonstrar conhecimento de análise jurídica",
-                    "conceitos_avaliacao": [
-                        "Análise jurídica insuficiente ou inadequada",
-                        "Análise jurídica básica com conhecimento superficial",
-                        "Análise jurídica adequada com conhecimento completo"
-                    ]
-                },
-                {
-                    "pergunta_relacionada": "Explique os conceitos jurídicos",
-                    "criterio_especifico": "Deve demonstrar conhecimento conceitual adequado",
-                    "conceitos_avaliacao": [
-                        "Conhecimento conceitual insuficiente ou inadequado",
-                        "Conhecimento conceitual básico com explicação superficial",
-                        "Conhecimento conceitual adequado com explicação completa"
-                    ]
-                }
-            ]
-        })
-        mock_completion.return_value = mock_response
-        
-        # Act
-        resultado = gerador.gerar_quesitos_via_llm(perguntas, disciplina)
-        
-        # Assert
+
+
+@pytest.mark.unit
+class TestGeracaoDeQuesitos:
+    @patch("src.oral_question_generation.gerador_quesitos_llm.litellm.completion")
+    def test_gera_um_quesito_por_pergunta(self, mock_completion, gerador):
+        mock_completion.return_value = _resposta_llm(QUESITO_JSON)
+
+        resultado = gerador.gerar_quesitos_via_llm(
+            perguntas=["Analise a situação jurídica", "Explique os conceitos aplicáveis"],
+            disciplina="Direito Administrativo",
+        )
+
         assert len(resultado) == 2
         assert all(isinstance(q, QuesitoPergunta) for q in resultado)
-        assert resultado[0].pergunta_relacionada == "Analise a situação jurídica"
-        assert resultado[0].criterio_especifico == "Deve demonstrar conhecimento de análise jurídica"
-        
-        # Verificar chamada para LLM
-        mock_completion.assert_called_once()
-        call_args = mock_completion.call_args
-        assert 'model' in call_args[1]
-        assert 'messages' in call_args[1]
-        assert call_args[1]['temperature'] == DEFAULT_LLM_CONFIG['temperature']
-    
-    @patch('src.oral_question_generation.gerador_quesitos_llm.litellm.completion')
-    def test_gerar_quesitos_com_texto_apoio(self, mock_completion, gerador):
-        """Testa geração incluindo texto de apoio no prompt."""
-        # Arrange
-        perguntas = ["Analise o caso"]
-        disciplina = "Direito Civil"
-        texto_apoio = "Situação hipotética específica para análise"
-        
-        mock_response = Mock()
-        mock_response.choices = [Mock()]
-        mock_response.choices[0].message.content = json.dumps({
-            "quesitos": [
-                {
-                    "quesito_variavel": "Análise situacional",
-                    "criterios": {
-                        "conceito_0": "Análise insuficiente",
-                        "conceito_1": "Análise básica",
-                        "conceito_2": "Análise adequada",
-                        "conceito_3": "Análise excelente"
-                    }
-                }
-            ]
-        })
-        mock_completion.return_value = mock_response
-        
-        # Act
-        resultado = gerador.gerar_quesitos_via_llm(perguntas, disciplina, texto_apoio)
-        
-        # Assert
-        assert len(resultado) == 1
-        
-        # Verificar que texto de apoio foi incluído no prompt
-        call_args = mock_completion.call_args
-        prompt = call_args[1]['messages'][0]['content']
-        assert "Contexto:" in prompt
-        assert texto_apoio[:300] in prompt
-    
-    @patch('src.oral_question_generation.gerador_quesitos_llm.litellm.completion')
-    def test_gerar_quesitos_erro_llm_fallback(self, mock_completion, gerador):
-        """Testa fallback quando LLM retorna erro."""
-        # Arrange
-        perguntas = ["Analise o caso", "Explique os conceitos"]
-        disciplina = "Direito Civil"
-        
-        mock_completion.side_effect = Exception("Erro de API")
-        
-        # Act
-        resultado = gerador.gerar_quesitos_via_llm(perguntas, disciplina)
-        
-        # Assert
-        assert len(resultado) == 2  # Fallback deve gerar quesitos para todas as perguntas
-        assert all(isinstance(q, QuesitoPergunta) for q in resultado)
-        
-        # Verificar que logger registrou o erro
-        gerador.logger.error.assert_called_once()
-    
-    def test_construir_prompt_basico(self, gerador):
-        """Testa construção de prompt básico."""
-        # Arrange
-        perguntas = ["Pergunta 1", "Pergunta 2"]
-        disciplina = "Direito Civil"
-        
-        # Act
-        prompt = gerador._construir_prompt(perguntas, disciplina)
-        
-        # Assert
-        assert "Disciplina: Direito Civil" in prompt
-        assert "Pergunta 1: Pergunta 1" in prompt
-        assert "Pergunta 2: Pergunta 2" in prompt
-        assert "pergunta_relacionada" in prompt
-        assert "FORMATO DE RESPOSTA OBRIGATÓRIO:" in prompt
-    
-    def test_construir_prompt_com_texto_apoio(self, gerador):
-        """Testa construção de prompt incluindo texto de apoio."""
-        # Arrange
-        perguntas = ["Pergunta 1"]
-        disciplina = "Direito Civil"
-        texto_apoio = "A" * 500  # Texto longo para testar truncagem
-        
-        # Act
-        prompt = gerador._construir_prompt(perguntas, disciplina, texto_apoio)
-        
-        # Assert
-        assert "Disciplina: Direito Civil" in prompt
-        assert "Contexto:" in prompt
-        # Verificar truncagem (300 caracteres + "...")
-        assert len([line for line in prompt.split('\n') if line.startswith('Contexto:')][0]) <= 315
-    
-    def test_processar_resposta_llm_sucesso(self, gerador):
-        """Testa processamento bem-sucedido da resposta do LLM."""
-        # Arrange
-        content = json.dumps({
-            "quesitos": [
-                {
-                    "pergunta_relacionada": "Analise o teste jurídico",
-                    "criterio_especifico": "Deve demonstrar conhecimento específico para teste",
-                    "conceitos_avaliacao": [
-                        "Conhecimento inadequado para situação de teste",
-                        "Conhecimento parcial com análise superficial de teste", 
-                        "Conhecimento adequado com análise completa de teste"
-                    ]
-                }
-            ]
-        })
-        perguntas = ["Pergunta teste"]
-        
-        # Act
-        resultado = gerador._processar_resposta_llm(content, perguntas)
-        
-        # Assert
-        assert len(resultado) == 1
-        assert isinstance(resultado[0], QuesitoPergunta)
-        assert resultado[0].pergunta_relacionada == "Analise o teste jurídico"
-        assert resultado[0].criterio_especifico == "Deve demonstrar conhecimento específico para teste"
-    
-    def test_processar_resposta_llm_json_invalido(self, gerador):
-        """Testa tratamento de JSON inválido na resposta."""
-        # Arrange
-        content = "Resposta inválida sem JSON"
-        perguntas = ["Pergunta teste"]
+        assert mock_completion.call_count == 2, "uma chamada de LLM por pergunta"
 
-        # Act & Assert
-        with pytest.raises(ValueError, match="Formato de resposta inválido"):
-            gerador._processar_resposta_llm(content, perguntas)
-    
-    def test_extrair_json_de_texto_sucesso(self, gerador):
-        """Testa extração bem-sucedida de JSON do texto."""
-        # Arrange
-        texto = """
-        Aqui está o resultado:
-        {"quesitos": [{"quesito": "teste"}]}
-        Fim da resposta.
-        """
-        
-        # Act
-        resultado = gerador._extrair_json_de_texto(texto)
-        
-        # Assert
-        assert resultado is not None
-        assert "quesitos" in resultado
-        assert resultado["quesitos"][0]["quesito"] == "teste"
-    
-    def test_extrair_json_de_texto_sem_json(self, gerador):
-        """Testa quando não há JSON válido no texto."""
-        # Arrange
-        texto = "Texto sem JSON válido"
-        
-        # Act
-        resultado = gerador._extrair_json_de_texto(texto)
-        
-        # Assert
-        assert resultado is None
-    
-    def test_gerar_quesitos_fallback(self, gerador):
-        """Testa geração de quesitos fallback."""
-        # Arrange
-        perguntas = ["Pergunta 1", "Pergunta 2"]
-        disciplina = "Direito Civil"
-        
-        # Act
-        resultado = gerador._gerar_quesitos_fallback(perguntas, disciplina)
-        
-        # Assert
+    @patch("src.oral_question_generation.gerador_quesitos_llm.litellm.completion")
+    def test_usa_configuracao_padrao_do_llm(self, mock_completion, gerador):
+        mock_completion.return_value = _resposta_llm(QUESITO_JSON)
+
+        gerador.gerar_quesitos_via_llm(perguntas=["Analise o caso"], disciplina="Direito Civil")
+
+        _, kwargs = mock_completion.call_args
+        assert kwargs["model"] == "test-model"
+        assert kwargs["api_base"] == "https://example.test"
+        for chave, valor in DEFAULT_LLM_CONFIG.items():
+            assert kwargs[chave] == valor
+
+    @patch("src.oral_question_generation.gerador_quesitos_llm.litellm.completion")
+    def test_texto_apoio_entra_no_prompt(self, mock_completion, gerador):
+        mock_completion.return_value = _resposta_llm(QUESITO_JSON)
+        texto_apoio = "O município publicou edital de concorrência para serviços contínuos."
+
+        gerador.gerar_quesitos_via_llm(
+            perguntas=["Analise a regularidade do certame"],
+            disciplina="Direito Administrativo",
+            texto_apoio=texto_apoio,
+        )
+
+        _, kwargs = mock_completion.call_args
+        prompt = kwargs["messages"][0]["content"]
+        assert "edital de concorrência" in prompt
+
+    @patch("src.oral_question_generation.gerador_quesitos_llm.litellm.completion")
+    def test_sempre_retorna_exatamente_dois_quesitos(self, mock_completion, gerador):
+        mock_completion.return_value = _resposta_llm(QUESITO_JSON)
+
+        uma = gerador.gerar_quesitos_via_llm(perguntas=["Só uma"], disciplina="Direito Civil")
+        muitas = gerador.gerar_quesitos_via_llm(
+            perguntas=["Uma", "Duas", "Três", "Quatro"], disciplina="Direito Civil"
+        )
+
+        assert len(uma) == 2
+        assert len(muitas) == 2
+
+    @patch("src.oral_question_generation.gerador_quesitos_llm.litellm.completion")
+    def test_erro_no_llm_cai_para_quesito_generico(self, mock_completion, gerador):
+        mock_completion.side_effect = Exception("API indisponível")
+
+        resultado = gerador.gerar_quesitos_via_llm(
+            perguntas=["Analise a situação", "Explique os conceitos"],
+            disciplina="Direito Penal",
+        )
+
         assert len(resultado) == 2
-        assert all(isinstance(q, QuesitoPergunta) for q in resultado)
-        assert "Direito Civil" in resultado[0].pergunta_relacionada
-        assert "Direito Civil" in resultado[0].criterio_especifico
-        assert "Direito Civil" in resultado[1].pergunta_relacionada
+        assert all("Direito Penal" in q.quesito_variavel for q in resultado)
+        assert gerador.logger.error.call_count == 2
 
 
-class TestFuncaoGeradorQuesitos:
-    """Testes para a função standalone gerar_quesitos_via_llm."""
-    
-    @patch('src.oral_question_generation.gerador_quesitos_llm.GeradorQuesitosLLM')
-    def test_funcao_gerar_quesitos_via_llm(self, mock_gerador_class):
-        """Testa função standalone que usa a classe GeradorQuesitosLLM."""
-        # Arrange
-        mock_gerador = Mock()
-        mock_quesitos = [
-            QuesitoPergunta(
-                pergunta_relacionada="Analise o caso jurídico apresentado",
-                criterio_especifico="Deve demonstrar conhecimento específico para teste",
-                conceitos_avaliacao=[
-                    "Conhecimento inadequado para situação de teste",
-                    "Conhecimento parcial com análise superficial de teste",
-                    "Conhecimento adequado e análise profunda de teste"
-                ]
-            )
-        ]
-        mock_gerador.gerar_quesitos_via_llm.return_value = mock_quesitos
-        mock_gerador_class.return_value = mock_gerador
-        
-        perguntas = ["Analise o caso jurídico apresentado"]
-        disciplina = "Direito Civil"
-        mock_logger = Mock()
-        
-        # Act
-        resultado = gerar_quesitos_via_llm(perguntas, disciplina, logger=mock_logger)
-        
-        # Assert
-        assert resultado == mock_quesitos
-        mock_gerador_class.assert_called_once_with(mock_logger)
-        mock_gerador.gerar_quesitos_via_llm.assert_called_once_with(perguntas, disciplina, None)
+@pytest.mark.unit
+class TestProcessamentoDeResposta:
+    def test_processa_json_valido(self, gerador):
+        quesito = gerador._processar_resposta_individual(
+            content=json.dumps(QUESITO_JSON, ensure_ascii=False),
+            pergunta="Analise a situação",
+            numero=1,
+            disciplina="Direito Administrativo",
+        )
+
+        assert quesito.quesito_variavel == QUESITO_JSON["quesito_variavel"]
+        assert quesito.criterios.conceito_0 == QUESITO_JSON["criterios"]["conceito_0"]
+
+    def test_json_invalido_retorna_quesito_generico(self, gerador):
+        quesito = gerador._processar_resposta_individual(
+            content="isto não é json",
+            pergunta="Analise a situação",
+            numero=1,
+            disciplina="Direito Civil",
+        )
+
+        assert isinstance(quesito, QuesitoPergunta)
+        assert "Direito Civil" in quesito.quesito_variavel
+        gerador.logger.warning.assert_called_once()
+
+    def test_campos_obrigatorios_ausentes_retorna_generico(self, gerador):
+        quesito = gerador._processar_resposta_individual(
+            content=json.dumps({"quesito_variavel": "só um campo"}),
+            pergunta="Analise a situação",
+            numero=2,
+            disciplina="Direito Penal",
+        )
+
+        assert "Direito Penal" in quesito.quesito_variavel
 
 
-class TestIntegracaoGeradorQuesitos:
-    """Testes de integração do gerador de quesitos."""
-    
-    @pytest.mark.integration
-    @patch('src.oral_question_generation.gerador_quesitos_llm.litellm.completion')
-    def test_fluxo_completo_gerador_quesitos_mock(self, mock_completion):
-        """Testa fluxo completo de geração de quesitos com mock."""
-        # Arrange
-        with patch.dict('os.environ', {'OPENROUTER_API_KEY': 'test_key'}):
-            mock_response = Mock()
-            mock_response.choices = [Mock()]
-            mock_response.choices[0].message.content = json.dumps({
-                "quesitos": [
-                    {
-                        "quesito_variavel": "Integração teste",
-                        "criterios": {
-                            "conceito_0": "Insuficiente",
-                            "conceito_1": "Básico",
-                            "conceito_2": "Adequado",
-                            "conceito_3": "Excelente"
-                        }
-                    }
-                ]
-            })
-            mock_completion.return_value = mock_response
-            
-            # Mock da função _processar_resposta_llm para retornar QuesitoPergunta válido
-            with patch.object(GeradorQuesitosLLM, '_processar_resposta_llm') as mock_processar:
-                mock_processar.return_value = [
-                    QuesitoPergunta(
-                        pergunta_relacionada="Analise o teste de integração jurídica",
-                        criterio_especifico="Deve demonstrar conhecimento específico para teste de integração",
-                        conceitos_avaliacao=[
-                            "Conhecimento insuficiente para integração jurídica",
-                            "Conhecimento básico para análise de integração",
-                            "Conhecimento adequado para análise completa de integração"
-                        ]
-                    )
-                ]
-                
-                # Act
-                resultado = gerar_quesitos_via_llm(
-                    perguntas=["Analise o teste de integração jurídica"],
-                    disciplina="Direito Civil",
-                    texto_apoio="Texto de apoio teste"
-                )
-        
-        # Assert
-        assert len(resultado) == 1
-        assert isinstance(resultado[0], QuesitoPergunta)
-        assert resultado[0].pergunta_relacionada == "Analise o teste de integração jurídica" 
+@pytest.mark.unit
+class TestExtracaoDeJson:
+    def test_json_puro(self, gerador):
+        assert gerador._extrair_json_de_texto('{"a": 1}') == {"a": 1}
+
+    def test_json_cercado_de_texto(self, gerador):
+        texto = 'Aqui está o resultado:\n{"a": 1, "b": 2}\nEspero ter ajudado.'
+        assert gerador._extrair_json_de_texto(texto) == {"a": 1, "b": 2}
+
+    def test_json_em_bloco_markdown(self, gerador):
+        texto = '```json\n{"a": 1}\n```'
+        assert gerador._extrair_json_de_texto(texto) == {"a": 1}
+
+    def test_sem_json_retorna_none(self, gerador):
+        assert gerador._extrair_json_de_texto("nenhum json aqui") is None
+
+
+@pytest.mark.unit
+class TestQuesitosGenericosEFallback:
+    def test_quesito_generico_tem_cinco_conceitos(self, gerador):
+        quesito = gerador._criar_quesito_generico(1, "Direito Tributário")
+
+        assert "Direito Tributário" in quesito.quesito_variavel
+        assert quesito.criterios.conceito_3 is not None
+        assert quesito.criterios.conceito_4 is not None
+
+    def test_fallback_gera_sempre_dois(self, gerador):
+        resultado = gerador._gerar_quesitos_fallback(perguntas=["Só uma"], disciplina="Direito Civil")
+
+        assert len(resultado) == 2
+        assert all("Direito Civil" in q.quesito_variavel for q in resultado)
+
+
+@pytest.mark.unit
+class TestFuncaoAuxiliar:
+    @patch("src.oral_question_generation.gerador_quesitos_llm.GeradorQuesitosLLM")
+    def test_funcao_delega_para_a_classe(self, mock_classe):
+        instancia = mock_classe.return_value
+        instancia.gerar_quesitos_via_llm.return_value = ["quesito-1", "quesito-2"]
+
+        resultado = gerar_quesitos_via_llm(
+            perguntas=["P1", "P2"],
+            disciplina="Direito Civil",
+            texto_apoio="apoio",
+            documento_ancora="doc-ancora",
+        )
+
+        assert resultado == ["quesito-1", "quesito-2"]
+        instancia.gerar_quesitos_via_llm.assert_called_once_with(
+            perguntas=["P1", "P2"],
+            disciplina="Direito Civil",
+            texto_apoio="apoio",
+            padrao_resposta=None,
+            documento_ancora="doc-ancora",
+            conteudo_ancora=None,
+        )

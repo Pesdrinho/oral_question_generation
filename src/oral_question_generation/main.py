@@ -166,15 +166,22 @@ def _payload_para_flow_input(payload: Dict[str, Any]) -> FlowInput:
         
     Returns:
         FlowInput validado
+
+    Raises:
+        ValueError: se a disciplina informada não for suportada. Substituí-la
+            silenciosamente produziria uma questão de matéria diferente da
+            solicitada, sem que o chamador percebesse.
     """
     # Extrair disciplina
     disciplina = payload.get("disciplina", "Direito Civil")
-    
+
     # Validar disciplina
     if disciplina not in MATERIAS_OPCOES:
-        logger.warning(f"Disciplina '{disciplina}' não reconhecida, usando 'Direito Civil'")
-        disciplina = "Direito Civil"
-    
+        raise ValueError(
+            f"Disciplina '{disciplina}' não é suportada. "
+            f"Disciplinas disponíveis: {', '.join(MATERIAS_OPCOES)}"
+        )
+
     # Extrair environment
     environment = payload.get("environment", "prod")
     

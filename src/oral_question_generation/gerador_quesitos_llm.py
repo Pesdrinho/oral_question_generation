@@ -8,7 +8,7 @@ from typing import List, Dict, Any, Optional
 import litellm
 
 # Imports locais
-from .config import gemini_flash, DEFAULT_LLM_TEMPERATURE, DEFAULT_MAX_TOKENS
+from .config import DEFAULT_LLM_TEMPERATURE, DEFAULT_MAX_TOKENS, get_llm
 from .log_utils.flow_logger import FlowLogger
 from .models.base import QuesitoPergunta, QuesitoCriterio
 from .utils.citation_validator import extrair_citacoes
@@ -42,7 +42,7 @@ class GeradorQuesitosLLM:
         self.logger = logger or FlowLogger()
         
         # Usar configuração centralizada do llms.py
-        self.llm_config = gemini_flash
+        self.llm_config = get_llm("gemini_flash")
         self.model = self.llm_config.model
         self.api_base = self.llm_config.base_url
         self.api_key = self.llm_config.api_key

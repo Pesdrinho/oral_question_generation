@@ -7,7 +7,7 @@ import yaml
 from crewai import Agent, Crew, Process, Task
 
 # Imports locais
-from ...config import gemini_flash
+from ...config import get_llm
 from ...tools import get_resilient_tools, RESILIENT_TOOLS_AVAILABLE
 from ...models.crew_outputs import AnswerCrewOutput
 
@@ -97,7 +97,7 @@ class AnswerCrew:
             role=config['role'],
             goal=config['goal'],
             backstory=config['backstory'],
-            llm=gemini_flash,
+            llm=get_llm("gemini_flash"),
             tools=self.tools,
             verbose=False,
             allow_delegation=False,

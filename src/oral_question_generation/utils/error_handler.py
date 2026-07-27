@@ -20,8 +20,15 @@ from pydantic import BaseModel, Field
 # Imports locais
 from ..log_utils.flow_logger import FlowLogger
 
-class ErrorSeverity(Enum):
-    """Níveis de severidade para classificação de erros."""
+class HandlerSeverity(Enum):
+    """
+    Níveis de severidade do `ErrorHandler`.
+
+    Escala própria (LOW..CRITICAL), distinta de
+    `models.error_flags.ErrorSeverity` (WARNING/ERROR/CRITICAL), que classifica
+    falhas de ferramenta no pipeline. Os nomes eram idênticos e colidiam em
+    imports; são conceitos diferentes e permanecem separados de propósito.
+    """
     LOW = "low"
     MEDIUM = "medium"
     HIGH = "high"
@@ -61,7 +68,7 @@ class CustomError(Exception):
         self,
         message: str,
         category: ErrorCategory = ErrorCategory.UNKNOWN,
-        severity: ErrorSeverity = ErrorSeverity.MEDIUM,
+        severity: HandlerSeverity = HandlerSeverity.MEDIUM,
         context: Optional[ErrorContext] = None,
         original_error: Optional[Exception] = None,
         suggestions: Optional[List[str]] = None,
@@ -105,7 +112,7 @@ class ValidationError(CustomError):
     
     def __init__(self, message: str, field_name: Optional[str] = None, **kwargs):
         kwargs.setdefault('category', ErrorCategory.VALIDATION)
-        kwargs.setdefault('severity', ErrorSeverity.MEDIUM)
+        kwargs.setdefault('severity', HandlerSeverity.MEDIUM)
         super().__init__(message, **kwargs)
         self.field_name = field_name
 
@@ -114,7 +121,7 @@ class LLMAPIError(CustomError):
     
     def __init__(self, message: str, api_provider: Optional[str] = None, **kwargs):
         kwargs.setdefault('category', ErrorCategory.LLM_API)
-        kwargs.setdefault('severity', ErrorSeverity.HIGH)
+        kwargs.setdefault('severity', HandlerSeverity.HIGH)
         super().__init__(message, **kwargs)
         self.api_provider = api_provider
 
@@ -123,7 +130,7 @@ class DataProcessingError(CustomError):
     
     def __init__(self, message: str, data_type: Optional[str] = None, **kwargs):
         kwargs.setdefault('category', ErrorCategory.DATA_PROCESSING)
-        kwargs.setdefault('severity', ErrorSeverity.MEDIUM)
+        kwargs.setdefault('severity', HandlerSeverity.MEDIUM)
         super().__init__(message, **kwargs)
         self.data_type = data_type
 
@@ -132,7 +139,7 @@ class ConfigurationError(CustomError):
     
     def __init__(self, message: str, config_key: Optional[str] = None, **kwargs):
         kwargs.setdefault('category', ErrorCategory.CONFIGURATION)
-        kwargs.setdefault('severity', ErrorSeverity.HIGH)
+        kwargs.setdefault('severity', HandlerSeverity.HIGH)
         super().__init__(message, **kwargs)
         self.config_key = config_key
 
@@ -214,11 +221,11 @@ class ErrorHandler:
         category = category_mapping.get(type(error), ErrorCategory.UNKNOWN)
         
         # Determinar severidade baseada no tipo
-        severity = ErrorSeverity.MEDIUM
+        severity = HandlerSeverity.MEDIUM
         if isinstance(error, (ConnectionError, TimeoutError)):
-            severity = ErrorSeverity.HIGH
+            severity = HandlerSeverity.HIGH
         elif isinstance(error, (ImportError, ModuleNotFoundError)):
-            severity = ErrorSeverity.CRITICAL
+            severity = HandlerSeverity.CRITICAL
         
         # Gerar sugestões baseadas no tipo de erro
         suggestions = self._generate_suggestions(error, category)
@@ -295,9 +302,9 @@ class ErrorHandler:
         self.logger.debug(f"Error details: {json.dumps(error_dict, indent=2, default=str)}")
         
         # Log específico por severidade
-        if error.severity == ErrorSeverity.CRITICAL:
+        if error.severity == HandlerSeverity.CRITICAL:
             self.logger.critical(f"CRITICAL ERROR: {error.message}")
-        elif error.severity == ErrorSeverity.HIGH:
+        elif error.severity == HandlerSeverity.HIGH:
             self.logger.warning(f"HIGH SEVERITY: {error.message}")
     
     def _add_to_history(self, error: CustomError) -> None:
@@ -313,7 +320,7 @@ class ErrorHandler:
         """Notifica sistemas de monitoramento externos (placeholder)."""
         
         # Placeholder para integração com sistemas como Sentry, DataDog, etc.
-        if error.severity in [ErrorSeverity.CRITICAL, ErrorSeverity.HIGH]:
+        if error.severity in [HandlerSeverity.CRITICAL, HandlerSeverity.HIGH]:
             # Aqui poderia enviar para sistema de monitoramento
             self.logger.info(f"Would notify monitoring system: {error.error_code}")
     
@@ -342,7 +349,7 @@ class ErrorHandler:
 
 def error_handler_decorator(
     category: ErrorCategory = ErrorCategory.UNKNOWN,
-    severity: ErrorSeverity = ErrorSeverity.MEDIUM,
+    severity: HandlerSeverity = HandlerSeverity.MEDIUM,
     suppress: bool = False,
     logger: Optional[FlowLogger] = None
 ):

@@ -6,18 +6,44 @@ authors = [{ name = "Your Name", email = "you@example.com" }]
 requires-python = ">=3.10,<3.14"
 dependencies = [
     "crewai[tools]>=0.118.0,<1.0.0",
+    "crewai-tools>=0.3.3,<1.0.0",
     "pydantic>=2.0.0,<3.0.0",
     "pyyaml>=6.0.0,<7.0.0",
     "python-dotenv>=1.0.0,<2.0.0",
-    "crewai-tools>=0.3.3,<1.0.0",
-    "supabase>=2.24.0",
+    "regex>=2024.9.11",
+    # LLM / embeddings
+    "litellm>=1.0.0,<2.0.0",
+    "openai>=1.0.0",
     "langchain-openai>=1.1.4",
+    "tiktoken>=0.5.0",
+    # Persistência e RAG
+    "supabase>=2.24.0",
+    # HTTP (clientes de fontes oficiais + API)
+    "httpx>=0.27.0",
+    "requests>=2.25.0,<3.0.0",
+    # API web
+    "fastapi>=0.110.0",
+    "uvicorn>=0.27.0",
+    # Numérico (scoring, similaridade, calibração)
+    "numpy>=1.26.0",
+    # Extração de texto de documentos (corpus histórico)
+    "pypdf>=3.0.0",
+    "python-docx>=0.8.11",
+    "beautifulsoup4>=4.9.0,<5.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-mock>=3.10.0,<4.0.0",
+    "pytest-asyncio>=0.23.0",
+    "respx>=0.21.0",
+    "ruff>=0.6.0",
 ]
 
 [project.scripts]
-kickoff = "oral_question_generation.main:kickoff"
-run_crew = "oral_question_generation.main:kickoff"
-plot = "oral_question_generation.main:plot"
+kickoff = "oral_question_generation.main:executar_fluxo_interativo"
+run_crew = "oral_question_generation.main:executar_fluxo_interativo"
 
 [build-system]
 requires = ["hatchling"]
@@ -28,3 +54,46 @@ packages = ["src/oral_question_generation"]
 
 [tool.crewai]
 type = "flow"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+asyncio_mode = "auto"
+addopts = [
+    "-v",
+    "--tb=short",
+    "--strict-markers",
+    "--disable-warnings",
+    "--color=yes",
+    "--durations=10",
+]
+markers = [
+    "unit: marks tests as unit tests",
+    "integration: marks tests as integration tests (deselect with '-m \"not integration\"')",
+    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+    "crew: marks tests for specific crews",
+    "flow: marks tests for flow components",
+    "api: marks tests as API tests",
+    "validation: marks tests as validation tests",
+    "performance: marks tests as performance tests",
+]
+filterwarnings = ["ignore::DeprecationWarning:litellm.*"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+extend-exclude = [".venv", "src/docs", "outputs", "debug_logs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = [
+    "E501",   # line length is handled by the formatter
+    "B008",   # FastAPI Depends() in defaults
+    "SIM108", # ternary is not always clearer
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E402"]
+"scripts/*" = ["E402"]

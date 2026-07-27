@@ -18,12 +18,12 @@ import os
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../../')))
 
 from src.oral_question_generation.utils.error_handler import (
-    ErrorHandler, CustomError, ErrorContext, ErrorCategory, ErrorSeverity,
+    ErrorHandler, CustomError, ErrorContext, ErrorCategory, HandlerSeverity,
     ValidationError, LLMAPIError, DataProcessingError, ConfigurationError,
     error_handler_decorator, create_recovery_function,
     global_error_handler, handle_error, log_and_suppress, get_error_summary
 )
-from src.oral_question_generation.logging import FlowLogger
+from src.oral_question_generation.log_utils import FlowLogger
 
 class TestErrorHandler:
     """Testes para a classe ErrorHandler."""
@@ -50,7 +50,7 @@ class TestErrorHandler:
         custom_error = CustomError(
             "Teste de erro",
             category=ErrorCategory.VALIDATION,
-            severity=ErrorSeverity.HIGH
+            severity=HandlerSeverity.HIGH
         )
         
         with pytest.raises(CustomError):
@@ -151,13 +151,13 @@ class TestCustomErrors:
         error = CustomError(
             "Mensagem de teste",
             category=ErrorCategory.VALIDATION,
-            severity=ErrorSeverity.HIGH,
+            severity=HandlerSeverity.HIGH,
             suggestions=["Sugestão 1", "Sugestão 2"]
         )
         
         assert error.message == "Mensagem de teste"
         assert error.category == ErrorCategory.VALIDATION
-        assert error.severity == ErrorSeverity.HIGH
+        assert error.severity == HandlerSeverity.HIGH
         assert len(error.suggestions) == 2
     
     def test_validation_error(self):
@@ -166,7 +166,7 @@ class TestCustomErrors:
         
         assert error.category == ErrorCategory.VALIDATION
         assert error.field_name == "email"
-        assert error.severity == ErrorSeverity.MEDIUM
+        assert error.severity == HandlerSeverity.MEDIUM
     
     def test_llm_api_error(self):
         """Testa LLMAPIError específico."""
@@ -174,7 +174,7 @@ class TestCustomErrors:
         
         assert error.category == ErrorCategory.LLM_API
         assert error.api_provider == "openai"
-        assert error.severity == ErrorSeverity.HIGH
+        assert error.severity == HandlerSeverity.HIGH
     
     def test_data_processing_error(self):
         """Testa DataProcessingError específico."""
@@ -189,14 +189,14 @@ class TestCustomErrors:
         
         assert error.category == ErrorCategory.CONFIGURATION
         assert error.config_key == "api_key"
-        assert error.severity == ErrorSeverity.HIGH
+        assert error.severity == HandlerSeverity.HIGH
     
     def test_error_to_dict(self):
         """Testa conversão de erro para dicionário."""
         error = CustomError(
             "Teste",
             category=ErrorCategory.VALIDATION,
-            severity=ErrorSeverity.MEDIUM
+            severity=HandlerSeverity.MEDIUM
         )
         
         error_dict = error.to_dict()
@@ -405,7 +405,7 @@ class TestErrorHandlingEndToEnd:
         assert isinstance(result, LLMAPIError)
         assert result.context is not None  # Context foi criado
         assert result.category == ErrorCategory.LLM_API
-        assert result.severity == ErrorSeverity.HIGH
+        assert result.severity == HandlerSeverity.HIGH
         
         # Verificar logging
         assert error_handler.error_count == 1
