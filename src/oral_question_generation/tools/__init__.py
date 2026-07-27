@@ -50,15 +50,15 @@ try:
         # Aliases para retrocompatibilidade
         ResilientSupabaseVectorTool,
         ResilientWebSearchTool,
+        clear_rag_results,
+        clear_tool_context,
         # Factory function
         create_resilient_tools,
-        # Funções de gerenciamento de contexto
-        set_tool_context,
-        get_tool_context,
-        clear_tool_context,
         # Funções de captura RAG para observabilidade
         get_rag_results,
-        clear_rag_results
+        get_tool_context,
+        # Funções de gerenciamento de contexto
+        set_tool_context,
     )
     RESILIENT_TOOLS_AVAILABLE = True
 except ImportError as e:

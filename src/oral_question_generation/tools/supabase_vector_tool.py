@@ -13,8 +13,8 @@ except ImportError as e:
     CREWAI_AVAILABLE = False
 
 try:
-    from supabase import create_client, Client
     from openai import OpenAI
+    from supabase import Client, create_client
     SUPABASE_AVAILABLE = True
 except ImportError as e:
     print(f"⚠️ [RAG Tool] Falha ao importar Supabase/OpenAI: {e}")

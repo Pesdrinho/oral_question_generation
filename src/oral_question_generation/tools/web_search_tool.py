@@ -1,9 +1,9 @@
 # Imports padrão
 import json
-import os
 import logging
+import os
 from datetime import datetime
-from typing import Dict, List, Optional, Any, Type
+from typing import Dict, List, Type
 
 # Configurar logger específico para websearch
 websearch_logger = logging.getLogger("websearch_tool")

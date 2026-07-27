@@ -2,7 +2,7 @@
 import json
 import os
 import re
-from typing import List, Dict, Any, Optional
+from typing import Any, Dict, List, Optional
 
 # Imports de terceiros
 import litellm
@@ -10,7 +10,7 @@ import litellm
 # Imports locais
 from .config import DEFAULT_LLM_TEMPERATURE, DEFAULT_MAX_TOKENS, get_llm
 from .log_utils.flow_logger import FlowLogger
-from .models.base import QuesitoPergunta, QuesitoCriterio
+from .models.base import QuesitoCriterio, QuesitoPergunta
 from .utils.citation_validator import extrair_citacoes
 
 # Configurar LiteLLM

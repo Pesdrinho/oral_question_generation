@@ -18,11 +18,7 @@ try:
 except ImportError:
     CREWAI_AVAILABLE = False
 
-from ..models.error_flags import (
-    ErrorSeverity,
-    ErrorSource,
-    FlowExecutionContext
-)
+from ..models.error_flags import ErrorSeverity, ErrorSource, FlowExecutionContext
 
 
 class ResilientToolInput(BaseModel):
@@ -191,7 +187,7 @@ if CREWAI_AVAILABLE:
             import logging
             logger = logging.getLogger('oral_question_generation')
             try:
-                from .supabase_vector_tool import SupabaseVectorTool, SUPABASE_AVAILABLE
+                from .supabase_vector_tool import SUPABASE_AVAILABLE, SupabaseVectorTool
                 
                 if not SUPABASE_AVAILABLE:
                     self._initialization_error = "Dependências do Supabase não instaladas"

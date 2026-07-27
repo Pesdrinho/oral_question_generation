@@ -4,11 +4,11 @@ Script simplificado para execução direta do gerador de questões orais.
 Sempre gera questões com exatamente 2 perguntas.
 """
 
-import sys
 from datetime import datetime
 
-from .models.flow_models import FlowInput
 from .main import executar_fluxo_principal
+from .models.flow_models import FlowInput
+
 
 def exibir_resultado(resultado):
     """Exibe o resultado da execução do fluxo."""
@@ -49,7 +49,7 @@ def main(flow_input):
     print("🎯 GERAÇÃO DE QUESTÃO ORAL JURÍDICA")
     print("=" * 50)
     print(f"📚 Disciplina: {flow_input.disciplina}")
-    print(f"🔢 Perguntas: 2 (fixo)")
+    print("🔢 Perguntas: 2 (fixo)")
     print(f"🕐 Início: {datetime.now().strftime('%H:%M:%S')}")
     print("=" * 50)
 

@@ -1,7 +1,7 @@
 # Imports padrão
 import json
-import sys
 import os
+import sys
 
 # Imports de terceiros
 import pytest
@@ -10,9 +10,7 @@ import pytest
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../../')))
 
 # Imports locais
-from src.oral_question_generation.models import (
-    QuestionCrewOutput, AnswerCrewOutput
-)
+from src.oral_question_generation.models import AnswerCrewOutput, QuestionCrewOutput
 
 
 def _texto_apoio_valido() -> str:

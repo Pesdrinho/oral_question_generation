@@ -17,10 +17,10 @@ Uso:
     python scripts/test_chunking.py --file doc.md --extract-metadata
 """
 
-import os
-import sys
 import argparse
+import os
 import re
+import sys
 from pathlib import Path
 from typing import Optional
 
@@ -28,8 +28,9 @@ from typing import Optional
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 try:
-    from oral_question_generation.utils.chunking_utils import MarkdownChunker, MetadataExtractor
     from dotenv import load_dotenv
+
+    from oral_question_generation.utils.chunking_utils import MarkdownChunker, MetadataExtractor
     UTILS_AVAILABLE = True
 except ImportError as e:
     print(f"ERRO: Não foi possível importar utilitários: {e}")
@@ -74,7 +75,7 @@ def extrair_texto_arquivo(file_path: str) -> Optional[str]:
     try:
         if ext in ['.txt', '.md']:
             # Texto simples e Markdown (extraído como texto)
-            with open(file_path, 'r', encoding='utf-8') as f:
+            with open(file_path, encoding='utf-8') as f:
                 return f.read()
         
         elif ext == '.pdf':
@@ -150,7 +151,7 @@ def testar_chunking(
     # Informações do documento
     print("📄 INFORMAÇÕES DO DOCUMENTO")
     print(f"  Tamanho: {len(text)} caracteres")
-    print(f"  Estratégia: Divisão por títulos ### (Markdown)")
+    print("  Estratégia: Divisão por títulos ### (Markdown)")
     print()
     
     # Contar títulos ###
@@ -176,7 +177,7 @@ def testar_chunking(
         char_counts = [len(chunk[0]) for chunk in chunks]
         print("📊 ESTATÍSTICAS DO CHUNKING")
         print(f"  Total de chunks: {len(chunks)}")
-        print(f"  Caracteres por chunk:")
+        print("  Caracteres por chunk:")
         print(f"    - Média: {sum(char_counts) / len(char_counts):.0f}")
         print(f"    - Mínimo: {min(char_counts)}")
         print(f"    - Máximo: {max(char_counts)}")

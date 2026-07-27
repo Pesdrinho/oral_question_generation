@@ -6,11 +6,7 @@ from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
 
 # Imports locais
-from .base import (
-    QuesitosFixos, 
-    QuesitoPergunta, 
-    TopicoAvaliacao
-)
+from .base import QuesitoPergunta, QuesitosFixos, TopicoAvaliacao
 from .error_flags import ExecutionFlags
 from .inaceitabilidade import InaceitabilidadeColecao
 from .rag_references import ReferenciasRAGCollection

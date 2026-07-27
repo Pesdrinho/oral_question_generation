@@ -10,12 +10,12 @@ Uso:
     python scripts/test_rag.py --texto "texto de apoio" --perguntas "pergunta 1" "pergunta 2"
 """
 
+import argparse
+import json
 import os
 import sys
-import json
-import argparse
 from pathlib import Path
-from typing import List, Dict, Any, Optional
+from typing import Any, Dict, List
 
 # Adicionar diretório raiz ao path para permitir importações
 project_root = Path(__file__).parent.parent
@@ -29,14 +29,14 @@ except ImportError:
     print("AVISO: python-dotenv não instalado")
 
 try:
-    from src.oral_question_generation.utils.context_extractor import extrair_contexto_juridico
     from src.oral_question_generation.tools.supabase_vector_tool import SupabaseVectorTool
+    from src.oral_question_generation.utils.context_extractor import extrair_contexto_juridico
     UTILS_AVAILABLE = True
 except ImportError as e:
     # Tentar importação alternativa
     try:
-        from oral_question_generation.utils.context_extractor import extrair_contexto_juridico
         from oral_question_generation.tools.supabase_vector_tool import SupabaseVectorTool
+        from oral_question_generation.utils.context_extractor import extrair_contexto_juridico
         UTILS_AVAILABLE = True
     except ImportError:
         print(f"ERRO: Não foi possível importar utilitários: {e}")
@@ -154,7 +154,7 @@ def testar_busca_rag(
     contexto = extrair_contexto_juridico(texto_apoio, perguntas, disciplina)
     
     if verbose:
-        print(f"✅ Contexto extraído:")
+        print("✅ Contexto extraído:")
         print(f"  📌 Temas principais: {', '.join(contexto.temas_principais)}")
         print(f"  🔑 Palavras-chave: {', '.join(contexto.palavras_chave)}")
         print(f"  ⚖️  Institutos jurídicos: {', '.join(contexto.institutos_juridicos)}")
@@ -266,7 +266,7 @@ def testar_com_json(json_path: str):
         print(f"ERRO: Arquivo não encontrado: {json_path}")
         sys.exit(1)
     
-    with open(json_file, 'r', encoding='utf-8') as f:
+    with open(json_file, encoding='utf-8') as f:
         data = json.load(f)
     
     texto_apoio = data.get("texto_apoio", "")

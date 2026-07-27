@@ -10,6 +10,7 @@ REFATORAÇÃO v2.0:
 import json
 import re
 from typing import Any, Dict, Optional, Type, TypeVar
+
 from pydantic import BaseModel, ValidationError
 
 T = TypeVar('T', bound=BaseModel)

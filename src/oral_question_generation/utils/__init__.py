@@ -4,44 +4,22 @@ Módulo de utilitários do sistema de geração de questões jurídicas.
 Este módulo consolida funções auxiliares e utilitárias.
 """
 
-from .crew_utils import (
-    extrair_resultado_crew,
-    validar_output_crew,
-    criar_fallback_output
+from .chunking_utils import MarkdownChunker, MetadataExtractor
+from .coherence_validator import (
+    CoherenceValidationResult,
+    extrair_temas,
+    gerar_alerta_desconexao,
+    validar_coerencia,
 )
-
-from .error_handler import ErrorHandler
-
-from .enunciado_validator import (
-    EnunciadoValidator,
-    ValidationResult,
-    validate_enunciado
-)
-
 from .context_extractor import (
     ContextoExtraido,
     extrair_contexto_juridico,
-    formatar_contexto_para_prompt
+    formatar_contexto_para_prompt,
 )
-
-from .search_cache import (
-    SearchCache,
-    cached_search,
-    get_cache_stats,
-    clear_cache
-)
-
-from .coherence_validator import (
-    CoherenceValidationResult,
-    validar_coerencia,
-    gerar_alerta_desconexao,
-    extrair_temas
-)
-
-from .chunking_utils import (
-    MarkdownChunker,
-    MetadataExtractor
-)
+from .crew_utils import criar_fallback_output, extrair_resultado_crew, validar_output_crew
+from .enunciado_validator import EnunciadoValidator, ValidationResult, validate_enunciado
+from .error_handler import ErrorHandler
+from .search_cache import SearchCache, cached_search, clear_cache, get_cache_stats
 
 __all__ = [
     # Crew utilities

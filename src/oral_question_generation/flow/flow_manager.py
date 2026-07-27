@@ -1,17 +1,17 @@
 # Imports padrão
 import json
 import os
-import time
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, Any, List, Optional
+from typing import Any, Dict, List, Optional
 
-# Imports locais
-from .questao_flow import QuestaoFlow
 from ..config import MATERIAS
 from ..log_utils import FlowLogger
 from ..models.final_output import QuestaoJuridica
-from ..models.flow_models import FlowInput, FlowOutput, FlowMetadata
+from ..models.flow_models import FlowInput, FlowMetadata, FlowOutput
+
+# Imports locais
+from .questao_flow import QuestaoFlow
 
 # Configuração de output
 OUTPUT_CONFIG = {
@@ -159,7 +159,6 @@ class FlowManager:
         
         try:
             from formatador_deterministico import formatar_questao_juridica_deterministicamente
-            from gerador_quesitos_llm import gerar_quesitos_via_llm
             
             # Extrair dados básicos do flow
             question_output = None

@@ -1,8 +1,8 @@
-from datetime import datetime
-from typing import Dict, List, Optional, Union
+from typing import List, Optional
 
 # Imports de terceiros
 from pydantic import BaseModel, Field
+
 
 class QuesitoCriterio(BaseModel):
     """

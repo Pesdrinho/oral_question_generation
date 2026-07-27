@@ -1,7 +1,6 @@
 # Imports padrão
-import json
 import os
-from typing import Dict, List, Optional, Any, Union
+from typing import Any, Dict, List, Optional
 
 # Imports de terceiros
 from pydantic import BaseModel, Field
@@ -14,8 +13,15 @@ except ImportError:
 
 try:
     from qdrant_client import QdrantClient
-    from qdrant_client.models import Distance, VectorParams, PointStruct, Filter, FieldCondition, MatchValue
     from qdrant_client.http.exceptions import UnexpectedResponse
+    from qdrant_client.models import (
+        Distance,
+        FieldCondition,
+        Filter,
+        MatchValue,
+        PointStruct,
+        VectorParams,
+    )
     QDRANT_AVAILABLE = True
 except ImportError:
     QDRANT_AVAILABLE = False
@@ -271,7 +277,7 @@ if CREWAI_AVAILABLE:
                     
                     processed.append(vector_result)
                     
-                except Exception as e:
+                except Exception:
                     # Ignorar resultados problemáticos
                     continue
             

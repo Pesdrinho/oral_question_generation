@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
 
 # Imports locais
-from .crew_outputs import QuestionCrewOutput, AnswerCrewOutput
+from .crew_outputs import AnswerCrewOutput, QuestionCrewOutput
 from .rag_references import ReferenciasRAGCollection
 
 

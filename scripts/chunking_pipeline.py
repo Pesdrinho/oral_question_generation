@@ -29,12 +29,12 @@ Uso:
     python scripts/chunking_pipeline.py --local ./docs --tipo lei --area "Direito Civil" --no-extract-metadata
 """
 
-import os
-import sys
 import argparse
 import hashlib
+import os
+import sys
 from pathlib import Path
-from typing import Dict, Any, List, Optional
+from typing import Any, Dict, List, Optional
 
 # Adicionar diretório src ao path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
@@ -47,7 +47,7 @@ except ImportError:
     print("AVISO: python-dotenv não instalado")
 
 try:
-    from supabase import create_client, Client
+    from supabase import Client, create_client
     SUPABASE_AVAILABLE = True
 except ImportError:
     SUPABASE_AVAILABLE = False
@@ -110,7 +110,7 @@ class TextExtractor:
         try:
             if ext in ['.txt', '.md']:
                 # Texto simples e Markdown (extraído como texto)
-                with open(file_path, 'r', encoding='utf-8') as f:
+                with open(file_path, encoding='utf-8') as f:
                     return f.read()
             
             elif ext == '.pdf':
@@ -266,7 +266,7 @@ class SupabaseIndexer:
             error_str = str(e).lower()
             if "content_hash" in error_str or "column" in error_str or "does not exist" in error_str:
                 try:
-                    print(f"  [AVISO] Tentando inserir sem content_hash (coluna pode não existir)...")
+                    print("  [AVISO] Tentando inserir sem content_hash (coluna pode não existir)...")
                     self.client.table(self.table).insert({
                         "content": content,
                         "metadata": metadata,
@@ -366,7 +366,7 @@ def process_document(
     # 1. Extrair texto
     text = TextExtractor.extract(file_path)
     if not text or len(text.strip()) < 100:
-        print(f"  [ERRO] Texto muito curto ou vazio")
+        print("  [ERRO] Texto muito curto ou vazio")
         stats["errors"] += 1
         return stats
     
@@ -394,14 +394,14 @@ def process_document(
         if disciplina:
             print(f"  📁 Disciplina extraída da pasta: {disciplina}")
         else:
-            print(f"  ⚠️  Não foi possível extrair disciplina da pasta")
+            print("  ⚠️  Não foi possível extrair disciplina da pasta")
     
     # Usar disciplina como área se não foi fornecida
     if not area and disciplina:
         area = disciplina
     
     # 2. Chunking baseado em Markdown (divisão por ###)
-    print(f"  ✂️  Realizando chunking baseado em Markdown (divisão por ###)...")
+    print("  ✂️  Realizando chunking baseado em Markdown (divisão por ###)...")
     try:
         # Chunking baseado em estrutura Markdown
         chunks = chunker.chunk_document(text, tipo=None, area=None)
@@ -423,7 +423,7 @@ def process_document(
         source = str(file_path.absolute())
     
     if extract_metadata and metadata_extractor:
-        print(f"  🔍 Classificando cada chunk individualmente com LLM...")
+        print("  🔍 Classificando cada chunk individualmente com LLM...")
         print(f"  ⏳ Processando {len(chunks)} chunks (isso pode demorar)...")
         print()
     

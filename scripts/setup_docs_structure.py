@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 # Importar apenas as constantes necessárias sem carregar todo o módulo
 import importlib.util
+
 constants_path = Path(__file__).parent.parent / "src" / "oral_question_generation" / "constants.py"
 spec = importlib.util.spec_from_file_location("constants", constants_path)
 constants = importlib.util.module_from_spec(spec)
@@ -99,7 +100,7 @@ Os documentos serão automaticamente associados à disciplina "{disciplina}" atr
     
     print("\n" + "=" * 60)
     print("✅ Estrutura de pastas criada com sucesso!")
-    print(f"\nPróximo passo: Adicione documentos nas pastas e execute:")
+    print("\nPróximo passo: Adicione documentos nas pastas e execute:")
     print("   python scripts/chunking_pipeline.py --local src/docs --use-llm")
 
 

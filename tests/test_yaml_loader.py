@@ -5,16 +5,17 @@ Este módulo testa as funcionalidades de carregamento de arquivos YAML
 e configurações de crews.
 """
 
-import pytest
 import os
 import tempfile
-from unittest.mock import patch, mock_open
+from unittest.mock import patch
+
+import pytest
 import yaml
 
 from src.oral_question_generation.utils.yaml_loader import (
-    load_yaml,
     get_crew_config_path,
-    load_crew_config
+    load_crew_config,
+    load_yaml,
 )
 
 

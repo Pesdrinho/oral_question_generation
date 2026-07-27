@@ -6,24 +6,36 @@ incluindo ErrorHandler, decorators, integração com FlowLogger e recovery.
 """
 
 # Imports padrão
-import pytest
-import time
-from datetime import datetime
-from unittest.mock import Mock, patch, MagicMock
-from typing import Optional
+import os
 
 # Imports locais
 import sys
-import os
+import time
+from unittest.mock import Mock
+
+import pytest
+
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../../')))
 
-from src.oral_question_generation.utils.error_handler import (
-    ErrorHandler, CustomError, ErrorContext, ErrorCategory, HandlerSeverity,
-    ValidationError, LLMAPIError, DataProcessingError, ConfigurationError,
-    error_handler_decorator, create_recovery_function,
-    global_error_handler, handle_error, log_and_suppress, get_error_summary
-)
 from src.oral_question_generation.log_utils import FlowLogger
+from src.oral_question_generation.utils.error_handler import (
+    ConfigurationError,
+    CustomError,
+    DataProcessingError,
+    ErrorCategory,
+    ErrorContext,
+    ErrorHandler,
+    HandlerSeverity,
+    LLMAPIError,
+    ValidationError,
+    create_recovery_function,
+    error_handler_decorator,
+    get_error_summary,
+    global_error_handler,
+    handle_error,
+    log_and_suppress,
+)
+
 
 class TestErrorHandler:
     """Testes para a classe ErrorHandler."""

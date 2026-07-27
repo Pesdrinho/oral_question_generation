@@ -8,8 +8,12 @@ from crewai import Agent, Crew, Process, Task
 
 # Imports locais
 from ...config import get_llm
-from ...tools import RESILIENT_TOOLS_AVAILABLE, ContextAwareWebSearchTool, ContextAwareSupabaseVectorTool
 from ...models.crew_outputs import QuestionCrewOutput
+from ...tools import (
+    RESILIENT_TOOLS_AVAILABLE,
+    ContextAwareSupabaseVectorTool,
+    ContextAwareWebSearchTool,
+)
 
 
 class QuestionCrew:
@@ -32,9 +36,9 @@ class QuestionCrew:
         if not os.environ.get('CHROMA_OPENAI_API_KEY') and os.environ.get('OPENROUTER_API_KEY'):
             os.environ['CHROMA_OPENAI_API_KEY'] = os.environ.get('OPENROUTER_API_KEY')
         
-        with open(f"{config_dir}/agents.yaml", 'r', encoding='utf-8') as f:
+        with open(f"{config_dir}/agents.yaml", encoding='utf-8') as f:
             self.agents_config = yaml.safe_load(f)
-        with open(f"{config_dir}/tasks.yaml", 'r', encoding='utf-8') as f:
+        with open(f"{config_dir}/tasks.yaml", encoding='utf-8') as f:
             self.tasks_config = yaml.safe_load(f)
             
         self.tools = self._initialize_tools()
@@ -68,7 +72,7 @@ class QuestionCrew:
                 return tools
         
         # Fallback: ferramentas não-resilientes
-        from ...tools import WebSearchTool, SupabaseVectorTool, SUPABASE_AVAILABLE
+        from ...tools import SUPABASE_AVAILABLE, SupabaseVectorTool, WebSearchTool
         
         if SUPABASE_AVAILABLE:
             try:

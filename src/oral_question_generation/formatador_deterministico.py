@@ -1,18 +1,14 @@
 # Imports padrão
-import json
 from datetime import datetime
-from typing import Dict, List, Optional, Any
+from typing import Any, Dict, List, Optional
 
 # Imports locais
-from .config import MATERIAS
-from .models.base import TopicoAvaliacao, QuesitoPergunta
-from .models.crew_outputs import QuestionCrewOutput, AnswerCrewOutput
+from .models.base import QuesitoPergunta
+from .models.crew_outputs import AnswerCrewOutput, QuestionCrewOutput
 from .models.final_output import QuestaoJuridica
 from .models.rag_references import ReferenciasRAGCollection
-from .quesitos_constantes import (
-    gerar_id_deterministico,
-    obter_quesitos_fixos
-)
+from .quesitos_constantes import gerar_id_deterministico, obter_quesitos_fixos
+
 
 def formatar_questao_juridica_deterministicamente(
     question_output: QuestionCrewOutput,

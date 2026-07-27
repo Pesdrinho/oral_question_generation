@@ -1,7 +1,7 @@
+from src.oral_question_generation.models.rag_references import ReferenciasRAGCollection
 from src.oral_question_generation.tools.supabase_vector_tool import (
     _resultado_compativel_com_ancora,
 )
-from src.oral_question_generation.models.rag_references import ReferenciasRAGCollection
 from src.oral_question_generation.utils.document_classifier import identificador_ancora
 
 

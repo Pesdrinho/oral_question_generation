@@ -9,9 +9,7 @@ __version__ = "2.1.0"
 
 # Importar as funções principais para facilitar o acesso
 try:
-    from .main import (
-        executar_fluxo_principal
-    )
+    from .main import executar_fluxo_principal
 except ImportError as exc:
     def executar_fluxo_principal(*args, _exc=exc, **kwargs):
         raise ImportError(
@@ -20,8 +18,8 @@ except ImportError as exc:
         ) from _exc
 
 # Importar os modelos principais
-from .models.flow_models import FlowInput, FlowOutput
 from .models.final_output import QuestaoJuridica
+from .models.flow_models import FlowInput, FlowOutput
 
 # Importar a aplicação FastAPI
 try:

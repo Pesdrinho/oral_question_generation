@@ -9,54 +9,19 @@ Este módulo contém todos os modelos Pydantic organizados por responsabilidade:
 - error_flags: Modelos para rastreamento de erros e flags de execução
 """
 
-from .base import (
-    QuesitoCriterio,
-    QuesitosFixos,
-    QuesitoPergunta,
-    TopicoAvaliacao
-)
-
-from .crew_outputs import (
-    QuestionCrewOutput,
-    AnswerCrewOutput
-)
-
-from .flow_models import (
-    FlowState,
-    FlowInput,
-    FlowOutput,
-    FlowMetadata,
-    ExecutionStep
-)
-
-from .flow_state import (
-    QuestaoFlowState,
-    ContextoExtraidoModel
-)
-
-from .final_output import (
-    QuestaoJuridica
-)
-
-from .rag_references import (
-    ReferenciaRAG,
-    ReferenciasRAGCollection
-)
-
-from .error_flags import (
-    ErrorSeverity,
-    ErrorSource,
-    ToolError,
-    ExecutionFlags,
-    FlowExecutionContext
-)
-
+from .base import QuesitoCriterio, QuesitoPergunta, QuesitosFixos, TopicoAvaliacao
+from .crew_outputs import AnswerCrewOutput, QuestionCrewOutput
+from .error_flags import ErrorSeverity, ErrorSource, ExecutionFlags, FlowExecutionContext, ToolError
+from .final_output import QuestaoJuridica
+from .flow_models import ExecutionStep, FlowInput, FlowMetadata, FlowOutput, FlowState
+from .flow_state import ContextoExtraidoModel, QuestaoFlowState
 from .inaceitabilidade import (
     InaceitabilidadeCodigo,
-    Severidade,
-    InaceitabilidadeFlag,
     InaceitabilidadeColecao,
+    InaceitabilidadeFlag,
+    Severidade,
 )
+from .rag_references import ReferenciaRAG, ReferenciasRAGCollection
 
 __all__ = [
     # Base models

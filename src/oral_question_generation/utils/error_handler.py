@@ -7,18 +7,18 @@ logging estruturado e recuperação graceful de falhas.
 
 # Imports padrão
 import json
-import logging
 import traceback
 from datetime import datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional, Union, Callable
 from functools import wraps
+from typing import Any, Callable, Dict, List, Optional, Union
 
 # Imports de terceiros
 from pydantic import BaseModel, Field
 
 # Imports locais
 from ..log_utils.flow_logger import FlowLogger
+
 
 class HandlerSeverity(Enum):
     """

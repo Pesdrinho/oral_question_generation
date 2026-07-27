@@ -10,7 +10,6 @@ get_summary() de cada uma para conferência rápida.
 from __future__ import annotations
 
 import json
-import os
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -27,7 +26,6 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from oral_question_generation.flow.flow_manager import FlowManager  # noqa: E402
-
 
 DISCIPLINAS_ALVO = ["Direito Agrário", "Direito Constitucional"]
 

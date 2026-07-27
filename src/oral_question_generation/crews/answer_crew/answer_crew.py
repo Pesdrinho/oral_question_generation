@@ -8,8 +8,8 @@ from crewai import Agent, Crew, Process, Task
 
 # Imports locais
 from ...config import get_llm
-from ...tools import get_resilient_tools, RESILIENT_TOOLS_AVAILABLE
 from ...models.crew_outputs import AnswerCrewOutput
+from ...tools import RESILIENT_TOOLS_AVAILABLE, get_resilient_tools
 
 
 class AnswerCrew:
@@ -32,9 +32,9 @@ class AnswerCrew:
         if not os.environ.get('CHROMA_OPENAI_API_KEY') and os.environ.get('OPENROUTER_API_KEY'):
             os.environ['CHROMA_OPENAI_API_KEY'] = os.environ.get('OPENROUTER_API_KEY')
         
-        with open(f"{config_dir}/agents.yaml", 'r', encoding='utf-8') as f:
+        with open(f"{config_dir}/agents.yaml", encoding='utf-8') as f:
             self.agents_config = yaml.safe_load(f)
-        with open(f"{config_dir}/tasks.yaml", 'r', encoding='utf-8') as f:
+        with open(f"{config_dir}/tasks.yaml", encoding='utf-8') as f:
             self.tasks_config = yaml.safe_load(f)
         
         # Inicializar ferramentas resilientes com limites
@@ -62,7 +62,7 @@ class AnswerCrew:
         
         # Fallback: tentar ferramentas não-resilientes
         print("AVISO: Ferramentas resilientes não disponíveis, usando fallback")
-        from ...tools import WebSearchTool, SupabaseVectorTool, SUPABASE_AVAILABLE
+        from ...tools import SUPABASE_AVAILABLE, SupabaseVectorTool, WebSearchTool
         
         tools = []
         

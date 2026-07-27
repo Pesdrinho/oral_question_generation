@@ -7,15 +7,15 @@ usando FlowManager unificado.
 
 # Imports padrão
 import logging
-import time
 from datetime import datetime
-from typing import Dict, Any
+from typing import Any, Dict
+
+from .config import MATERIAS_OPCOES
 
 # Imports locais  
 from .flow.flow_manager import FlowManager
 from .log_utils.flow_logger import FlowLogger
-from .models.flow_models import FlowInput, FlowOutput, FlowMetadata
-from .config import MATERIAS_OPCOES
+from .models.flow_models import FlowInput, FlowMetadata, FlowOutput
 
 # Configurar logging básico
 logging.basicConfig(
@@ -222,15 +222,15 @@ def executar_fluxo_interativo():
             return
     
     # Número de perguntas sempre fixo em 2
-    print(f"\n🔢 Número de perguntas: 2 (fixo)")
+    print("\n🔢 Número de perguntas: 2 (fixo)")
     
     # Environment
     environment = input("\n🏭 Ambiente [prod]: ").strip() or "prod"
     
     # Resumo das escolhas
-    print(f"\n📋 RESUMO DA EXECUÇÃO")
+    print("\n📋 RESUMO DA EXECUÇÃO")
     print(f"   Disciplina: {disciplina}")
-    print(f"   Perguntas: 2 (fixo)")
+    print("   Perguntas: 2 (fixo)")
     print(f"   Ambiente: {environment}")
     
     confirmar = input("\n▶️  Confirmar execução? (s/N): ").strip().lower()

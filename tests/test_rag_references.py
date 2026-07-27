@@ -6,9 +6,10 @@ ReferenciaRAG e ReferenciasRAGCollection.
 """
 
 import pytest
+
 from src.oral_question_generation.models.rag_references import (
     ReferenciaRAG,
-    ReferenciasRAGCollection
+    ReferenciasRAGCollection,
 )
 
 
@@ -271,9 +272,10 @@ class TestIntegracaoReferenciasRAG:
 
     def test_questao_juridica_com_referencias(self):
         """Testa que QuestaoJuridica aceita e serializa referências RAG."""
+        from datetime import datetime
+
         from src.oral_question_generation.models.final_output import QuestaoJuridica
         from src.oral_question_generation.quesitos_constantes import obter_quesitos_fixos
-        from datetime import datetime
 
         col = ReferenciasRAGCollection()
         col.adicionar_resultados("teste", [
@@ -307,9 +309,10 @@ class TestIntegracaoReferenciasRAG:
 
     def test_questao_juridica_sem_referencias(self):
         """Testa que QuestaoJuridica funciona sem referências RAG."""
+        from datetime import datetime
+
         from src.oral_question_generation.models.final_output import QuestaoJuridica
         from src.oral_question_generation.quesitos_constantes import obter_quesitos_fixos
-        from datetime import datetime
 
         questao = QuestaoJuridica(
             id_questao="Q-TEST-002",

@@ -13,33 +13,28 @@ from ..crews.question_crew.question_crew import QuestionCrew
 from ..formatador_deterministico import formatar_questao_juridica_deterministicamente
 from ..gerador_quesitos_llm import gerar_quesitos_via_llm
 from ..log_utils.flow_logger import FlowLogger, global_logger
-from ..models.crew_outputs import QuestionCrewOutput, AnswerCrewOutput
-from ..models.flow_state import QuestaoFlowState, ContextoExtraidoModel
-from ..models.error_flags import (
-    ErrorSeverity,
-    ErrorSource,
-    FlowExecutionContext
-)
-from ..utils.crew_utils import extrair_resultado_crew, validar_output_crew
-from ..utils.context_extractor import (
-    extrair_contexto_juridico,
-)
-
-from ..tools import set_tool_context, clear_tool_context, get_rag_results, clear_rag_results
-from ..utils.enunciado_validator import EnunciadoValidator
-from ..utils.citation_validator import validar_citacoes
-from ..utils.document_scope_validator import validar_escopo_documental
-from ..utils.document_classifier import (
-    detectar_tipo_documento,
-    identificador_ancora,
-)
-from ..utils.step_debugger import StepDebugger
+from ..models.crew_outputs import AnswerCrewOutput, QuestionCrewOutput
+from ..models.error_flags import ErrorSeverity, ErrorSource, FlowExecutionContext
+from ..models.flow_state import ContextoExtraidoModel, QuestaoFlowState
 from ..models.inaceitabilidade import (
     InaceitabilidadeCodigo,
     InaceitabilidadeColecao,
     Severidade,
 )
 from ..models.rag_references import ReferenciasRAGCollection
+from ..tools import clear_rag_results, clear_tool_context, get_rag_results, set_tool_context
+from ..utils.citation_validator import validar_citacoes
+from ..utils.context_extractor import (
+    extrair_contexto_juridico,
+)
+from ..utils.crew_utils import extrair_resultado_crew, validar_output_crew
+from ..utils.document_classifier import (
+    detectar_tipo_documento,
+    identificador_ancora,
+)
+from ..utils.document_scope_validator import validar_escopo_documental
+from ..utils.enunciado_validator import EnunciadoValidator
+from ..utils.step_debugger import StepDebugger
 
 
 class QuestaoFlow(Flow[QuestaoFlowState]):

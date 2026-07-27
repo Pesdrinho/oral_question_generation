@@ -83,9 +83,8 @@ class TestInicializacao:
         with patch(
             "src.oral_question_generation.gerador_quesitos_llm.get_llm",
             return_value=_llm_falso(api_key=None),
-        ):
-            with pytest.raises(ValueError, match="OPENROUTER_API_KEY não encontrada"):
-                GeradorQuesitosLLM(logger=mock_logger)
+        ), pytest.raises(ValueError, match="OPENROUTER_API_KEY não encontrada"):
+            GeradorQuesitosLLM(logger=mock_logger)
 
     def test_logger_criado_automaticamente(self):
         with patch(

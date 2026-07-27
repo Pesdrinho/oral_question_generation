@@ -1,6 +1,6 @@
 # Imports padrão
 import os
-from typing import Dict, Any
+from typing import Any, Dict
 
 # Imports de terceiros
 import yaml
@@ -19,7 +19,7 @@ def load_yaml(file_path: str) -> Dict[str, Any]:
     if not os.path.exists(file_path):
         raise FileNotFoundError(f"Arquivo não encontrado: {file_path}")
     
-    with open(file_path, 'r', encoding='utf-8') as file:
+    with open(file_path, encoding='utf-8') as file:
         try:
             return yaml.safe_load(file)
         except yaml.YAMLError as e:

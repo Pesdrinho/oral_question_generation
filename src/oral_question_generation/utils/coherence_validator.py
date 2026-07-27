@@ -111,7 +111,7 @@ def extrair_substantivos_relevantes(texto: str) -> Set[str]:
         "se", "não", "sim", "muito", "pouco", "mais", "menos",
         "este", "esta", "esse", "essa", "aquele", "aquela",
         "ser", "estar", "ter", "haver", "fazer", "poder", "dever",
-        "deve", "pode", "deve", "sendo", "tendo", "sido", "feito"
+        "deve", "pode", "sendo", "tendo", "sido", "feito"
     }
     
     # Extrair palavras com 4+ caracteres

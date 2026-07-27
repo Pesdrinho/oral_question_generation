@@ -20,7 +20,7 @@ except ImportError:
     print("AVISO: python-dotenv não instalado")
 
 try:
-    from supabase import create_client, Client
+    from supabase import Client, create_client
     SUPABASE_AVAILABLE = True
 except ImportError:
     SUPABASE_AVAILABLE = False

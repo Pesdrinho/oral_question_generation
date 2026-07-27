@@ -8,18 +8,18 @@ processo que run.py para garantir correspondência total.
 VERSÃO MODERNIZADA: Interface unificada com run.py para questões orais
 """
 
-from fastapi import FastAPI, HTTPException, BackgroundTasks
-from pydantic import BaseModel, Field
-from typing import Optional, Dict, Any
-import time
-import logging
 import asyncio
-from datetime import datetime
+import logging
+import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
+from typing import Any, Dict, Optional
 
-from .models.flow_models import FlowInput, FlowOutput
-from .main import executar_fluxo_por_payload
+from fastapi import BackgroundTasks, FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
 from .config import MATERIAS, MATERIAS_OPCOES
+from .main import executar_fluxo_por_payload
 
 # Configurar logging específico para API
 logging.basicConfig(
@@ -84,7 +84,7 @@ async def gerar_questao(payload: PayloadEntrada):
     Returns:
         RespostaAPI: Resultado estruturado da execução
     """
-    api_logger.info(f"📡 RECEBIDA REQUISIÇÃO VIA API")
+    api_logger.info("📡 RECEBIDA REQUISIÇÃO VIA API")
     api_logger.info(f"📚 Disciplina: {payload.disciplina}")
     
     try:
@@ -166,7 +166,7 @@ async def gerar_questao_async(payload: PayloadEntrada, background_tasks: Backgro
     Returns:
         Dict com task_id para acompanhamento
     """
-    api_logger.info(f"📡 RECEBIDA REQUISIÇÃO ASYNC VIA API")
+    api_logger.info("📡 RECEBIDA REQUISIÇÃO ASYNC VIA API")
     
     # Validação da disciplina
     if payload.disciplina not in MATERIAS_OPCOES:
@@ -398,9 +398,9 @@ def iniciar_api(host: str = "0.0.0.0", port: int = 8000):
     """
     import uvicorn
     
-    api_logger.info(f"🚀 INICIANDO API DE QUESTÕES ORAIS")
-    api_logger.info(f"🔗 Correspondência: run.py ↔️ api.py")
-    api_logger.info(f"📚 Tipo: ORAL (exclusivo)")
+    api_logger.info("🚀 INICIANDO API DE QUESTÕES ORAIS")
+    api_logger.info("🔗 Correspondência: run.py ↔️ api.py")
+    api_logger.info("📚 Tipo: ORAL (exclusivo)")
     api_logger.info(f"🌐 Endereço: http://{host}:{port}")
     api_logger.info(f"📚 Docs: http://{host}:{port}/docs")
     
@@ -446,5 +446,5 @@ if __name__ == "__main__":
 #     # Executar exemplo
 #     exemplo_unificado()
     
-    print(f"\n🚀 Iniciando API...")
+    print("\n🚀 Iniciando API...")
     iniciar_api() 

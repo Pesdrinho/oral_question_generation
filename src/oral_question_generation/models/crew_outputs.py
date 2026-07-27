@@ -1,12 +1,10 @@
 # Imports padrão
-from datetime import datetime
-from typing import Dict, List, Optional
+from typing import List
 
 # Imports de terceiros
 from pydantic import BaseModel, Field, field_validator
 
 # Imports locais
-from .base import TopicoAvaliacao
 
 # Phrases that indicate the LLM summarized RAG/web results instead of creating a scenario
 _META_DESCRIPTION_MARKERS = [

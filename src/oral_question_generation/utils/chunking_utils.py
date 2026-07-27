@@ -6,13 +6,14 @@ Este módulo fornece classes para:
 - Extração de metadados com LLM (MetadataExtractor)
 """
 
+import json
 import os
 import re
-import json
-from typing import List, Dict, Any, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 try:
     import litellm
+
     from ..config.llm_config import get_llm
     LLM_AVAILABLE = True
     # Configurar LiteLLM

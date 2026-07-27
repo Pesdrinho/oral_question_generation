@@ -31,7 +31,6 @@ from ..models.inaceitabilidade import (
 from ..models.rag_references import ReferenciasRAGCollection
 from .document_classifier import detectar_tipo_documento
 
-
 # Padrões de citação jurídica.
 # Cada padrão captura o "núcleo" da citação (ex.: 'art. 927', 'Súmula 473').
 # A verificação é case-insensitive e tolerante a espaços/pontuação.

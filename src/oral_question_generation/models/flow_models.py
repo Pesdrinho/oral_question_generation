@@ -2,13 +2,14 @@
 import uuid
 from datetime import datetime
 from enum import Enum
-from typing import Dict, List, Optional, Any
+from typing import Any, Dict, List, Optional
 
 # Imports de terceiros
 from pydantic import BaseModel, Field
 
 # Imports locais
-from .crew_outputs import QuestionCrewOutput, AnswerCrewOutput
+from .crew_outputs import AnswerCrewOutput, QuestionCrewOutput
+
 
 class CrewType(str, Enum):
     """Tipos de crew disponíveis no sistema."""
