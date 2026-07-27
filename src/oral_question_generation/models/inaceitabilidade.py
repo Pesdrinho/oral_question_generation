@@ -79,7 +79,7 @@ class InaceitabilidadeFlag(BaseModel):
 
     codigo: InaceitabilidadeCodigo = Field(description="Código padronizado")
     descricao: str = Field(description="Descrição legível para o revisor")
-    evidencia: Optional[str] = Field(
+    evidencia: str | None = Field(
         default=None,
         description="Trecho concreto que disparou a flag (citação, frase, etc.)"
     )
@@ -93,13 +93,13 @@ class InaceitabilidadeFlag(BaseModel):
 class InaceitabilidadeColecao(BaseModel):
     """Agregação das flags de inaceitabilidade de uma questão."""
 
-    flags: List[InaceitabilidadeFlag] = Field(default_factory=list)
+    flags: list[InaceitabilidadeFlag] = Field(default_factory=list)
 
     def adicionar(
         self,
         codigo: InaceitabilidadeCodigo,
         descricao: str,
-        evidencia: Optional[str] = None,
+        evidencia: str | None = None,
         severidade: Severidade = Severidade.WARNING,
     ) -> None:
         self.flags.append(
@@ -119,7 +119,7 @@ class InaceitabilidadeColecao(BaseModel):
     def total(self) -> int:
         return len(self.flags)
 
-    def por_codigo(self, codigo: InaceitabilidadeCodigo) -> List[InaceitabilidadeFlag]:
+    def por_codigo(self, codigo: InaceitabilidadeCodigo) -> list[InaceitabilidadeFlag]:
         return [f for f in self.flags if f.codigo == codigo]
 
     def resumo(self) -> dict:

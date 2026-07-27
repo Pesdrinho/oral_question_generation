@@ -13,11 +13,11 @@ from .quesitos_constantes import gerar_id_deterministico, obter_quesitos_fixos
 def formatar_questao_juridica_deterministicamente(
     question_output: QuestionCrewOutput,
     answer_output: AnswerCrewOutput,
-    quesitos_especificos: List[QuesitoPergunta],
+    quesitos_especificos: list[QuesitoPergunta],
     disciplina: str,
     id_materia: str,
-    timestamp: Optional[datetime] = None,
-    referencias_rag: Optional[ReferenciasRAGCollection] = None
+    timestamp: datetime | None = None,
+    referencias_rag: ReferenciasRAGCollection | None = None
 ) -> QuestaoJuridica:
     """
     Formata uma questão jurídica completa de forma 100% determinística.
@@ -118,7 +118,7 @@ def _extrair_tipo_texto_apoio(question_output: QuestionCrewOutput) -> str:
         return question_output.tipo_texto_apoio
     return "situação hipotética"
 
-def _extrair_perguntas(question_output: QuestionCrewOutput) -> List[str]:
+def _extrair_perguntas(question_output: QuestionCrewOutput) -> list[str]:
     """Extrai lista de perguntas do output da Question Crew."""
     if hasattr(question_output, 'perguntas') and question_output.perguntas:
         return question_output.perguntas
@@ -130,7 +130,7 @@ def _extrair_padrao_resposta(answer_output: AnswerCrewOutput) -> str:
         return answer_output.padrao_resposta
     return "Padrão de resposta não disponível"
 
-def obter_estatisticas_questao(questao: QuestaoJuridica) -> Dict[str, Any]:
+def obter_estatisticas_questao(questao: QuestaoJuridica) -> dict[str, Any]:
     """
     Calcula estatísticas básicas da questão gerada.
     

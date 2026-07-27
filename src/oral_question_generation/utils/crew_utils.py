@@ -18,9 +18,9 @@ T = TypeVar('T', bound=BaseModel)
 
 def extrair_resultado_crew(
     crew_result,
-    model_class: Type[T],
+    model_class: type[T],
     logger=None
-) -> Optional[T]:
+) -> T | None:
     """
     Extrai e valida resultado de uma crew usando Pydantic model.
 
@@ -82,9 +82,9 @@ def extrair_resultado_crew(
 
 def _extrair_pydantic_output(
     crew_result,
-    model_class: Type[T],
+    model_class: type[T],
     logger=None
-) -> Optional[T]:
+) -> T | None:
     """
     Tenta extrair de crew_result.pydantic (versões mais antigas do CrewAI).
     """
@@ -111,9 +111,9 @@ def _extrair_pydantic_output(
 
 def _extrair_output_object(
     crew_result,
-    model_class: Type[T],
+    model_class: type[T],
     logger=None
-) -> Optional[T]:
+) -> T | None:
     """
     Tenta extrair de crew_result.output ou atributos diretos (CrewAI 0.118+).
 
@@ -156,7 +156,7 @@ def _extrair_output_object(
     return None
 
 
-def _extrair_texto_bruto(result) -> Optional[str]:
+def _extrair_texto_bruto(result) -> str | None:
     """
     Extrai texto bruto de diferentes formatos de resultado.
 
@@ -195,7 +195,7 @@ def _extrair_texto_bruto(result) -> Optional[str]:
     return None
 
 
-def _extrair_json_de_texto(texto: str) -> Optional[Dict[str, Any]]:
+def _extrair_json_de_texto(texto: str) -> dict[str, Any] | None:
     """
     Extrai JSON de um texto que pode conter outros elementos.
 
@@ -299,8 +299,8 @@ def validar_output_crew(
 
 
 def criar_fallback_output(
-    model_class: Type[T],
-    dados_fallback: Dict[str, Any]
+    model_class: type[T],
+    dados_fallback: dict[str, Any]
 ) -> T:
     """
     Cria um output de fallback quando a crew falha.

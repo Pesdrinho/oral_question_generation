@@ -65,7 +65,7 @@ if CREWAI_AVAILABLE:
         Use com qualquer consulta jurídica em texto simples.
         Exemplo: buscar("jurisprudência direito trabalhista")
         """
-        args_schema: Type[BaseModel] = WebSearchInput
+        args_schema: type[BaseModel] = WebSearchInput
         
         def _run(self, *args, **kwargs) -> str:
             """
@@ -206,7 +206,7 @@ Exemplo: "jurisprudência direito trabalhista" """
                 
                 return result
         
-        def _search_with_serper(self, query: str, api_key: str) -> List[Dict]:
+        def _search_with_serper(self, query: str, api_key: str) -> list[dict]:
             """Busca usando API Serper com tratamento robusto de erros."""
             try:
                 import requests
@@ -245,7 +245,7 @@ Exemplo: "jurisprudência direito trabalhista" """
                 # Retornar lista vazia em qualquer erro
                 return []
         
-        def _format_simple_results(self, results: List[Dict], query: str) -> str:
+        def _format_simple_results(self, results: list[dict], query: str) -> str:
             """Formata resultados de forma simples - apenas conteúdo e fonte."""
             if not results:
                 websearch_logger.warning("NENHUM RESULTADO ENCONTRADO - USANDO SIMULAÇÃO")

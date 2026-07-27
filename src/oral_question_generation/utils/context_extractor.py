@@ -16,10 +16,10 @@ from typing import List
 @dataclass
 class ContextoExtraido:
     """Contexto extraído do texto de apoio."""
-    temas_principais: List[str] = field(default_factory=list)
-    palavras_chave: List[str] = field(default_factory=list)
-    institutos_juridicos: List[str] = field(default_factory=list)
-    entidades_mencionadas: List[str] = field(default_factory=list)
+    temas_principais: list[str] = field(default_factory=list)
+    palavras_chave: list[str] = field(default_factory=list)
+    institutos_juridicos: list[str] = field(default_factory=list)
+    entidades_mencionadas: list[str] = field(default_factory=list)
     query_sugerida_rag: str = ""
     query_sugerida_web: str = ""
     
@@ -117,7 +117,7 @@ PALAVRAS_CHAVE_JURIDICAS = [
 
 def extrair_contexto_juridico(
     texto_apoio: str,
-    perguntas: List[str],
+    perguntas: list[str],
     disciplina: str = ""
 ) -> ContextoExtraido:
     """
@@ -161,7 +161,7 @@ def extrair_contexto_juridico(
     return contexto
 
 
-def _extrair_institutos(texto: str, disciplina: str) -> List[str]:
+def _extrair_institutos(texto: str, disciplina: str) -> list[str]:
     """Extrai institutos jurídicos mencionados no texto."""
     institutos_encontrados = []
     
@@ -178,7 +178,7 @@ def _extrair_institutos(texto: str, disciplina: str) -> List[str]:
     return institutos_encontrados[:5]
 
 
-def _extrair_palavras_chave(texto: str) -> List[str]:
+def _extrair_palavras_chave(texto: str) -> list[str]:
     """Extrai palavras-chave relevantes do texto."""
     palavras_encontradas = []
     
@@ -190,7 +190,7 @@ def _extrair_palavras_chave(texto: str) -> List[str]:
     return palavras_encontradas[:8]
 
 
-def _extrair_entidades(texto: str) -> List[str]:
+def _extrair_entidades(texto: str) -> list[str]:
     """Extrai entidades (nomes próprios, órgãos) do texto."""
     entidades = []
     
@@ -211,10 +211,10 @@ def _extrair_entidades(texto: str) -> List[str]:
 
 def _identificar_temas(
     texto: str,
-    institutos: List[str],
-    palavras_chave: List[str],
+    institutos: list[str],
+    palavras_chave: list[str],
     disciplina: str
-) -> List[str]:
+) -> list[str]:
     """Identifica temas principais com base nas análises."""
     temas = []
     

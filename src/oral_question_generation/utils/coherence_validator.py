@@ -18,10 +18,10 @@ class CoherenceValidationResult:
     """Resultado da validação de coerência."""
     is_coherent: bool
     overlap_score: float  # 0.0 a 1.0
-    temas_apoio: List[str]
-    temas_resposta: List[str]
-    temas_comuns: List[str]
-    temas_faltantes: List[str]
+    temas_apoio: list[str]
+    temas_resposta: list[str]
+    temas_comuns: list[str]
+    temas_faltantes: list[str]
     sugestao: str = ""
     
     def to_dict(self) -> dict:
@@ -72,7 +72,7 @@ TERMOS_JURIDICOS = {
 }
 
 
-def extrair_temas(texto: str) -> Set[str]:
+def extrair_temas(texto: str) -> set[str]:
     """
     Extrai temas/conceitos jurídicos de um texto.
     
@@ -94,7 +94,7 @@ def extrair_temas(texto: str) -> Set[str]:
     return temas_encontrados
 
 
-def extrair_substantivos_relevantes(texto: str) -> Set[str]:
+def extrair_substantivos_relevantes(texto: str) -> set[str]:
     """
     Extrai substantivos relevantes do texto para comparação.
     

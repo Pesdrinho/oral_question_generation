@@ -11,7 +11,8 @@ import traceback
 from datetime import datetime
 from enum import Enum
 from functools import wraps
-from typing import Any, Callable, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Union
+from collections.abc import Callable
 
 # Imports de terceiros
 from pydantic import BaseModel, Field
@@ -49,12 +50,12 @@ class ErrorContext(BaseModel):
     """Contexto detalhado de um erro para debugging e análise."""
     
     timestamp: datetime = Field(default_factory=datetime.now)
-    function_name: Optional[str] = Field(default=None)
-    module_name: Optional[str] = Field(default=None)
-    input_data: Optional[Dict[str, Any]] = Field(default=None)
-    system_state: Optional[Dict[str, Any]] = Field(default=None)
-    user_context: Optional[Dict[str, Any]] = Field(default=None)
-    correlation_id: Optional[str] = Field(default=None)
+    function_name: str | None = Field(default=None)
+    module_name: str | None = Field(default=None)
+    input_data: dict[str, Any] | None = Field(default=None)
+    system_state: dict[str, Any] | None = Field(default=None)
+    user_context: dict[str, Any] | None = Field(default=None)
+    correlation_id: str | None = Field(default=None)
 
 class CustomError(Exception):
     """
@@ -69,10 +70,10 @@ class CustomError(Exception):
         message: str,
         category: ErrorCategory = ErrorCategory.UNKNOWN,
         severity: HandlerSeverity = HandlerSeverity.MEDIUM,
-        context: Optional[ErrorContext] = None,
-        original_error: Optional[Exception] = None,
-        suggestions: Optional[List[str]] = None,
-        error_code: Optional[str] = None
+        context: ErrorContext | None = None,
+        original_error: Exception | None = None,
+        suggestions: list[str] | None = None,
+        error_code: str | None = None
     ):
         super().__init__(message)
         self.message = message
@@ -84,7 +85,7 @@ class CustomError(Exception):
         self.error_code = error_code
         self.timestamp = datetime.now()
     
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Converte o erro para dicionário para logging estruturado."""
         return {
             "message": self.message,
@@ -110,7 +111,7 @@ class CustomError(Exception):
 class ValidationError(CustomError):
     """Erro específico para problemas de validação de dados."""
     
-    def __init__(self, message: str, field_name: Optional[str] = None, **kwargs):
+    def __init__(self, message: str, field_name: str | None = None, **kwargs):
         kwargs.setdefault('category', ErrorCategory.VALIDATION)
         kwargs.setdefault('severity', HandlerSeverity.MEDIUM)
         super().__init__(message, **kwargs)
@@ -119,7 +120,7 @@ class ValidationError(CustomError):
 class LLMAPIError(CustomError):
     """Erro específico para problemas com APIs de LLM."""
     
-    def __init__(self, message: str, api_provider: Optional[str] = None, **kwargs):
+    def __init__(self, message: str, api_provider: str | None = None, **kwargs):
         kwargs.setdefault('category', ErrorCategory.LLM_API)
         kwargs.setdefault('severity', HandlerSeverity.HIGH)
         super().__init__(message, **kwargs)
@@ -128,7 +129,7 @@ class LLMAPIError(CustomError):
 class DataProcessingError(CustomError):
     """Erro específico para problemas de processamento de dados."""
     
-    def __init__(self, message: str, data_type: Optional[str] = None, **kwargs):
+    def __init__(self, message: str, data_type: str | None = None, **kwargs):
         kwargs.setdefault('category', ErrorCategory.DATA_PROCESSING)
         kwargs.setdefault('severity', HandlerSeverity.MEDIUM)
         super().__init__(message, **kwargs)
@@ -137,7 +138,7 @@ class DataProcessingError(CustomError):
 class ConfigurationError(CustomError):
     """Erro específico para problemas de configuração."""
     
-    def __init__(self, message: str, config_key: Optional[str] = None, **kwargs):
+    def __init__(self, message: str, config_key: str | None = None, **kwargs):
         kwargs.setdefault('category', ErrorCategory.CONFIGURATION)
         kwargs.setdefault('severity', HandlerSeverity.HIGH)
         super().__init__(message, **kwargs)
@@ -151,18 +152,18 @@ class ErrorHandler:
     recuperação de diferentes tipos de erros.
     """
     
-    def __init__(self, logger: Optional[FlowLogger] = None):
+    def __init__(self, logger: FlowLogger | None = None):
         self.logger = logger or FlowLogger()
         self.error_count = 0
-        self.error_history: List[Dict[str, Any]] = []
+        self.error_history: list[dict[str, Any]] = []
         self.max_history = 100
     
     def handle_error(
         self,
-        error: Union[Exception, CustomError],
-        context: Optional[ErrorContext] = None,
+        error: Exception | CustomError,
+        context: ErrorContext | None = None,
         suppress: bool = False
-    ) -> Optional[CustomError]:
+    ) -> CustomError | None:
         """
         Trata um erro de forma centralizada.
         
@@ -201,7 +202,7 @@ class ErrorHandler:
     def _convert_to_custom_error(
         self, 
         error: Exception, 
-        context: Optional[ErrorContext] = None
+        context: ErrorContext | None = None
     ) -> CustomError:
         """Converte exceção padrão para CustomError."""
         
@@ -244,7 +245,7 @@ class ErrorHandler:
         self, 
         error: Exception, 
         category: ErrorCategory
-    ) -> List[str]:
+    ) -> list[str]:
         """Gera sugestões baseadas no tipo de erro."""
         
         suggestions_map = {
@@ -324,7 +325,7 @@ class ErrorHandler:
             # Aqui poderia enviar para sistema de monitoramento
             self.logger.info(f"Would notify monitoring system: {error.error_code}")
     
-    def get_error_summary(self) -> Dict[str, Any]:
+    def get_error_summary(self) -> dict[str, Any]:
         """Retorna resumo dos erros para análise."""
         
         if not self.error_history:
@@ -351,7 +352,7 @@ def error_handler_decorator(
     category: ErrorCategory = ErrorCategory.UNKNOWN,
     severity: HandlerSeverity = HandlerSeverity.MEDIUM,
     suppress: bool = False,
-    logger: Optional[FlowLogger] = None
+    logger: FlowLogger | None = None
 ):
     """
     Decorator para tratamento automático de erros em funções.
@@ -389,7 +390,7 @@ def create_recovery_function(
     fallback_value: Any = None,
     max_retries: int = 3,
     retry_delay: float = 1.0,
-    logger: Optional[FlowLogger] = None
+    logger: FlowLogger | None = None
 ):
     """
     Cria função de recuperação com retry automático.
@@ -454,6 +455,6 @@ def log_and_suppress(error: Exception, **kwargs) -> CustomError:
     """Função de conveniência para log e supressão de erro."""
     return global_error_handler.handle_error(error, suppress=True, **kwargs)
 
-def get_error_summary() -> Dict[str, Any]:
+def get_error_summary() -> dict[str, Any]:
     """Função de conveniência para obter resumo de erros."""
     return global_error_handler.get_error_summary() 

@@ -6,7 +6,7 @@ from typing import Any, Dict
 import yaml
 
 
-def load_yaml(file_path: str) -> Dict[str, Any]:
+def load_yaml(file_path: str) -> dict[str, Any]:
     """
     Carrega um arquivo YAML e retorna seu conteúdo como um dicionário.
     
@@ -48,7 +48,7 @@ def get_crew_config_path(crew_name: str, config_type: str) -> str:
     return config_path
 
 
-def load_crew_config(crew_name: str, config_type: str) -> Dict[str, Any]:
+def load_crew_config(crew_name: str, config_type: str) -> dict[str, Any]:
     """
     Carrega a configuração de uma crew.
     

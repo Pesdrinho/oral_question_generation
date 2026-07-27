@@ -32,31 +32,31 @@ except ImportError as e:
 class SupabaseSearchInput(BaseModel):
     """Input schema para busca vetorial no Supabase."""
     query: str = Field(description="Consulta de busca jurídica em linguagem natural")
-    tipo: Optional[str] = Field(
+    tipo: str | None = Field(
         default=None, 
         description="Tipo de documento: 'lei', 'jurisprudencia', 'doutrina'"
     )
-    area: Optional[str] = Field(
+    area: str | None = Field(
         default=None, 
         description="Área jurídica: 'Direito Civil', 'Direito Penal', etc."
     )
-    disciplina: Optional[str] = Field(
+    disciplina: str | None = Field(
         default=None,
         description="Disciplina jurídica para filtrar busca (ex: 'Direito_Constitucional'). Se não fornecido, será obtido do contexto."
     )
-    documento_ancora_id: Optional[str] = Field(
+    documento_ancora_id: str | None = Field(
         default=None,
         description="Identificador canônico do documento-âncora que deve restringir a busca."
     )
-    documento_ancora_titulo: Optional[str] = Field(
+    documento_ancora_titulo: str | None = Field(
         default=None,
         description="Título do documento-âncora que deve restringir a busca."
     )
-    documento_ancora_secao: Optional[str] = Field(
+    documento_ancora_secao: str | None = Field(
         default=None,
         description="Seção do documento-âncora que deve restringir a busca."
     )
-    documento_ancora_fonte: Optional[str] = Field(
+    documento_ancora_fonte: str | None = Field(
         default=None,
         description="Fonte ou arquivo do documento-âncora que deve restringir a busca."
     )
@@ -69,7 +69,7 @@ class SupabaseSearchInput(BaseModel):
     )
 
 
-def _normalizar_tipo_documento(tipo: Optional[str]) -> str:
+def _normalizar_tipo_documento(tipo: str | None) -> str:
     """Normaliza classificações de documento vindas dos metadados ou heurística."""
     if not tipo:
         return "desconhecido"
@@ -87,7 +87,7 @@ def _normalizar_tipo_documento(tipo: Optional[str]) -> str:
     return tipo_norm
 
 
-def _tipo_documento_resultado(metadata: Dict[str, Any], content: str = "") -> str:
+def _tipo_documento_resultado(metadata: dict[str, Any], content: str = "") -> str:
     """Classifica um resultado RAG como lei, jurisprudência, doutrina ou desconhecido."""
     try:
         from ..utils.document_classifier import detectar_tipo_documento
@@ -115,12 +115,12 @@ def _tipo_documento_resultado(metadata: Dict[str, Any], content: str = "") -> st
 
 
 def _resultado_compativel_com_ancora(
-    metadata: Dict[str, Any],
+    metadata: dict[str, Any],
     content: str,
-    anchor_target: Optional[str],
-    documento_ancora_titulo: Optional[str] = None,
-    documento_ancora_secao: Optional[str] = None,
-    documento_ancora_fonte: Optional[str] = None,
+    anchor_target: str | None,
+    documento_ancora_titulo: str | None = None,
+    documento_ancora_secao: str | None = None,
+    documento_ancora_fonte: str | None = None,
     permitir_complemento_nao_jurisprudencial: bool = False,
 ) -> bool:
     """
@@ -178,16 +178,16 @@ class VectorSearchResult(BaseModel):
     document_name: str = Field(description="Nome do documento")
     tipo: str = Field(description="Tipo do documento")
     similarity_score: float = Field(description="Score de similaridade")
-    metadata: Dict[str, Any] = Field(default_factory=dict, description="Metadados adicionais")
+    metadata: dict[str, Any] = Field(default_factory=dict, description="Metadados adicionais")
     # Campos do schema legal_documents
-    titulo_caso: Optional[str] = Field(default=None, description="Título do caso/documento")
-    referencia_caso: Optional[str] = Field(default=None, description="Referência oficial do caso")
-    tema: Optional[str] = Field(default=None, description="Tema jurídico principal")
-    ano: Optional[str] = Field(default=None, description="Ano do documento/decisão")
-    area_direito: Optional[str] = Field(default=None, description="Área do direito")
-    secao_documento: Optional[str] = Field(default=None, description="Seção do documento")
-    resumo_query: Optional[str] = Field(default=None, description="Resumo da query/ementa")
-    link_caso: Optional[str] = Field(default=None, description="Link para o caso/documento original")
+    titulo_caso: str | None = Field(default=None, description="Título do caso/documento")
+    referencia_caso: str | None = Field(default=None, description="Referência oficial do caso")
+    tema: str | None = Field(default=None, description="Tema jurídico principal")
+    ano: str | None = Field(default=None, description="Ano do documento/decisão")
+    area_direito: str | None = Field(default=None, description="Área do direito")
+    secao_documento: str | None = Field(default=None, description="Seção do documento")
+    resumo_query: str | None = Field(default=None, description="Resumo da query/ementa")
+    link_caso: str | None = Field(default=None, description="Link para o caso/documento original")
 
 
 if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
@@ -224,7 +224,7 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
         
         IMPORTANTE: A busca é automaticamente filtrada pela disciplina da questão atual.
         """
-        args_schema: Type[BaseModel] = SupabaseSearchInput
+        args_schema: type[BaseModel] = SupabaseSearchInput
         
         supabase_url: str = ""
         supabase_key: str = ""
@@ -235,18 +235,18 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
         max_results: int = 1
         min_similarity: float = 0.7
         
-        _client: Optional[Any] = None
-        _openai_client: Optional[Any] = None
-        _last_results: List[Dict[str, Any]] = []
+        _client: Any | None = None
+        _openai_client: Any | None = None
+        _last_results: list[dict[str, Any]] = []
         _last_query: str = ""
         
         def __init__(
             self,
-            supabase_url: Optional[str] = None,
-            supabase_key: Optional[str] = None,
-            openrouter_api_key: Optional[str] = None,
+            supabase_url: str | None = None,
+            supabase_key: str | None = None,
+            openrouter_api_key: str | None = None,
             table_name: str = "legal_documents",
-            max_results: Optional[int] = None,
+            max_results: int | None = None,
             min_similarity: float = 0.5
         ):
             super().__init__()
@@ -292,7 +292,7 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                 )
             return self._openai_client
         
-        def _generate_embedding(self, text: str) -> List[float]:
+        def _generate_embedding(self, text: str) -> list[float]:
             """Gera embedding usando text-embedding-3-small via OpenRouter."""
             client = self._get_openai_client()
             response = client.embeddings.create(
@@ -304,13 +304,13 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
         def _run(
             self, 
             query: str = "",
-            tipo: Optional[str] = None,
-            area: Optional[str] = None,
-            disciplina: Optional[str] = None,
-            documento_ancora_id: Optional[str] = None,
-            documento_ancora_titulo: Optional[str] = None,
-            documento_ancora_secao: Optional[str] = None,
-            documento_ancora_fonte: Optional[str] = None,
+            tipo: str | None = None,
+            area: str | None = None,
+            disciplina: str | None = None,
+            documento_ancora_id: str | None = None,
+            documento_ancora_titulo: str | None = None,
+            documento_ancora_secao: str | None = None,
+            documento_ancora_fonte: str | None = None,
             permitir_complemento_nao_jurisprudencial: bool = False,
             **kwargs
         ) -> str:
@@ -370,7 +370,7 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                 pass
 
             # Função de normalização robusta
-            def normalizar_valor(val: Optional[str]) -> Optional[str]:
+            def normalizar_valor(val: str | None) -> str | None:
                 if not val:
                     return None
                 
@@ -459,16 +459,16 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
         
         def _search_vectors(
             self, 
-            query_embedding: List[float],
-            tipo: Optional[str] = None,
-            area: Optional[str] = None,
-            disciplina: Optional[str] = None,
-            documento_ancora_id: Optional[str] = None,
-            documento_ancora_titulo: Optional[str] = None,
-            documento_ancora_secao: Optional[str] = None,
-            documento_ancora_fonte: Optional[str] = None,
+            query_embedding: list[float],
+            tipo: str | None = None,
+            area: str | None = None,
+            disciplina: str | None = None,
+            documento_ancora_id: str | None = None,
+            documento_ancora_titulo: str | None = None,
+            documento_ancora_secao: str | None = None,
+            documento_ancora_fonte: str | None = None,
             permitir_complemento_nao_jurisprudencial: bool = False,
-        ) -> List[Dict[str, Any]]:
+        ) -> list[dict[str, Any]]:
             """
             Executa busca vetorial no Supabase.
             
@@ -641,11 +641,11 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
         
         def _search_direct(
             self,
-            query_embedding: List[float],
-            tipo: Optional[str] = None,
-            area: Optional[str] = None,
-            disciplina: Optional[str] = None
-        ) -> List[Dict[str, Any]]:
+            query_embedding: list[float],
+            tipo: str | None = None,
+            area: str | None = None,
+            disciplina: str | None = None
+        ) -> list[dict[str, Any]]:
             """
             Busca direta na tabela (fallback se RPC não existir).
             
@@ -679,7 +679,7 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
             results_with_score.sort(key=lambda x: x["similarity"], reverse=True)
             return results_with_score
         
-        def _cosine_similarity(self, vec1: List[float], vec2: List[float]) -> float:
+        def _cosine_similarity(self, vec1: list[float], vec2: list[float]) -> float:
             """Calcula similaridade de cosseno entre dois vetores."""
             import math
             
@@ -692,7 +692,7 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
             
             return dot_product / (norm1 * norm2)
         
-        def _format_results(self, results: List[Dict[str, Any]], query: str) -> str:
+        def _format_results(self, results: list[dict[str, Any]], query: str) -> str:
             """
             Formata resultados para retorno ao agente.
             

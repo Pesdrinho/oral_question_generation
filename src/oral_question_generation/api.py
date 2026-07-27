@@ -61,11 +61,11 @@ class RespostaAPI(BaseModel):
     """Modelo de resposta unificado da API."""
     status: str = Field(description="Status da execução")
     mensagem: str = Field(description="Mensagem descritiva")
-    questao: Optional[Dict[str, Any]] = Field(description="Questão oral gerada (se sucesso)")
+    questao: dict[str, Any] | None = Field(description="Questão oral gerada (se sucesso)")
     tempo_execucao: float = Field(description="Tempo de execução em segundos")
-    arquivo_salvo: Optional[str] = Field(description="Caminho do arquivo salvo")
-    task_id: Optional[str] = Field(description="ID da tarefa (para execução async)")
-    metadata: Dict[str, Any] = Field(description="Metadados da execução")
+    arquivo_salvo: str | None = Field(description="Caminho do arquivo salvo")
+    task_id: str | None = Field(description="ID da tarefa (para execução async)")
+    metadata: dict[str, Any] = Field(description="Metadados da execução")
 
 # ===================================================================================================== #
 #                                      ENDPOINTS UNIFICADOS                                            #
@@ -154,7 +154,7 @@ async def gerar_questao(payload: PayloadEntrada):
             }
         )
 
-@app.post("/gerar-questao-async", response_model=Dict[str, str])
+@app.post("/gerar-questao-async", response_model=dict[str, str])
 async def gerar_questao_async(payload: PayloadEntrada, background_tasks: BackgroundTasks):
     """
     Gera questão oral de forma assíncrona usando interface unificada.

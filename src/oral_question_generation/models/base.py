@@ -25,12 +25,12 @@ class QuesitoCriterio(BaseModel):
         description="Conceito para desempenho plenamente adequado",
         min_length=10
     )
-    conceito_3: Optional[str] = Field(
+    conceito_3: str | None = Field(
         default=None,
         description="Conceito para desempenho excelente",
         min_length=10
     )
-    conceito_4: Optional[str] = Field(
+    conceito_4: str | None = Field(
         default=None,
         description="Conceito para desempenho excepcional",
         min_length=10
@@ -90,12 +90,12 @@ class ReferenciaLegal(BaseModel):
         description="Tipo de referência legal",
         pattern=r'^(constituição|lei|decreto|código|súmula|jurisprudência|doutrina|portaria|resolução)$'
     )
-    numero: Optional[str] = Field(
+    numero: str | None = Field(
         default=None,
         description="Número da norma ou identificação",
         max_length=50
     )
-    artigo: Optional[str] = Field(
+    artigo: str | None = Field(
         default=None,
         description="Artigo específico referenciado",
         max_length=20
@@ -118,12 +118,12 @@ class TopicoAvaliacao(BaseModel):
         min_length=5,
         max_length=100
     )
-    subtopicos: List[str] = Field(
+    subtopicos: list[str] = Field(
         default_factory=list,
         description="Lista de subtópicos relacionados",
         max_length=20
     )
-    peso_avaliativo: Optional[float] = Field(
+    peso_avaliativo: float | None = Field(
         default=None,
         description="Peso deste tópico na avaliação (0.0 a 1.0)",
         ge=0.0,

@@ -18,15 +18,15 @@ class ContextoExtraidoModel(BaseModel):
     Substitui o dataclass ContextoExtraido para garantir
     serialização consistente com model_dump().
     """
-    temas_principais: List[str] = Field(default_factory=list)
-    palavras_chave: List[str] = Field(default_factory=list)
-    institutos_juridicos: List[str] = Field(default_factory=list)
-    entidades_mencionadas: List[str] = Field(default_factory=list)
+    temas_principais: list[str] = Field(default_factory=list)
+    palavras_chave: list[str] = Field(default_factory=list)
+    institutos_juridicos: list[str] = Field(default_factory=list)
+    entidades_mencionadas: list[str] = Field(default_factory=list)
     query_sugerida_rag: str = ""
     query_sugerida_web: str = ""
     disciplina_atual: str = ""
 
-    def para_interpolacao(self) -> Dict[str, str]:
+    def para_interpolacao(self) -> dict[str, str]:
         """
         Retorna dict com valores formatados para interpolação em prompts.
         Garante que todos os campos sejam strings não-vazias.
@@ -67,43 +67,43 @@ class QuestaoFlowState(BaseModel):
     )
 
     # Outputs das etapas (tipados)
-    question_output: Optional[QuestionCrewOutput] = Field(
+    question_output: QuestionCrewOutput | None = Field(
         default=None,
         description="Output estruturado da Question Crew"
     )
-    contexto_extraido: Optional[ContextoExtraidoModel] = Field(
+    contexto_extraido: ContextoExtraidoModel | None = Field(
         default=None,
         description="Contexto extraído do texto de apoio"
     )
-    answer_output: Optional[AnswerCrewOutput] = Field(
+    answer_output: AnswerCrewOutput | None = Field(
         default=None,
         description="Output estruturado da Answer Crew"
     )
-    quesitos_especificos: List[str] = Field(
+    quesitos_especificos: list[str] = Field(
         default_factory=list,
         description="Quesitos específicos gerados via LLM"
     )
 
     # Output final (Any para evitar import circular)
-    formatter_output: Optional[Any] = Field(
+    formatter_output: Any | None = Field(
         default=None,
         description="Questão jurídica formatada (QuestaoJuridica)"
     )
 
     # Flags de execução para debug
-    execution_flags: Dict[str, Any] = Field(
+    execution_flags: dict[str, Any] = Field(
         default_factory=dict,
         description="Flags de erro e warnings da execução"
     )
 
     # Referências RAG para observabilidade/auditoria
-    referencias_rag: Optional[ReferenciasRAGCollection] = Field(
+    referencias_rag: ReferenciasRAGCollection | None = Field(
         default=None,
         description="Referências RAG capturadas durante a execução para auditoria"
     )
 
     # Metadados
-    started_at: Optional[datetime] = Field(
+    started_at: datetime | None = Field(
         default=None,
         description="Timestamp de início da execução"
     )
@@ -111,38 +111,38 @@ class QuestaoFlowState(BaseModel):
     # ============================================================
     # DOCUMENTO-ÂNCORA (estratégia da fonte única)
     # ============================================================
-    documento_ancora_titulo: Optional[str] = Field(
+    documento_ancora_titulo: str | None = Field(
         default=None,
         description=(
             "titulo_caso do documento escolhido como âncora após primeira busca RAG. "
             "Toda a questão (texto de apoio, perguntas, resposta) deve derivar dele."
         ),
     )
-    documento_ancora_id: Optional[str] = Field(
+    documento_ancora_id: str | None = Field(
         default=None,
         description=(
             "Identificador canônico do documento-âncora, derivado dos metadados "
             "do RAG. Preferência: titulo_caso > secao_documento > source_file."
         ),
     )
-    documento_ancora_secao: Optional[str] = Field(
+    documento_ancora_secao: str | None = Field(
         default=None,
         description="secao_documento do documento-âncora (hierarquia canônica)",
     )
-    documento_ancora_fonte: Optional[str] = Field(
+    documento_ancora_fonte: str | None = Field(
         default=None,
         description="Arquivo ou URL de origem do documento-âncora.",
     )
-    documento_ancora_referencia: Optional[str] = Field(
+    documento_ancora_referencia: str | None = Field(
         default=None,
         description="Referência oficial do documento-âncora, quando disponível.",
     )
-    tipo_documento_alvo: Optional[str] = Field(
+    tipo_documento_alvo: str | None = Field(
         default=None,
         description="Tipo derivado do documento-âncora: jurisprudencia | lei | doutrina",
     )
 
-    def get_question_output_dict(self) -> Dict[str, Any]:
+    def get_question_output_dict(self) -> dict[str, Any]:
         """
         Retorna question_output como dict para interpolação em prompts.
 
@@ -167,7 +167,7 @@ class QuestaoFlowState(BaseModel):
 
         return output_dict
 
-    def get_contexto_dict(self) -> Dict[str, str]:
+    def get_contexto_dict(self) -> dict[str, str]:
         """
         Retorna contexto extraído formatado para interpolação em prompts.
         """

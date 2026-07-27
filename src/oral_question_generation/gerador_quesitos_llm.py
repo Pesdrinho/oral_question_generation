@@ -32,7 +32,7 @@ class GeradorQuesitosLLM:
     quesitos de avaliação contextualizados e relevantes.
     """
     
-    def __init__(self, logger: Optional[FlowLogger] = None):
+    def __init__(self, logger: FlowLogger | None = None):
         """
         Inicializa o gerador.
         
@@ -52,13 +52,13 @@ class GeradorQuesitosLLM:
     
     def gerar_quesitos_via_llm(
         self, 
-        perguntas: List[str], 
+        perguntas: list[str], 
         disciplina: str,
-        texto_apoio: Optional[str] = None,
-        padrao_resposta: Optional[str] = None,
-        documento_ancora: Optional[str] = None,
-        conteudo_ancora: Optional[str] = None,
-    ) -> List[QuesitoPergunta]:
+        texto_apoio: str | None = None,
+        padrao_resposta: str | None = None,
+        documento_ancora: str | None = None,
+        conteudo_ancora: str | None = None,
+    ) -> list[QuesitoPergunta]:
         """
         Gera quesitos específicos para cada pergunta usando LLM.
         
@@ -121,10 +121,10 @@ class GeradorQuesitosLLM:
         pergunta: str, 
         disciplina: str, 
         numero: int,
-        texto_apoio: Optional[str] = None,
-        padrao_resposta: Optional[str] = None,
-        documento_ancora: Optional[str] = None,
-        conteudo_ancora: Optional[str] = None,
+        texto_apoio: str | None = None,
+        padrao_resposta: str | None = None,
+        documento_ancora: str | None = None,
+        conteudo_ancora: str | None = None,
     ) -> QuesitoPergunta:
         """
         Gera um quesito individual para uma pergunta específica.
@@ -190,10 +190,10 @@ class GeradorQuesitosLLM:
         pergunta: str, 
         disciplina: str, 
         numero: int,
-        texto_apoio: Optional[str] = None,
-        padrao_resposta: Optional[str] = None,
-        documento_ancora: Optional[str] = None,
-        conteudo_ancora: Optional[str] = None,
+        texto_apoio: str | None = None,
+        padrao_resposta: str | None = None,
+        documento_ancora: str | None = None,
+        conteudo_ancora: str | None = None,
     ) -> str:
         """
         Constrói prompt simplificado para uma pergunta individual.
@@ -266,10 +266,10 @@ Retorne APENAS o JSON, sem explicações."""
         pergunta: str,
         numero: int,
         disciplina: str,
-        texto_apoio: Optional[str] = None,
-        padrao_resposta: Optional[str] = None,
-        documento_ancora: Optional[str] = None,
-        conteudo_ancora: Optional[str] = None,
+        texto_apoio: str | None = None,
+        padrao_resposta: str | None = None,
+        documento_ancora: str | None = None,
+        conteudo_ancora: str | None = None,
     ) -> QuesitoPergunta:
         """
         Evita que o quesito exija citações ausentes no material fornecido.
@@ -411,9 +411,9 @@ Retorne APENAS o JSON, sem explicações."""
     
     def _gerar_quesitos_fallback(
         self, 
-        perguntas: List[str], 
+        perguntas: list[str], 
         disciplina: str
-    ) -> List[QuesitoPergunta]:
+    ) -> list[QuesitoPergunta]:
         """
         Gera exatamente 2 quesitos genéricos em caso de falha do LLM.
         
@@ -432,7 +432,7 @@ Retorne APENAS o JSON, sem explicações."""
         return quesitos
     
     # Manter método _extrair_json_de_texto inalterado
-    def _extrair_json_de_texto(self, texto: str) -> Optional[Dict[str, Any]]:
+    def _extrair_json_de_texto(self, texto: str) -> dict[str, Any] | None:
         """
         Extrai JSON de um texto que pode conter outros elementos.
         
@@ -463,14 +463,14 @@ Retorne APENAS o JSON, sem explicações."""
 
 # Função auxiliar para uso direto
 def gerar_quesitos_via_llm(
-    perguntas: List[str], 
+    perguntas: list[str], 
     disciplina: str,
-    texto_apoio: Optional[str] = None,
-    padrao_resposta: Optional[str] = None,
-    documento_ancora: Optional[str] = None,
-    conteudo_ancora: Optional[str] = None,
-    logger: Optional[FlowLogger] = None
-) -> List[QuesitoPergunta]:
+    texto_apoio: str | None = None,
+    padrao_resposta: str | None = None,
+    documento_ancora: str | None = None,
+    conteudo_ancora: str | None = None,
+    logger: FlowLogger | None = None
+) -> list[QuesitoPergunta]:
     """
     Função auxiliar para gerar quesitos via LLM.
     

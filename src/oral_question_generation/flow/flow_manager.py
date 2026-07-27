@@ -22,14 +22,14 @@ OUTPUT_CONFIG = {
 class FlowManager:
     """Gerenciador simplificado do fluxo de geração de questões."""
     
-    def __init__(self, logger: Optional[FlowLogger] = None):
+    def __init__(self, logger: FlowLogger | None = None):
         self.logger = logger or FlowLogger()
         self.logger.info("FlowManager inicializado")
         
     def executar_fluxo_completo(
         self,
         disciplina: str,
-        request_id: Optional[str] = None
+        request_id: str | None = None
     ) -> FlowOutput:
         """Executa o fluxo completo de geração de questões."""
         
@@ -116,7 +116,7 @@ class FlowManager:
         self,
         flow_input: FlowInput,
         metadata: FlowMetadata
-    ) -> Optional[QuestaoJuridica]:
+    ) -> QuestaoJuridica | None:
         """Executa o QuestaoFlow principal."""
         
         # Instanciar o flow
@@ -154,7 +154,7 @@ class FlowManager:
         flow: QuestaoFlow, 
         disciplina: str, 
         id_materia: str
-    ) -> Optional[QuestaoJuridica]:
+    ) -> QuestaoJuridica | None:
         """Constrói questão simples a partir dos dados do flow."""
         
         try:
@@ -216,7 +216,7 @@ class FlowManager:
             tokens_utilizados=None
         )
     
-    def _salvar_questao_arquivo(self, questao: QuestaoJuridica, disciplina: str) -> Optional[str]:
+    def _salvar_questao_arquivo(self, questao: QuestaoJuridica, disciplina: str) -> str | None:
         """Salva a questão em arquivo JSON."""
         
         try:
@@ -245,9 +245,9 @@ class FlowManager:
     
     def executar_lote(
         self,
-        disciplinas: List[str],
-        max_por_rodada: Optional[int] = None,
-    ) -> List[FlowOutput]:
+        disciplinas: list[str],
+        max_por_rodada: int | None = None,
+    ) -> list[FlowOutput]:
         """
         Executa o fluxo para várias disciplinas, respeitando o limite por rodada.
 
@@ -278,12 +278,12 @@ class FlowManager:
             f"(limite={max_por_rodada}; {len(ignoradas)} adiada(s))"
         )
 
-        resultados: List[FlowOutput] = []
+        resultados: list[FlowOutput] = []
         for disciplina in alvos:
             resultados.append(self.executar_fluxo_completo(disciplina))
         return resultados
 
-    def obter_estatisticas_execucao(self, flow_output: FlowOutput) -> Dict[str, Any]:
+    def obter_estatisticas_execucao(self, flow_output: FlowOutput) -> dict[str, Any]:
         """Extrai estatísticas da execução do fluxo."""
         
         stats = {

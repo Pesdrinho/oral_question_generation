@@ -41,19 +41,19 @@ class FlowMetadata(BaseModel):
         description="ID único do fluxo",
         default_factory=lambda: str(uuid.uuid4())
     )
-    start_time: Optional[datetime] = Field(
+    start_time: datetime | None = Field(
         description="Timestamp de início da execução",
         default=None
     )
-    end_time: Optional[datetime] = Field(
+    end_time: datetime | None = Field(
         description="Timestamp de fim da execução",
         default=None
     )
-    total_tokens: Optional[int] = Field(
+    total_tokens: int | None = Field(
         description="Total de tokens utilizados",
         default=None
     )
-    execution_time_seconds: Optional[float] = Field(
+    execution_time_seconds: float | None = Field(
         description="Tempo total de execução em segundos",
         default=None
     )
@@ -72,15 +72,15 @@ class ExecutionStep(BaseModel):
         description="Timestamp de início da etapa",
         default_factory=datetime.now
     )
-    end_time: Optional[datetime] = Field(
+    end_time: datetime | None = Field(
         description="Timestamp de fim da etapa",
         default=None
     )
-    execution_time_seconds: Optional[float] = Field(
+    execution_time_seconds: float | None = Field(
         description="Tempo de execução em segundos",
         default=None
     )
-    error_message: Optional[str] = Field(
+    error_message: str | None = Field(
         description="Mensagem de erro, se houver",
         default=None
     )
@@ -101,25 +101,25 @@ class FlowState(BaseModel):
     id_materia: str = Field(description="ID da matéria", default="")
     
     # Outputs das crews
-    question_output: Optional[QuestionCrewOutput] = Field(
+    question_output: QuestionCrewOutput | None = Field(
         description="Output da Question Crew",
         default=None
     )
-    answer_output: Optional[AnswerCrewOutput] = Field(
+    answer_output: AnswerCrewOutput | None = Field(
         description="Output da Answer Crew", 
         default=None
     )
-    quesitos_especificos: Optional[List[Any]] = Field(
+    quesitos_especificos: list[Any] | None = Field(
         description="Quesitos específicos gerados via LLM",
         default=None
     )
-    formatter_output: Optional[Any] = Field(
+    formatter_output: Any | None = Field(
         description="Output da formatação determinística",
         default=None
     )
     
     # Estado atual
-    current_step: Optional[CrewType] = Field(
+    current_step: CrewType | None = Field(
         description="Etapa atual em execução",
         default=None
     )
@@ -136,20 +136,20 @@ class FlowOutput(BaseModel):
     """
     Output final do fluxo de geração de questões orais.
     """
-    questao: Optional[Any] = Field(
+    questao: Any | None = Field(
         description="Questão jurídica oral gerada",
         default=None
     )
     status: str = Field(description="Status da execução", default="success")
     mensagem: str = Field(description="Mensagem descritiva do resultado", default="")
     success: bool = Field(description="Indica se a execução foi bem-sucedida")
-    error_message: Optional[str] = Field(
+    error_message: str | None = Field(
         description="Mensagem de erro, se houver",
         default=None
     )
-    execution_info: Dict[str, Any] = Field(
+    execution_info: dict[str, Any] = Field(
         description="Informações de execução",
         default_factory=dict
     ) 
     flow_metadata: FlowMetadata = Field(description="Metadados da execução")
-    arquivo_salvo: Optional[str] = Field(description="Caminho do arquivo salvo", default=None) 
+    arquivo_salvo: str | None = Field(description="Caminho do arquivo salvo", default=None) 

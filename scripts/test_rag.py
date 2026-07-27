@@ -57,7 +57,7 @@ def imprimir_secao(titulo: str):
     print()
 
 
-def validar_relevancia(texto_apoio: str, perguntas: List[str], resultado_busca: str) -> Dict[str, Any]:
+def validar_relevancia(texto_apoio: str, perguntas: list[str], resultado_busca: str) -> dict[str, Any]:
     """
     Valida a relevância dos resultados da busca em relação ao texto de apoio e perguntas.
     
@@ -117,7 +117,7 @@ def validar_relevancia(texto_apoio: str, perguntas: List[str], resultado_busca: 
 
 def testar_busca_rag(
     texto_apoio: str,
-    perguntas: List[str],
+    perguntas: list[str],
     disciplina: str = "Direito Constitucional",
     verbose: bool = True
 ):

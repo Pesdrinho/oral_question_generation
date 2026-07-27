@@ -34,7 +34,7 @@ class VectorSearchResult(BaseModel):
     source: str = Field(description="Fonte do documento")
     document_type: str = Field(description="Tipo do documento (lei, jurisprudência, doutrina)")
     similarity_score: float = Field(description="Score de similaridade")
-    metadata: Dict[str, Any] = Field(description="Metadados adicionais", default_factory=dict)
+    metadata: dict[str, Any] = Field(description="Metadados adicionais", default_factory=dict)
 
 if CREWAI_AVAILABLE:
     class QdrantVectorTool(BaseTool):
@@ -59,8 +59,8 @@ if CREWAI_AVAILABLE:
         """
         
         def __init__(self,
-                     qdrant_url: Optional[str] = None,
-                     qdrant_api_key: Optional[str] = None,
+                     qdrant_url: str | None = None,
+                     qdrant_api_key: str | None = None,
                      collection_name: str = "juridical_documents",
                      embedding_model: str = "text-embedding-small",
                      max_results: int = 10,
@@ -207,7 +207,7 @@ if CREWAI_AVAILABLE:
             except Exception as e:
                 return f"Erro na busca vetorial: {str(e)}"
         
-        def _generate_embedding(self, text: str) -> List[float]:
+        def _generate_embedding(self, text: str) -> list[float]:
             """
             Gera embedding para o texto.
             
@@ -223,7 +223,7 @@ if CREWAI_AVAILABLE:
             except Exception as e:
                 raise RuntimeError(f"Erro ao gerar embedding: {str(e)}")
         
-        def _search_vectors(self, query_vector: List[float], original_query: str) -> List[Any]:
+        def _search_vectors(self, query_vector: list[float], original_query: str) -> list[Any]:
             """
             Executa busca vetorial no Qdrant.
             
@@ -249,7 +249,7 @@ if CREWAI_AVAILABLE:
             except Exception as e:
                 raise RuntimeError(f"Erro na busca vetorial: {str(e)}")
         
-        def _process_search_results(self, search_results: List[Any]) -> List[VectorSearchResult]:
+        def _process_search_results(self, search_results: list[Any]) -> list[VectorSearchResult]:
             """
             Processa resultados da busca vetorial.
             
@@ -283,7 +283,7 @@ if CREWAI_AVAILABLE:
             
             return processed
         
-        def _format_results(self, results: List[VectorSearchResult], query: str) -> str:
+        def _format_results(self, results: list[VectorSearchResult], query: str) -> str:
             """
             Formata resultados para retorno.
             
@@ -328,7 +328,7 @@ if CREWAI_AVAILABLE:
                         content: str,
                         source: str,
                         document_type: str,
-                        metadata: Dict[str, Any] = None) -> bool:
+                        metadata: dict[str, Any] = None) -> bool:
             """
             Adiciona um documento à base vetorial.
             
@@ -374,7 +374,7 @@ if CREWAI_AVAILABLE:
                 print(f"Erro ao adicionar documento: {str(e)}")
                 return False
         
-        def get_collection_info(self) -> Dict[str, Any]:
+        def get_collection_info(self) -> dict[str, Any]:
             """
             Retorna informações sobre a coleção.
             

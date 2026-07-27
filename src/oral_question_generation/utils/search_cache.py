@@ -9,7 +9,8 @@ import hashlib
 import time
 from collections import OrderedDict
 from dataclasses import dataclass, field
-from typing import Callable, Optional
+from typing import Optional
+from collections.abc import Callable
 
 
 @dataclass
@@ -74,7 +75,7 @@ class SearchCache:
         key_str = f"{tool_name}:{normalized}"
         return hashlib.md5(key_str.encode()).hexdigest()
     
-    def get(self, query: str, tool_name: str = "") -> Optional[str]:
+    def get(self, query: str, tool_name: str = "") -> str | None:
         """
         Busca resultado no cache.
         

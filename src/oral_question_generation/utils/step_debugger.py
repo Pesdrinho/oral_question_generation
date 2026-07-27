@@ -25,7 +25,7 @@ class StepDebugger:
         if not os.path.exists(self.run_dir):
             os.makedirs(self.run_dir)
             
-    def log_step(self, step_name: str, inputs: Any, outputs: Any, metadata: Dict[str, Any] = None):
+    def log_step(self, step_name: str, inputs: Any, outputs: Any, metadata: dict[str, Any] = None):
         """
         Log the inputs and outputs of a specific step.
         

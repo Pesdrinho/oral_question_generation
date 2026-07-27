@@ -29,7 +29,7 @@ if CREWAI_AVAILABLE:
             "Ferramenta de exemplo para demonstrar como criar ferramentas personalizadas. "
             "Processa texto de entrada e retorna uma resposta formatada."
         )
-        args_schema: Type[BaseModel] = CustomToolInput
+        args_schema: type[BaseModel] = CustomToolInput
 
         def _run(self, argument: str = None, **kwargs) -> str:
             """

@@ -44,50 +44,50 @@ class ReferenciaRAG(BaseModel):
     query_utilizada: str = Field(
         description="Query de busca que originou este resultado"
     )
-    metadados: Dict[str, Any] = Field(
+    metadados: dict[str, Any] = Field(
         default_factory=dict,
         description="Metadados brutos retornados pelo Supabase para rastreabilidade"
     )
 
     # Campos opcionais de metadata expandida
-    artigo: Optional[str] = Field(
+    artigo: str | None = Field(
         default=None,
         description="Artigo específico referenciado no documento (ex: 'Art. 5º')"
     )
-    tribunal: Optional[str] = Field(
+    tribunal: str | None = Field(
         default=None,
         description="Tribunal de origem, se jurisprudência (ex: 'STF', 'STJ')"
     )
-    area_juridica: Optional[str] = Field(
+    area_juridica: str | None = Field(
         default=None,
         description="Área jurídica do documento (ex: 'Direito Civil')"
     )
-    disciplina: Optional[str] = Field(
+    disciplina: str | None = Field(
         default=None,
         description="Disciplina associada ao documento"
     )
     # Campos do schema legal_documents
-    titulo_caso: Optional[str] = Field(
+    titulo_caso: str | None = Field(
         default=None,
         description="Título do caso/documento jurídico"
     )
-    referencia_caso: Optional[str] = Field(
+    referencia_caso: str | None = Field(
         default=None,
         description="Referência oficial do caso (ex: 'RE 1.234.567/SP')"
     )
-    tema: Optional[str] = Field(
+    tema: str | None = Field(
         default=None,
         description="Tema jurídico principal do documento"
     )
-    ano: Optional[str] = Field(
+    ano: str | None = Field(
         default=None,
         description="Ano do documento/decisão"
     )
-    secao_documento: Optional[str] = Field(
+    secao_documento: str | None = Field(
         default=None,
         description="Seção do documento de onde o chunk foi extraído"
     )
-    link_caso: Optional[str] = Field(
+    link_caso: str | None = Field(
         default=None,
         description="Link para o caso/documento original"
     )
@@ -103,7 +103,7 @@ class ReferenciasRAGCollection(BaseModel):
     - Verificação de quais fontes efetivamente influenciaram a resposta
     - Rastreamento de todas as queries executadas
     """
-    referencias: List[ReferenciaRAG] = Field(
+    referencias: list[ReferenciaRAG] = Field(
         default_factory=list,
         description="Lista de todas as referências individuais recuperadas"
     )
@@ -115,7 +115,7 @@ class ReferenciasRAGCollection(BaseModel):
         default=0,
         description="Número total de documentos recuperados em todas as consultas"
     )
-    consultas_realizadas: List[str] = Field(
+    consultas_realizadas: list[str] = Field(
         default_factory=list,
         description="Lista de todas as queries RAG executadas"
     )
@@ -123,7 +123,7 @@ class ReferenciasRAGCollection(BaseModel):
     def adicionar_resultados(
         self,
         query: str,
-        resultados_brutos: List[Dict[str, Any]]
+        resultados_brutos: list[dict[str, Any]]
     ) -> None:
         """
         Adiciona resultados de uma consulta RAG à coleção.

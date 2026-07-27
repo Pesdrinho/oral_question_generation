@@ -24,15 +24,15 @@ class LogLevel(Enum):
 class LogContext(BaseModel):
     """Contexto estruturado para logging."""
     
-    correlation_id: Optional[str] = Field(default=None, description="ID de correlação para rastreamento")
-    user_id: Optional[str] = Field(default=None, description="ID do usuário")
-    session_id: Optional[str] = Field(default=None, description="ID da sessão")
-    request_id: Optional[str] = Field(default=None, description="ID da requisição")
-    component: Optional[str] = Field(default=None, description="Componente que gerou o log")
-    operation: Optional[str] = Field(default=None, description="Operação sendo executada")
-    disciplina: Optional[str] = Field(default=None, description="Disciplina jurídica em processamento")
-    step: Optional[str] = Field(default=None, description="Etapa do fluxo")
-    metadata: Dict[str, Any] = Field(default_factory=dict, description="Metadados adicionais")
+    correlation_id: str | None = Field(default=None, description="ID de correlação para rastreamento")
+    user_id: str | None = Field(default=None, description="ID do usuário")
+    session_id: str | None = Field(default=None, description="ID da sessão")
+    request_id: str | None = Field(default=None, description="ID da requisição")
+    component: str | None = Field(default=None, description="Componente que gerou o log")
+    operation: str | None = Field(default=None, description="Operação sendo executada")
+    disciplina: str | None = Field(default=None, description="Disciplina jurídica em processamento")
+    step: str | None = Field(default=None, description="Etapa do fluxo")
+    metadata: dict[str, Any] = Field(default_factory=dict, description="Metadados adicionais")
 
 class StructuredLogRecord(BaseModel):
     """Registro de log estruturado."""
@@ -41,12 +41,12 @@ class StructuredLogRecord(BaseModel):
     level: str = Field(description="Nível do log")
     message: str = Field(description="Mensagem do log")
     logger_name: str = Field(description="Nome do logger")
-    module: Optional[str] = Field(default=None, description="Módulo de origem")
-    function: Optional[str] = Field(default=None, description="Função de origem")
-    line_number: Optional[int] = Field(default=None, description="Número da linha")
-    context: Optional[LogContext] = Field(default=None, description="Contexto do log")
-    extra_data: Dict[str, Any] = Field(default_factory=dict, description="Dados extras")
-    exception_info: Optional[str] = Field(default=None, description="Informações de exceção")
+    module: str | None = Field(default=None, description="Módulo de origem")
+    function: str | None = Field(default=None, description="Função de origem")
+    line_number: int | None = Field(default=None, description="Número da linha")
+    context: LogContext | None = Field(default=None, description="Contexto do log")
+    extra_data: dict[str, Any] = Field(default_factory=dict, description="Dados extras")
+    exception_info: str | None = Field(default=None, description="Informações de exceção")
 
 class FlowLogger:
     """
@@ -59,19 +59,19 @@ class FlowLogger:
     def __init__(
         self, 
         name: str = "oral_question_generation",
-        level: Union[str, int] = logging.INFO,
-        log_dir: Optional[str] = None,
+        level: str | int = logging.INFO,
+        log_dir: str | None = None,
         structured_logging: bool = True,
         console_output: bool = True,
         file_output: bool = True,
         max_file_size: int = 10 * 1024 * 1024,  # 10MB
         backup_count: int = 5,
-        context: Optional[LogContext] = None
+        context: LogContext | None = None
     ):
         self.name = name
         self.structured_logging = structured_logging
         self.context = context or LogContext()
-        self.log_records: List[StructuredLogRecord] = []
+        self.log_records: list[StructuredLogRecord] = []
         self.max_records = 1000
         
         # Configurar logger base
@@ -133,7 +133,7 @@ class FlowLogger:
         
         self.logger.addHandler(console_handler)
     
-    def _setup_file_handler(self, log_dir: Optional[str], max_file_size: int, backup_count: int):
+    def _setup_file_handler(self, log_dir: str | None, max_file_size: int, backup_count: int):
         """Configura handler para saída em arquivo."""
         
         from logging.handlers import RotatingFileHandler
@@ -280,7 +280,7 @@ class FlowLogger:
         self.set_context(step=step_name, operation="step_start")
         self.info(f"🚀 Iniciando etapa: {step_name}", **kwargs)
     
-    def log_step_end(self, step_name: str, duration: Optional[float] = None, **kwargs):
+    def log_step_end(self, step_name: str, duration: float | None = None, **kwargs):
         """Log específico para fim de etapa."""
         
         self.set_context(step=step_name, operation="step_end")
@@ -294,7 +294,7 @@ class FlowLogger:
         self.error(f"❌ Erro na etapa {step_name}: {str(error)}", 
                   extra={"error_type": type(error).__name__, "error_details": str(error)}, **kwargs)
     
-    def log_llm_call(self, provider: str, model: str, tokens_used: Optional[int] = None, **kwargs):
+    def log_llm_call(self, provider: str, model: str, tokens_used: int | None = None, **kwargs):
         """Log específico para chamadas LLM."""
         
         self.set_context(operation="llm_call")
@@ -310,14 +310,14 @@ class FlowLogger:
         self.info(f"📋 Validação {data_type}: {status}", 
                  extra={"data_type": data_type, "valid": validation_result}, **kwargs)
     
-    def log_performance_metric(self, metric_name: str, value: Union[int, float], unit: str = "", **kwargs):
+    def log_performance_metric(self, metric_name: str, value: int | float, unit: str = "", **kwargs):
         """Log específico para métricas de performance."""
         
         self.set_context(operation="performance_metric")
         self.info(f"📊 Métrica {metric_name}: {value}{unit}", 
                  extra={"metric_name": metric_name, "metric_value": value, "metric_unit": unit}, **kwargs)
     
-    def get_logs_summary(self) -> Dict[str, Any]:
+    def get_logs_summary(self) -> dict[str, Any]:
         """Retorna resumo dos logs capturados."""
         
         if not self.log_records:
@@ -350,7 +350,7 @@ class FlowLogger:
             } if self.log_records else None
         }
     
-    def export_logs(self, format: str = "json", file_path: Optional[str] = None) -> Optional[str]:
+    def export_logs(self, format: str = "json", file_path: str | None = None) -> str | None:
         """Exporta logs para arquivo."""
         
         if not self.log_records:

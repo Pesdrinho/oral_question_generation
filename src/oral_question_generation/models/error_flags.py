@@ -38,7 +38,7 @@ class ToolError(BaseModel):
     source: ErrorSource = Field(description="Fonte do erro")
     severity: ErrorSeverity = Field(description="Severidade do erro")
     message: str = Field(description="Mensagem de erro legível")
-    details: Optional[str] = Field(default=None, description="Detalhes técnicos")
+    details: str | None = Field(default=None, description="Detalhes técnicos")
     timestamp: datetime = Field(default_factory=datetime.now)
     
     class Config:
@@ -91,11 +91,11 @@ class ExecutionFlags(BaseModel):
     )
     
     # Lista de erros detalhados
-    errors: List[ToolError] = Field(
+    errors: list[ToolError] = Field(
         default_factory=list, 
         description="Lista de erros ocorridos"
     )
-    warnings: List[str] = Field(
+    warnings: list[str] = Field(
         default_factory=list, 
         description="Lista de avisos (não críticos)"
     )
@@ -105,7 +105,7 @@ class ExecutionFlags(BaseModel):
         source: ErrorSource, 
         message: str, 
         severity: ErrorSeverity = ErrorSeverity.ERROR,
-        details: Optional[str] = None
+        details: str | None = None
     ):
         """Adiciona um erro à lista."""
         error = ToolError(
@@ -122,8 +122,8 @@ class ExecutionFlags(BaseModel):
     def add_warning(
         self, 
         message: str = "",
-        source: Optional[ErrorSource] = None,
-        details: Optional[str] = None
+        source: ErrorSource | None = None,
+        details: str | None = None
     ):
         """
         Adiciona um aviso à lista.
@@ -173,7 +173,7 @@ class ExecutionFlags(BaseModel):
         """Verifica se todas as ferramentas funcionaram."""
         return self.rag_tool_success and self.web_search_success
     
-    def get_error_summary(self) -> Dict[str, Any]:
+    def get_error_summary(self) -> dict[str, Any]:
         """Retorna um resumo dos erros para o JSON final."""
         return {
             "total_errors": len(self.errors),

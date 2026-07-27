@@ -52,7 +52,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
     e incluídos no JSON final para debug.
     """
 
-    def __init__(self, logger: Optional[FlowLogger] = None):
+    def __init__(self, logger: FlowLogger | None = None):
         super().__init__()
         self.logger = logger or global_logger
 
@@ -578,7 +578,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
 
     def _montar_contexto_ferramentas(
         self,
-        contexto: Optional[ContextoExtraidoModel] = None,
+        contexto: ContextoExtraidoModel | None = None,
     ) -> dict:
         """
         Monta o contexto global das ferramentas preservando a disciplina e o
@@ -780,7 +780,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
 
         return "\n\n".join(partes)
 
-    def _executar_question_crew(self, flags) -> Optional[QuestionCrewOutput]:
+    def _executar_question_crew(self, flags) -> QuestionCrewOutput | None:
         """
         Executa a Question Crew e retorna o output validado.
 
@@ -1019,8 +1019,8 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
 
     def _garantir_referencia_ancora_no_padrao(
         self,
-        answer_output: Optional[AnswerCrewOutput],
-    ) -> Optional[AnswerCrewOutput]:
+        answer_output: AnswerCrewOutput | None,
+    ) -> AnswerCrewOutput | None:
         """
         Garante que o padrão de resposta contenha a referência escrita do
         documento-âncora. Se a crew já citou a fonte, não altera o texto.

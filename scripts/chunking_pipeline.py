@@ -89,7 +89,7 @@ class TextExtractor:
     """Extrai texto de diferentes formatos de arquivo."""
     
     @staticmethod
-    def extract(file_path: Path) -> Optional[str]:
+    def extract(file_path: Path) -> str | None:
         """
         Extrai texto de um arquivo.
         
@@ -156,7 +156,7 @@ class EmbeddingGenerator:
         self.client = OpenAI(api_key=api_key)
         self.model = "text-embedding-3-small"
     
-    def generate(self, text: str) -> List[float]:
+    def generate(self, text: str) -> list[float]:
         """
         Gera embedding para um texto.
         
@@ -209,7 +209,7 @@ class SupabaseIndexer:
             print(f"  [AVISO] Erro ao verificar duplicata: {e}")
             return False
     
-    def insert(self, content: str, metadata: Dict[str, Any], embedding: List[float]) -> bool:
+    def insert(self, content: str, metadata: dict[str, Any], embedding: list[float]) -> bool:
         """
         Insere um documento no banco.
         
@@ -303,7 +303,7 @@ def normalize_discipline_name(folder_name: str) -> str:
     return normalized
 
 
-def extract_discipline_from_path(file_path: Path, base_dir: Path) -> Optional[str]:
+def extract_discipline_from_path(file_path: Path, base_dir: Path) -> str | None:
     """
     Extrai a disciplina do caminho do arquivo baseado na estrutura de pastas.
     
@@ -335,14 +335,14 @@ def extract_discipline_from_path(file_path: Path, base_dir: Path) -> Optional[st
 def process_document(
     file_path: Path,
     chunker,
-    metadata_extractor: Optional[MetadataExtractor],
+    metadata_extractor: MetadataExtractor | None,
     embedding_gen: EmbeddingGenerator,
     indexer: SupabaseIndexer,
-    tipo: Optional[str] = None,
-    area: Optional[str] = None,
+    tipo: str | None = None,
+    area: str | None = None,
     extract_metadata: bool = False,
-    disciplina: Optional[str] = None
-) -> Dict[str, int]:
+    disciplina: str | None = None
+) -> dict[str, int]:
     """
     Processa um documento completo.
     

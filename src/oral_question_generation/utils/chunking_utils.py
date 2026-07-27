@@ -81,7 +81,7 @@ class MetadataExtractor:
         if not self.api_key:
             raise ValueError("OPENROUTER_API_KEY não encontrada nas variáveis de ambiente")
     
-    def extract_metadata(self, text: str, document_name: str) -> Dict[str, Any]:
+    def extract_metadata(self, text: str, document_name: str) -> dict[str, Any]:
         """
         Extrai metadados do documento usando LLM.
         
@@ -156,10 +156,10 @@ Responda APENAS em formato JSON válido:
     def extract_chunk_metadata(
         self,
         chunk_text: str,
-        chunk_referencia: Optional[str] = None,
+        chunk_referencia: str | None = None,
         document_name: str = "documento.txt",
-        area_fornecida: Optional[str] = None
-    ) -> Dict[str, Any]:
+        area_fornecida: str | None = None
+    ) -> dict[str, Any]:
         """
         Extrai metadados de um chunk individual usando LLM.
         
@@ -245,7 +245,7 @@ Responda APENAS em formato JSON válido:
             print(f"  [AVISO] Erro ao extrair metadados do chunk com LLM: {e}")
             return self._extract_metadata_fallback(chunk_text, document_name)
     
-    def _normalize_metadata(self, metadata: Dict[str, Any]) -> Dict[str, Any]:
+    def _normalize_metadata(self, metadata: dict[str, Any]) -> dict[str, Any]:
         """Normaliza e valida metadados extraídos."""
         # Normalizar tipo
         tipo = metadata.get("tipo", "").lower()
@@ -279,7 +279,7 @@ Responda APENAS em formato JSON válido:
                 return area
         return "Direito Civil"  # Fallback
     
-    def _extract_metadata_fallback(self, text: str, document_name: str) -> Dict[str, Any]:
+    def _extract_metadata_fallback(self, text: str, document_name: str) -> dict[str, Any]:
         """Fallback para extração de metadados sem LLM."""
         tipo = "doutrina"
         area = "Direito Civil"
@@ -321,9 +321,9 @@ class MarkdownChunker:
     def chunk_document(
         self,
         text: str,
-        tipo: Optional[str] = None,
-        area: Optional[str] = None
-    ) -> List[Tuple[str, Optional[str]]]:
+        tipo: str | None = None,
+        area: str | None = None
+    ) -> list[tuple[str, str | None]]:
         """
         Divide documento Markdown em chunks baseados em títulos ###.
         

@@ -37,9 +37,9 @@ _PADROES_LEI = re.compile(
 
 
 def detectar_tipo_documento(
-    titulo_caso: Optional[str] = None,
-    secao_documento: Optional[str] = None,
-    content: Optional[str] = None,
+    titulo_caso: str | None = None,
+    secao_documento: str | None = None,
+    content: str | None = None,
 ) -> TipoDocumento:
     """
     Classifica um documento como jurisprudência, lei ou doutrina.
@@ -71,7 +71,7 @@ def detectar_tipo_documento(
 _PADRAO_ANO = re.compile(r"\b(19|20)\d{2}\b")
 
 
-def extrair_ano_de_secao(secao_documento: Optional[str]) -> Optional[int]:
+def extrair_ano_de_secao(secao_documento: str | None) -> int | None:
     """
     Extrai o primeiro ano (4 dígitos começando com 19/20) de `secao_documento`.
 
@@ -86,7 +86,7 @@ def extrair_ano_de_secao(secao_documento: Optional[str]) -> Optional[int]:
     return int(match.group())
 
 
-def identificador_ancora(metadata: Dict[str, Any]) -> str:
+def identificador_ancora(metadata: dict[str, Any]) -> str:
     """
     Retorna a chave canônica que identifica um 'documento' inteiro
     (não um chunk). Usada para agrupar chunks do mesmo documento e
@@ -112,6 +112,6 @@ def identificador_ancora(metadata: Dict[str, Any]) -> str:
     return "documento_desconhecido"
 
 
-def mesma_ancora(metadata_a: Dict[str, Any], metadata_b: Dict[str, Any]) -> bool:
+def mesma_ancora(metadata_a: dict[str, Any], metadata_b: dict[str, Any]) -> bool:
     """Verifica se dois chunks pertencem ao mesmo documento-âncora."""
     return identificador_ancora(metadata_a) == identificador_ancora(metadata_b)

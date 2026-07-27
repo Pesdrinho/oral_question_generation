@@ -40,7 +40,7 @@ class AnswerCrew:
         # Inicializar ferramentas resilientes com limites
         self.tools = self._initialize_tools()
 
-    def _initialize_tools(self) -> List[Any]:
+    def _initialize_tools(self) -> list[Any]:
         """
         Inicializa as ferramentas resilientes disponíveis para o agente.
         

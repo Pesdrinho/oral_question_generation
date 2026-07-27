@@ -39,7 +39,7 @@ class QuestaoJuridica(BaseModel):
     tipo_texto_apoio: str = Field(
         description="Tipo do texto de apoio (situação hipotética, texto doutrinário ou evento contextualizador)"
     )
-    perguntas: List[str] = Field(
+    perguntas: list[str] = Field(
         description="Lista de perguntas que compõem o núcleo da questão"
     )
 
@@ -49,7 +49,7 @@ class QuestaoJuridica(BaseModel):
     )
     
     # Avaliação e tópicos
-    topicos_avaliacao: List[TopicoAvaliacao] = Field(
+    topicos_avaliacao: list[TopicoAvaliacao] = Field(
         description="Tópicos e subtópicos abordados na questão de forma estruturada",
         default_factory=list
     )
@@ -58,7 +58,7 @@ class QuestaoJuridica(BaseModel):
     quesitos_fixos: QuesitosFixos = Field(
         description="Quesitos fixos de avaliação aplicados a todas as questões"
     )
-    quesitos_especificos: List[QuesitoPergunta] = Field(
+    quesitos_especificos: list[QuesitoPergunta] = Field(
         description="Quesitos específicos para cada pergunta da questão",
         default_factory=list
     )
@@ -72,11 +72,11 @@ class QuestaoJuridica(BaseModel):
         description="Versão do sistema que gerou a questão",
         default="1.0.0"
     )
-    tempo_geracao: Optional[float] = Field(
+    tempo_geracao: float | None = Field(
         description="Tempo total de geração em segundos",
         default=None
     )
-    tokens_utilizados: Optional[int] = Field(
+    tokens_utilizados: int | None = Field(
         description="Total de tokens utilizados na geração",
         default=None
     )
@@ -88,25 +88,25 @@ class QuestaoJuridica(BaseModel):
     )
     
     # FLAGS DE EXECUÇÃO - NOVO!
-    execution_flags: Optional[Dict[str, Any]] = Field(
+    execution_flags: dict[str, Any] | None = Field(
         description="Flags de execução com status das ferramentas e erros ocorridos",
         default=None
     )
     
     # REFERÊNCIAS RAG - OBSERVABILIDADE
-    referencias_rag: Optional[ReferenciasRAGCollection] = Field(
+    referencias_rag: ReferenciasRAGCollection | None = Field(
         description="Referências RAG usadas na geração — para auditoria",
         default=None
     )
 
     # INACEITABILIDADES — falhas de qualidade jurídica detectadas
-    inaceitabilidades: Optional[InaceitabilidadeColecao] = Field(
+    inaceitabilidades: InaceitabilidadeColecao | None = Field(
         description="Flags de qualidade jurídica (anti-alucinação, anti-mistura, etc.)",
         default=None
     )
 
     # AUDITORIA DE QUALIDADE — bloco resumido para revisão humana rápida
-    auditoria_qualidade: Optional[Dict[str, Any]] = Field(
+    auditoria_qualidade: dict[str, Any] | None = Field(
         description="Bloco de auditoria estruturado: documento-âncora, citações verificadas, flags",
         default=None
     )
@@ -162,9 +162,9 @@ class QuestaoJuridica(BaseModel):
         return "apta"
 
     @property
-    def motivos_veredicto(self) -> List[str]:
+    def motivos_veredicto(self) -> list[str]:
         """Retorna até 3 motivos principais que justificam o veredito."""
-        motivos: List[str] = []
+        motivos: list[str] = []
 
         aq = self.auditoria_qualidade or {}
         if aq.get("total_consultas_rag", 0) == 0:
@@ -196,13 +196,13 @@ class QuestaoJuridica(BaseModel):
 
         return motivos[:3]
     
-    def get_tool_status(self) -> Dict[str, str]:
+    def get_tool_status(self) -> dict[str, str]:
         """Retorna status das ferramentas."""
         if not self.execution_flags:
             return {"rag_tool": "unknown", "web_search": "unknown"}
         return self.execution_flags.get("tools_status", {})
     
-    def to_dict_for_export(self) -> Dict:
+    def to_dict_for_export(self) -> dict:
         """
         Converte a questão para um dicionário otimizado para exportação.
         

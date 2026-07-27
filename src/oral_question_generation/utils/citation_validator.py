@@ -34,7 +34,7 @@ from .document_classifier import detectar_tipo_documento
 # Padrões de citação jurídica.
 # Cada padrão captura o "núcleo" da citação (ex.: 'art. 927', 'Súmula 473').
 # A verificação é case-insensitive e tolerante a espaços/pontuação.
-_PADROES_CITACAO: List[Tuple[str, re.Pattern]] = [
+_PADROES_CITACAO: list[tuple[str, re.Pattern]] = [
     (
         "artigo",
         re.compile(
@@ -137,7 +137,7 @@ class CitacaoEncontrada:
     texto_original: str
     texto_normalizado: str  # versão sem espaços extras / pontuação para matching
     verificada: bool = False
-    fonte_verificadora: Optional[str] = None  # titulo_caso onde foi encontrada
+    fonte_verificadora: str | None = None  # titulo_caso onde foi encontrada
 
     def como_dict(self) -> dict:
         return {
@@ -154,10 +154,10 @@ class ResultadoVerificacao:
     total_citacoes: int = 0
     verificadas: int = 0
     nao_verificadas: int = 0
-    citacoes: List[CitacaoEncontrada] = field(default_factory=list)
-    fontes_distintas_usadas: Set[str] = field(default_factory=set)
-    tipos_fontes_usadas: Dict[str, str] = field(default_factory=dict)
-    fontes_jurisprudenciais_usadas: Set[str] = field(default_factory=set)
+    citacoes: list[CitacaoEncontrada] = field(default_factory=list)
+    fontes_distintas_usadas: set[str] = field(default_factory=set)
+    tipos_fontes_usadas: dict[str, str] = field(default_factory=dict)
+    fontes_jurisprudenciais_usadas: set[str] = field(default_factory=set)
 
     @property
     def taxa_verificacao(self) -> float:
@@ -166,7 +166,7 @@ class ResultadoVerificacao:
         return self.verificadas / self.total_citacoes
 
     @property
-    def citacoes_nao_verificadas(self) -> List[CitacaoEncontrada]:
+    def citacoes_nao_verificadas(self) -> list[CitacaoEncontrada]:
         return [c for c in self.citacoes if not c.verificada]
 
     @property
@@ -194,7 +194,7 @@ def _normalizar_citacao(texto: str) -> str:
     return re.sub(r"[\s\.\-/º°]+", "", texto.lower())
 
 
-def _normalizar_tipo_documento(tipo: Optional[str]) -> str:
+def _normalizar_tipo_documento(tipo: str | None) -> str:
     """Normaliza o tipo de documento para a auditoria de mistura de fontes."""
     tipo_norm = (tipo or "desconhecido").lower()
     if "juris" in tipo_norm or "julg" in tipo_norm or "decis" in tipo_norm:
@@ -206,13 +206,13 @@ def _normalizar_tipo_documento(tipo: Optional[str]) -> str:
     return tipo_norm
 
 
-def extrair_citacoes(texto: str) -> List[CitacaoEncontrada]:
+def extrair_citacoes(texto: str) -> list[CitacaoEncontrada]:
     """Extrai todas as citações jurídicas reconhecíveis de um texto."""
     if not texto:
         return []
 
-    encontradas: List[CitacaoEncontrada] = []
-    vistos: Set[str] = set()  # dedupe por forma normalizada
+    encontradas: list[CitacaoEncontrada] = []
+    vistos: set[str] = set()  # dedupe por forma normalizada
 
     for tipo, padrao in _PADROES_CITACAO:
         for match in padrao.finditer(texto):
@@ -251,7 +251,7 @@ def verificar_citacoes(
         return resultado
 
     # Pré-normaliza os conteúdos do RAG por referência para matching rápido
-    conteudos_normalizados: List[Tuple[str, str, str]] = []  # (titulo, tipo, norm)
+    conteudos_normalizados: list[tuple[str, str, str]] = []  # (titulo, tipo, norm)
     for ref in referencias_rag.referencias:
         titulo = (ref.titulo_caso or ref.documento_nome or "documento_sem_titulo").strip()
         tipo_doc = _normalizar_tipo_documento(
@@ -287,7 +287,7 @@ def verificar_citacoes(
 def aplicar_flags_inaceitabilidade(
     resultado: ResultadoVerificacao,
     colecao: InaceitabilidadeColecao,
-    documento_ancora_titulo: Optional[str] = None,
+    documento_ancora_titulo: str | None = None,
 ) -> None:
     """
     Traduz o resultado da verificação em flags de inaceitabilidade.
@@ -353,9 +353,9 @@ def aplicar_flags_inaceitabilidade(
 def validar_citacoes(
     padrao_resposta: str,
     referencias_rag: ReferenciasRAGCollection,
-    colecao_inaceitabilidade: Optional[InaceitabilidadeColecao] = None,
-    documento_ancora_titulo: Optional[str] = None,
-) -> Tuple[ResultadoVerificacao, InaceitabilidadeColecao]:
+    colecao_inaceitabilidade: InaceitabilidadeColecao | None = None,
+    documento_ancora_titulo: str | None = None,
+) -> tuple[ResultadoVerificacao, InaceitabilidadeColecao]:
     """
     Função de conveniência: roda verificação e já popula flags.
 

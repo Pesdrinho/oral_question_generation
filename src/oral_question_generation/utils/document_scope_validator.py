@@ -12,7 +12,9 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass, field
-from typing import Any, Iterable, List, Pattern, Tuple
+from typing import Any, List, Tuple
+from re import Pattern
+from collections.abc import Iterable
 
 from ..models.rag_references import ReferenciasRAGCollection
 
@@ -42,7 +44,7 @@ class DocumentScopeValidationResult:
     """Resultado consolidado da validação de escopo."""
 
     is_valid: bool = True
-    issues: List[ScopeIssue] = field(default_factory=list)
+    issues: list[ScopeIssue] = field(default_factory=list)
 
     @property
     def total_issues(self) -> int:
@@ -80,7 +82,7 @@ def _compile(pattern: str) -> Pattern[str]:
 # Termos que normalmente abrem outro regime jurídico quando não estão no
 # documento-base. A lista é intencionalmente conservadora e focada nos padrões
 # observados no feedback.
-_CONTROLLED_SCOPE_TERMS: List[Tuple[str, List[Pattern[str]]]] = [
+_CONTROLLED_SCOPE_TERMS: list[tuple[str, list[Pattern[str]]]] = [
     (
         "controle concentrado/ações constitucionais",
         [
@@ -162,7 +164,7 @@ _CONTROLLED_SCOPE_TERMS: List[Tuple[str, List[Pattern[str]]]] = [
 ]
 
 
-def _find_matches(text: str, pattern: Pattern[str]) -> List[str]:
+def _find_matches(text: str, pattern: Pattern[str]) -> list[str]:
     return [match.group(0).strip() for match in pattern.finditer(text or "")]
 
 
@@ -178,7 +180,7 @@ def _section_severity(section: str) -> str:
     return "warning"
 
 
-def _iter_quesito_sections(quesitos_especificos: Iterable[Any]) -> Iterable[Tuple[str, str]]:
+def _iter_quesito_sections(quesitos_especificos: Iterable[Any]) -> Iterable[tuple[str, str]]:
     for index, quesito in enumerate(quesitos_especificos or [], 1):
         if hasattr(quesito, "model_dump"):
             data = quesito.model_dump()
@@ -221,7 +223,7 @@ def validar_escopo_documental(
     if not support_text.strip():
         return result
 
-    sections: List[Tuple[str, str]] = [("texto_apoio", texto_apoio or "")]
+    sections: list[tuple[str, str]] = [("texto_apoio", texto_apoio or "")]
     sections.extend(
         (f"pergunta_{index}", pergunta or "")
         for index, pergunta in enumerate(perguntas or [], 1)
@@ -235,7 +237,7 @@ def validar_escopo_documental(
             continue
 
         for label, patterns in _CONTROLLED_SCOPE_TERMS:
-            evidence: List[str] = []
+            evidence: list[str] = []
             for pattern in patterns:
                 evidence.extend(_find_matches(normalized_section, pattern))
 

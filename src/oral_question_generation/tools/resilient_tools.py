@@ -167,10 +167,10 @@ if CREWAI_AVAILABLE:
         Se a ferramenta falhar ou a query não estiver contextualizada, 
         você receberá instruções alternativas.
         """
-        args_schema: Type[BaseModel] = ResilientToolInput
+        args_schema: type[BaseModel] = ResilientToolInput
         
-        _inner_tool: Optional[Any] = PrivateAttr(default=None)
-        _initialization_error: Optional[str] = PrivateAttr(default=None)
+        _inner_tool: Any | None = PrivateAttr(default=None)
+        _initialization_error: str | None = PrivateAttr(default=None)
         _call_count: int = PrivateAttr(default=0)
         _max_calls: int = PrivateAttr(default=3)  # Limite de chamadas
         
@@ -349,10 +349,10 @@ if CREWAI_AVAILABLE:
         Se a ferramenta falhar ou a query não estiver contextualizada, 
         você receberá instruções alternativas.
         """
-        args_schema: Type[BaseModel] = ResilientToolInput
+        args_schema: type[BaseModel] = ResilientToolInput
         
-        _inner_tool: Optional[Any] = PrivateAttr(default=None)
-        _initialization_error: Optional[str] = PrivateAttr(default=None)
+        _inner_tool: Any | None = PrivateAttr(default=None)
+        _initialization_error: str | None = PrivateAttr(default=None)
         _call_count: int = PrivateAttr(default=0)
         _max_calls: int = PrivateAttr(default=3)  # Limite de chamadas
         

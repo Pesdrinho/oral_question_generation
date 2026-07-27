@@ -23,8 +23,8 @@ from typing import List, Optional, Tuple
 class ValidationResult:
     """Resultado da validação do enunciado."""
     is_valid: bool
-    reasons: List[str] = field(default_factory=list)
-    problematic_terms: List[Tuple[str, str]] = field(default_factory=list)
+    reasons: list[str] = field(default_factory=list)
+    problematic_terms: list[tuple[str, str]] = field(default_factory=list)
     
     def add_violation(self, term: str, context: str, reason: str):
         """Adiciona uma violação encontrada."""
@@ -187,7 +187,7 @@ class EnunciadoValidator:
     def validate(
         self, 
         texto_apoio: str, 
-        perguntas: Optional[List[str]] = None
+        perguntas: list[str] | None = None
     ) -> ValidationResult:
         """
         Valida o enunciado completo (texto de apoio + perguntas).
@@ -292,8 +292,8 @@ class EnunciadoValidator:
     def validate_and_suggest(
         self, 
         texto_apoio: str, 
-        perguntas: Optional[List[str]] = None
-    ) -> Tuple[ValidationResult, List[str]]:
+        perguntas: list[str] | None = None
+    ) -> tuple[ValidationResult, list[str]]:
         """
         Valida e sugere correções para o enunciado.
         
@@ -315,7 +315,7 @@ class EnunciadoValidator:
         
         return result, suggestions
     
-    def _get_suggestion(self, term: str) -> Optional[str]:
+    def _get_suggestion(self, term: str) -> str | None:
         """Retorna sugestão de substituição para termo problemático."""
         term_lower = term.lower()
         
@@ -342,7 +342,7 @@ class EnunciadoValidator:
 
 def validate_enunciado(
     texto_apoio: str,
-    perguntas: Optional[List[str]] = None,
+    perguntas: list[str] | None = None,
     strict: bool = True
 ) -> ValidationResult:
     """

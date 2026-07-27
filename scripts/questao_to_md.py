@@ -29,7 +29,7 @@ def _kv(label: str, value: Any) -> str:
     return f"- **{label}:** {value}\n"
 
 
-def _safe_get(d: Dict[str, Any], *path: str, default: Any = None) -> Any:
+def _safe_get(d: dict[str, Any], *path: str, default: Any = None) -> Any:
     cur: Any = d
     for k in path:
         if not isinstance(cur, dict):
@@ -40,7 +40,7 @@ def _safe_get(d: Dict[str, Any], *path: str, default: Any = None) -> Any:
     return cur
 
 
-def _render_perguntas(perguntas: List[str]) -> str:
+def _render_perguntas(perguntas: list[str]) -> str:
     if not perguntas:
         return "_(sem perguntas)_\n"
     out = []
@@ -49,7 +49,7 @@ def _render_perguntas(perguntas: List[str]) -> str:
     return "\n".join(out) + "\n"
 
 
-def _render_topicos(topicos: List[Dict[str, Any]]) -> str:
+def _render_topicos(topicos: list[dict[str, Any]]) -> str:
     if not topicos:
         return "_(sem tópicos)_\n"
     linhas = []
@@ -69,7 +69,7 @@ def _render_topicos(topicos: List[Dict[str, Any]]) -> str:
     return "\n".join(linhas) + "\n"
 
 
-def _render_quesitos_fixos(qf: Optional[Dict[str, Any]]) -> str:
+def _render_quesitos_fixos(qf: dict[str, Any] | None) -> str:
     if not qf:
         return "_(quesitos fixos não disponíveis)_\n"
     linhas = []
@@ -92,7 +92,7 @@ def _render_quesitos_fixos(qf: Optional[Dict[str, Any]]) -> str:
     return "\n".join(linhas) + "\n"
 
 
-def _render_quesitos_especificos(qe: List[Any]) -> str:
+def _render_quesitos_especificos(qe: list[Any]) -> str:
     if not qe:
         return "_(sem quesitos específicos)_\n"
     linhas = []
@@ -122,7 +122,7 @@ def _render_quesitos_especificos(qe: List[Any]) -> str:
     return "\n".join(linhas) + "\n"
 
 
-def _render_referencias_rag(refs: Optional[Dict[str, Any]]) -> str:
+def _render_referencias_rag(refs: dict[str, Any] | None) -> str:
     if not refs:
         return "_(sem referências RAG capturadas)_\n"
     linhas = [
@@ -150,9 +150,9 @@ def _render_referencias_rag(refs: Optional[Dict[str, Any]]) -> str:
 
 
 def _computar_veredicto(
-    aq: Optional[Dict[str, Any]],
-    inacc: Optional[Dict[str, Any]],
-) -> tuple[Optional[str], List[str]]:
+    aq: dict[str, Any] | None,
+    inacc: dict[str, Any] | None,
+) -> tuple[str | None, list[str]]:
     """
     Replica em script a lógica de veredicto do QuestaoJuridica.
     Permite gerar MD a partir de JSONs antigos (pré-veredicto).
@@ -175,7 +175,7 @@ def _computar_veredicto(
     else:
         veredicto = "apta"
 
-    motivos: List[str] = []
+    motivos: list[str] = []
     if aq.get("total_consultas_rag", 0) == 0:
         motivos.append("Nenhuma chamada RAG durante a geração (alto risco de alucinação)")
     cits = aq.get("citacoes") or {}
@@ -194,7 +194,7 @@ def _computar_veredicto(
     return veredicto, motivos[:3]
 
 
-def _render_auditoria(aq: Optional[Dict[str, Any]]) -> str:
+def _render_auditoria(aq: dict[str, Any] | None) -> str:
     if not aq:
         return "_(bloco de auditoria não disponível — versão anterior do sistema?)_\n"
 
@@ -251,7 +251,7 @@ def _render_auditoria(aq: Optional[Dict[str, Any]]) -> str:
     return "\n".join(linhas) + "\n"
 
 
-def _render_inaceitabilidades_detalhe(inacc: Optional[Dict[str, Any]]) -> str:
+def _render_inaceitabilidades_detalhe(inacc: dict[str, Any] | None) -> str:
     if not inacc:
         return ""
     flags = inacc.get("flags") or []
@@ -270,7 +270,7 @@ def _render_inaceitabilidades_detalhe(inacc: Optional[Dict[str, Any]]) -> str:
     return "\n".join(linhas)
 
 
-def questao_json_para_markdown(data: Dict[str, Any]) -> str:
+def questao_json_para_markdown(data: dict[str, Any]) -> str:
     """
     Converte o dicionário (carregado de um JSON de QuestaoJuridica) em Markdown.
 
@@ -321,7 +321,7 @@ def questao_json_para_markdown(data: Dict[str, Any]) -> str:
         inacc = data.get("inaceitabilidades")
         aq = data.get("auditoria_qualidade")
 
-    out: List[str] = []
+    out: list[str] = []
     out.append(_h(1, f"Questão {id_questao or ''} — {disciplina or ''}"))
     out.append("")
 
@@ -399,7 +399,7 @@ def questao_json_para_markdown(data: Dict[str, Any]) -> str:
     return "".join(out)
 
 
-def converter_arquivo(caminho_json: Path, dir_saida: Optional[Path] = None) -> Path:
+def converter_arquivo(caminho_json: Path, dir_saida: Path | None = None) -> Path:
     with caminho_json.open("r", encoding="utf-8") as fp:
         data = json.load(fp)
 
@@ -415,7 +415,7 @@ def converter_arquivo(caminho_json: Path, dir_saida: Optional[Path] = None) -> P
     return destino
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("arquivos", nargs="+", help="Arquivos JSON de QuestaoJuridica")
     parser.add_argument(
@@ -426,8 +426,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    convertidos: List[Path] = []
-    erros: List[str] = []
+    convertidos: list[Path] = []
+    erros: list[str] = []
     for entrada in args.arquivos:
         p = Path(entrada)
         if not p.exists():

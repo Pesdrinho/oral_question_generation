@@ -54,7 +54,7 @@ except ImportError:
     DOCX_AVAILABLE = False
 
 
-def extrair_texto_arquivo(file_path: str) -> Optional[str]:
+def extrair_texto_arquivo(file_path: str) -> str | None:
     """
     Extrai texto de um arquivo.
     
@@ -112,7 +112,7 @@ def imprimir_separador(char="=", length=80):
     print(char * length)
 
 
-def imprimir_chunk(numero: int, chunk_text: str, referencia: Optional[str], token_count: int):
+def imprimir_chunk(numero: int, chunk_text: str, referencia: str | None, token_count: int):
     """Imprime um chunk formatado."""
     imprimir_separador("=")
     print(f"CHUNK {numero}")

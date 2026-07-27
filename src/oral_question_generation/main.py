@@ -114,7 +114,7 @@ def executar_fluxo_principal(flow_input: FlowInput) -> FlowOutput:
 #                              INTERFACE SIMPLIFICADA PARA PAYLOADS                                    #
 # ===================================================================================================== #
 
-def executar_fluxo_por_payload(payload: Dict[str, Any]) -> FlowOutput:
+def executar_fluxo_por_payload(payload: dict[str, Any]) -> FlowOutput:
     """
     Executa o fluxo usando payload genérico (ideal para API).
     
@@ -157,7 +157,7 @@ def executar_fluxo_por_payload(payload: Dict[str, Any]) -> FlowOutput:
             flow_metadata=metadata
         )
 
-def _payload_para_flow_input(payload: Dict[str, Any]) -> FlowInput:
+def _payload_para_flow_input(payload: dict[str, Any]) -> FlowInput:
     """
     Converte payload genérico para FlowInput estruturado.
     
