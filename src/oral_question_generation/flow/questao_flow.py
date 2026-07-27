@@ -1,7 +1,6 @@
 import os
 import traceback
 from datetime import datetime
-from typing import Optional
 
 # Imports de terceiros
 from crewai.flow.flow import Flow, listen, start

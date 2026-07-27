@@ -1,6 +1,6 @@
 import os
 import unicodedata
-from typing import Any, Dict, List, Optional, Type
+from typing import Any
 
 # Imports de terceiros
 from pydantic import BaseModel, Field
@@ -418,9 +418,8 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                 )
                 
                 # Se nenhum resultado com filtros, apenas logar (NÃO fazer fallback sem filtro de área)
-                if not results and (area or disciplina):
-                    if LOGGER_AVAILABLE:
-                        global_logger.warning(
+                if not results and (area or disciplina) and LOGGER_AVAILABLE:
+                    global_logger.warning(
                             f"⚠️ RAG: Nenhum documento encontrado com filtros (area={area}, disciplina={disciplina}). "
                             f"Não será feito fallback sem filtro de área para evitar contaminação entre matérias."
                         )
@@ -683,7 +682,7 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
             """Calcula similaridade de cosseno entre dois vetores."""
             import math
             
-            dot_product = sum(a * b for a, b in zip(vec1, vec2))
+            dot_product = sum(a * b for a, b in zip(vec1, vec2, strict=True))
             norm1 = math.sqrt(sum(a * a for a in vec1))
             norm2 = math.sqrt(sum(b * b for b in vec2))
             

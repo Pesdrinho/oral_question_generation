@@ -1,5 +1,4 @@
 # Imports padrão
-from typing import Type
 
 try:
     from crewai.tools import BaseTool

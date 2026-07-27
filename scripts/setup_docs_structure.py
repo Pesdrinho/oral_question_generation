@@ -48,7 +48,7 @@ def setup_docs_structure():
     pastas_criadas = []
     pastas_existentes = []
     
-    for disciplina in MATERIAS.keys():
+    for disciplina in MATERIAS:
         # Normalizar nome (remover espaços)
         nome_pasta = normalizar_nome_pasta(disciplina)
         pasta_disciplina = docs_dir / nome_pasta

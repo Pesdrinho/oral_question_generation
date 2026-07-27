@@ -1,6 +1,6 @@
 # Imports padrão
 import os
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 # Imports de terceiros
 from pydantic import BaseModel, Field
@@ -13,12 +13,12 @@ except ImportError:
 
 try:
     from qdrant_client import QdrantClient
-    from qdrant_client.http.exceptions import UnexpectedResponse
+    from qdrant_client.http.exceptions import UnexpectedResponse  # noqa: F401
     from qdrant_client.models import (
         Distance,
-        FieldCondition,
-        Filter,
-        MatchValue,
+        FieldCondition,  # noqa: F401
+        Filter,  # noqa: F401
+        MatchValue,  # noqa: F401
         PointStruct,
         VectorParams,
     )
@@ -99,7 +99,7 @@ if CREWAI_AVAILABLE:
                 )
                 self._verify_connection()
             except Exception as e:
-                raise ConnectionError(f"Erro ao conectar com Qdrant: {str(e)}")
+                raise ConnectionError(f"Erro ao conectar com Qdrant: {str(e)}") from e
             
             # Inicializar modelo de embeddings
             self.embedding_function = self._init_embedding_model()
@@ -120,7 +120,7 @@ if CREWAI_AVAILABLE:
                     self._create_collection()
                     
             except Exception as e:
-                raise ConnectionError(f"Erro ao verificar conexão com Qdrant: {str(e)}")
+                raise ConnectionError(f"Erro ao verificar conexão com Qdrant: {str(e)}") from e
         
         def _create_collection(self):
             """Cria a coleção no Qdrant se não existir."""
@@ -133,7 +133,7 @@ if CREWAI_AVAILABLE:
                     )
                 )
             except Exception as e:
-                raise RuntimeError(f"Erro ao criar coleção: {str(e)}")
+                raise RuntimeError(f"Erro ao criar coleção: {str(e)}") from e
         
         def _init_embedding_model(self):
             """Inicializa o modelo de embeddings."""
@@ -141,13 +141,13 @@ if CREWAI_AVAILABLE:
                 from sentence_transformers import SentenceTransformer
                 model = SentenceTransformer(self.embedding_model)
                 return model
-            except ImportError:
+            except ImportError as e:
                 raise ImportError(
                     "sentence-transformers não está instalado. "
                     "Execute: pip install sentence-transformers"
-                )
+                ) from e
             except Exception as e:
-                raise RuntimeError(f"Erro ao carregar modelo de embeddings: {str(e)}")
+                raise RuntimeError(f"Erro ao carregar modelo de embeddings: {str(e)}") from e
         
         def _run(self, query: str = None, **kwargs) -> str:
             """
@@ -221,7 +221,7 @@ if CREWAI_AVAILABLE:
                 embedding = self.embedding_function.encode(text)
                 return embedding.tolist()
             except Exception as e:
-                raise RuntimeError(f"Erro ao gerar embedding: {str(e)}")
+                raise RuntimeError(f"Erro ao gerar embedding: {str(e)}") from e
         
         def _search_vectors(self, query_vector: list[float], original_query: str) -> list[Any]:
             """
@@ -247,7 +247,7 @@ if CREWAI_AVAILABLE:
                 return search_result
                 
             except Exception as e:
-                raise RuntimeError(f"Erro na busca vetorial: {str(e)}")
+                raise RuntimeError(f"Erro na busca vetorial: {str(e)}") from e
         
         def _process_search_results(self, search_results: list[Any]) -> list[VectorSearchResult]:
             """

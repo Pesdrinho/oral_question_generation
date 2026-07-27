@@ -2,7 +2,7 @@
 import json
 import os
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 # Imports de terceiros
 import litellm

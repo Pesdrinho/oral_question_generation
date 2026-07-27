@@ -9,7 +9,7 @@ REFATORAÇÃO v2.0:
 
 import json
 import re
-from typing import Any, Dict, Optional, Type, TypeVar
+from typing import Any, TypeVar
 
 from pydantic import BaseModel, ValidationError
 
@@ -124,17 +124,21 @@ def _extrair_output_object(
     if hasattr(crew_result, 'tasks_output') and crew_result.tasks_output:
         for task_output in crew_result.tasks_output:
             # Verificar pydantic no task_output
-            if hasattr(task_output, 'pydantic') and task_output.pydantic:
-                if isinstance(task_output.pydantic, model_class):
-                    if logger:
-                        logger.info("Extraído de tasks_output[].pydantic")
-                    return task_output.pydantic
+            if (
+                hasattr(task_output, 'pydantic')
+                and isinstance(task_output.pydantic, model_class)
+            ):
+                if logger:
+                    logger.info("Extraído de tasks_output[].pydantic")
+                return task_output.pydantic
             # Verificar output_pydantic
-            if hasattr(task_output, 'output_pydantic') and task_output.output_pydantic:
-                if isinstance(task_output.output_pydantic, model_class):
-                    if logger:
-                        logger.info("Extraído de tasks_output[].output_pydantic")
-                    return task_output.output_pydantic
+            if (
+                hasattr(task_output, 'output_pydantic')
+                and isinstance(task_output.output_pydantic, model_class)
+            ):
+                if logger:
+                    logger.info("Extraído de tasks_output[].output_pydantic")
+                return task_output.output_pydantic
 
     # Verificar atributo output direto
     if hasattr(crew_result, 'output'):
@@ -238,10 +242,9 @@ def _extrair_json_de_texto(texto: str) -> dict[str, Any] | None:
         if start != -1 and end > start:
             json_str = texto_limpo[start:end]
             array = json.loads(json_str)
-            if array and isinstance(array, list) and len(array) > 0:
-                # Se é array, pegar primeiro item se for dict
-                if isinstance(array[0], dict):
-                    return array[0]
+            # Se é array, pegar primeiro item se for dict
+            if isinstance(array, list) and array and isinstance(array[0], dict):
+                return array[0]
     except (json.JSONDecodeError, ValueError):
         pass
 
@@ -288,9 +291,8 @@ def validar_output_crew(
             return False
 
         # Verificar listas vazias (se for lista obrigatória)
-        if isinstance(valor, list) and len(valor) == 0:
-            if logger:
-                logger.warning(f"Campo lista está vazio: {campo}")
+        if isinstance(valor, list) and len(valor) == 0 and logger:
+            logger.warning(f"Campo lista está vazio: {campo}")
             # Não retorna False para listas vazias, apenas warning
 
     if logger:

@@ -1,4 +1,3 @@
-from typing import List, Optional
 
 # Imports de terceiros
 from pydantic import BaseModel, Field

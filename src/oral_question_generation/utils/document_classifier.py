@@ -12,7 +12,7 @@ do flow sem risco.
 from __future__ import annotations
 
 import re
-from typing import Any, Dict, Literal, Optional
+from typing import Any, Literal
 
 TipoDocumento = Literal["jurisprudencia", "lei", "doutrina", "desconhecido"]
 

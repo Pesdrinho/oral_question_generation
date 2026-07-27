@@ -11,10 +11,10 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from dataclasses import dataclass, field
-from typing import Any, List, Tuple
-from re import Pattern
 from collections.abc import Iterable
+from dataclasses import dataclass, field
+from re import Pattern
+from typing import Any
 
 from ..models.rag_references import ReferenciasRAGCollection
 

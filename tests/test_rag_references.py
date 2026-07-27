@@ -6,6 +6,7 @@ ReferenciaRAG e ReferenciasRAGCollection.
 """
 
 import pytest
+from pydantic import ValidationError
 
 from src.oral_question_generation.models.rag_references import (
     ReferenciaRAG,
@@ -82,7 +83,7 @@ class TestReferenciaRAG:
 
     def test_score_similaridade_invalido(self):
         """Testa que score fora dos limites gera erro."""
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             ReferenciaRAG(
                 documento_nome="Doc",
                 documento_fonte="Fonte",

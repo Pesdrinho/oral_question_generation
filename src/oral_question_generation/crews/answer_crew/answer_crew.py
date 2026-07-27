@@ -1,6 +1,6 @@
 # Imports padrão
 import os
-from typing import Any, List
+from typing import Any
 
 # Imports de terceiros
 import yaml

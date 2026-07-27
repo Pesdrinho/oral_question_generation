@@ -8,7 +8,7 @@ Este módulo fornece wrappers que:
 """
 
 import traceback
-from typing import Any, Optional, Type
+from typing import Any
 
 from pydantic import BaseModel, Field, PrivateAttr
 

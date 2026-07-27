@@ -3,7 +3,6 @@ import json
 import logging
 import os
 from datetime import datetime
-from typing import Dict, List, Type
 
 # Configurar logger específico para websearch
 websearch_logger = logging.getLogger("websearch_tool")
@@ -122,12 +121,16 @@ if CREWAI_AVAILABLE:
                 # Se ainda não encontrou, varrer todos os valores string
                 if not search_query:
                     for key, value in kwargs.items():
-                        if isinstance(value, str) and len(value.strip()) > 2:
-                            # Filtrar valores que claramente não são queries
-                            if key.lower() not in ['name', 'description', 'tool_name', 'class', 'type']:
-                                search_query = value.strip()
-                                extraction_method = f"kwargs_any_string_{key}"
-                                break
+                        # Filtrar valores que claramente não são queries
+                        if (
+                            isinstance(value, str)
+                            and len(value.strip()) > 2
+                            and key.lower()
+                            not in ['name', 'description', 'tool_name', 'class', 'type']
+                        ):
+                            search_query = value.strip()
+                            extraction_method = f"kwargs_any_string_{key}"
+                            break
             
             # ESTRATÉGIA 3: Tentar interpretar kwargs como string se for o único argumento
             if not search_query and len(kwargs) == 1:

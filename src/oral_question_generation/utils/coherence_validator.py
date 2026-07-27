@@ -10,7 +10,6 @@ desconectadas do contexto, gerando respostas sobre temas diferentes.
 
 import re
 from dataclasses import dataclass
-from typing import List, Set
 
 
 @dataclass

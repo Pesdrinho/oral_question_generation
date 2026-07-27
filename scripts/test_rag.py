@@ -15,7 +15,7 @@ import json
 import os
 import sys
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any
 
 # Adicionar diretório raiz ao path para permitir importações
 project_root = Path(__file__).parent.parent
@@ -74,7 +74,6 @@ def validar_relevancia(texto_apoio: str, perguntas: list[str], resultado_busca: 
     resultado_lower = resultado_busca.lower()
     
     # Temas esperados baseados no texto de apoio
-    temas_esperados = []
     
     # Análise de palavras-chave importantes
     keywords_importantes = [

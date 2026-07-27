@@ -1,6 +1,6 @@
 # Imports padrão
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 # Imports de terceiros
 from pydantic import BaseModel, Field

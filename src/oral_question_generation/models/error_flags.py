@@ -8,7 +8,7 @@ nas ferramentas, mas registrando os problemas para debug.
 
 from datetime import datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 

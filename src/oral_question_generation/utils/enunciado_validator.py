@@ -16,7 +16,6 @@ Uso:
 
 import re
 from dataclasses import dataclass, field
-from typing import List, Optional, Tuple
 
 
 @dataclass
@@ -308,7 +307,7 @@ class EnunciadoValidator:
         suggestions = []
         
         if not result.is_valid:
-            for term, context in result.problematic_terms:
+            for term, _context in result.problematic_terms:
                 suggestion = self._get_suggestion(term)
                 if suggestion:
                     suggestions.append(f"'{term}' → {suggestion}")

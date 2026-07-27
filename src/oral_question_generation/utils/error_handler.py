@@ -8,11 +8,11 @@ logging estruturado e recuperação graceful de falhas.
 # Imports padrão
 import json
 import traceback
+from collections.abc import Callable
 from datetime import datetime
 from enum import Enum
 from functools import wraps
-from typing import Any, Dict, List, Optional, Union
-from collections.abc import Callable
+from typing import Any
 
 # Imports de terceiros
 from pydantic import BaseModel, Field

@@ -30,11 +30,12 @@ Uso:
 """
 
 import argparse
+import contextlib
 import hashlib
 import os
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 # Adicionar diretório src ao path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
@@ -59,7 +60,7 @@ except ImportError:
     OPENAI_AVAILABLE = False
 
 try:
-    import tiktoken
+    import tiktoken  # noqa: F401  (teste de disponibilidade)
     TIKTOKEN_AVAILABLE = True
 except ImportError:
     TIKTOKEN_AVAILABLE = False
@@ -254,10 +255,8 @@ class SupabaseIndexer:
             }
             
             # Tentar adicionar content_hash (pode não existir na tabela)
-            try:
+            with contextlib.suppress(BaseException):
                 insert_data["content_hash"] = content_hash
-            except:
-                pass
             
             self.client.table(self.table).insert(insert_data).execute()
             return True
@@ -580,10 +579,9 @@ def main():
         print("ERRO: OPENAI_API_KEY deve estar configurada")
         sys.exit(1)
     
-    if args.extract_metadata:
-        if not os.getenv("OPENROUTER_API_KEY"):
-            print("ERRO: OPENROUTER_API_KEY deve estar configurada para extrair metadados")
-            sys.exit(1)
+    if args.extract_metadata and not os.getenv("OPENROUTER_API_KEY"):
+        print("ERRO: OPENROUTER_API_KEY deve estar configurada para extrair metadados")
+        sys.exit(1)
     
     # Validar pasta local
     local_path = Path(args.local)

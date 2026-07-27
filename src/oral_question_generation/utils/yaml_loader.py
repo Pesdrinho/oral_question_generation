@@ -1,6 +1,6 @@
 # Imports padrão
 import os
-from typing import Any, Dict
+from typing import Any
 
 # Imports de terceiros
 import yaml
@@ -23,7 +23,7 @@ def load_yaml(file_path: str) -> dict[str, Any]:
         try:
             return yaml.safe_load(file)
         except yaml.YAMLError as e:
-            raise ValueError(f"Erro ao carregar arquivo YAML: {e}")
+            raise ValueError(f"Erro ao carregar arquivo YAML: {e}") from e
 
 
 def get_crew_config_path(crew_name: str, config_type: str) -> str:

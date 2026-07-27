@@ -22,12 +22,12 @@ def exibir_resultado(resultado):
         # Verificar se quesitos_fixos tem dados
         try:
             quesitos_fixos_count = len(questao.quesitos_fixos) if hasattr(questao.quesitos_fixos, '__len__') else 5
-        except:
+        except (TypeError, AttributeError):
             quesitos_fixos_count = 5  # Valor padrão
 
         try:
             quesitos_especificos_count = len(questao.quesitos_especificos) if questao.quesitos_especificos else 0
-        except:
+        except (TypeError, AttributeError):
             quesitos_especificos_count = 0
 
         print(f"\n🎯 Questão: {questao.id_questao}")

@@ -1,5 +1,4 @@
 # Imports padrão
-from typing import List
 
 # Imports de terceiros
 from pydantic import BaseModel, Field, field_validator

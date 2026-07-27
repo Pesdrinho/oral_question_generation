@@ -8,7 +8,7 @@ usando FlowManager unificado.
 # Imports padrão
 import logging
 from datetime import datetime
-from typing import Any, Dict
+from typing import Any
 
 from .config import MATERIAS_OPCOES
 

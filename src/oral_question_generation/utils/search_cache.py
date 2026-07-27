@@ -8,9 +8,9 @@ evitando chamadas repetidas às ferramentas e otimizando o tempo de execução.
 import hashlib
 import time
 from collections import OrderedDict
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Optional
-from collections.abc import Callable
 
 
 @dataclass
