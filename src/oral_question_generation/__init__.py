@@ -11,11 +11,13 @@ __version__ = "2.1.0"
 try:
     from .main import executar_fluxo_principal
 except ImportError as exc:
+
     def executar_fluxo_principal(*args, _exc=exc, **kwargs):
         raise ImportError(
             "Dependências opcionais do fluxo não estão disponíveis. "
             "Instale as dependências do projeto para executar a geração."
         ) from _exc
+
 
 # Importar os modelos principais
 from .models.final_output import QuestaoJuridica
@@ -30,13 +32,10 @@ except ImportError:
 __all__ = [
     # Funções principais
     "executar_fluxo_principal",
-    
     # Modelos
     "FlowInput",
     "FlowOutput",
     "QuestaoJuridica",
-    
     # API
-    "api_app"
+    "api_app",
 ]
-

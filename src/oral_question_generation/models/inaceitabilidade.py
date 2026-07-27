@@ -68,8 +68,8 @@ class InaceitabilidadeCodigo(str, Enum):
 class Severidade(str, Enum):
     """Severidade de uma inaceitabilidade."""
 
-    INFO = "info"            # observação — não invalida
-    WARNING = "warning"      # provável problema — revisar antes de aprovar
+    INFO = "info"  # observação — não invalida
+    WARNING = "warning"  # provável problema — revisar antes de aprovar
     BLOQUEANTE = "bloqueante"  # inaceitável — reprovar e regerar
 
 
@@ -79,8 +79,7 @@ class InaceitabilidadeFlag(BaseModel):
     codigo: InaceitabilidadeCodigo = Field(description="Código padronizado")
     descricao: str = Field(description="Descrição legível para o revisor")
     evidencia: str | None = Field(
-        default=None,
-        description="Trecho concreto que disparou a flag (citação, frase, etc.)"
+        default=None, description="Trecho concreto que disparou a flag (citação, frase, etc.)"
     )
     severidade: Severidade = Field(default=Severidade.WARNING)
     timestamp: datetime = Field(default_factory=datetime.now)

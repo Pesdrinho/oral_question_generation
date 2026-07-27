@@ -32,13 +32,10 @@ class QuestionCrewOutput(BaseModel):
     Esta crew produz o texto de apoio, perguntas iniciais e contexto
     necessário para as próximas etapas do fluxo.
     """
+
     # Identificação e contexto
-    id_materia: str = Field(
-        description="ID da matéria jurídica abordada na questão"
-    )
-    disciplina: str = Field(
-        description="A disciplina jurídica abordada na questão"
-    )
+    id_materia: str = Field(description="ID da matéria jurídica abordada na questão")
+    disciplina: str = Field(description="A disciplina jurídica abordada na questão")
 
     # Conteúdo principal
     texto_apoio: str = Field(
@@ -51,7 +48,7 @@ class QuestionCrewOutput(BaseModel):
     perguntas: list[str] = Field(
         description="Lista com EXATAMENTE 2 perguntas que compõem o núcleo da questão. OBRIGATÓRIO: sempre 2 perguntas, nem mais nem menos.",
         min_length=2,
-        max_length=2
+        max_length=2,
     )
 
     @field_validator("texto_apoio")
@@ -78,6 +75,7 @@ class QuestionCrewOutput(BaseModel):
                 )
         return v
 
+
 class AnswerCrewOutput(BaseModel):
     """
     Output da Answer Crew - responsável pela geração de respostas.
@@ -85,6 +83,7 @@ class AnswerCrewOutput(BaseModel):
     Esta crew recebe o output da Question Crew e produz os padrões
     de resposta para cada pergunta formulada.
     """
+
     # Conteúdo principal
     padrao_resposta: str = Field(
         description="Padrão de resposta completo com RESPOSTA À PERGUNTA 1, RESPOSTA À PERGUNTA 2 e seções REFERÊNCIAS. Mínimo 1500 palavras total.",
@@ -115,5 +114,3 @@ class AnswerCrewOutput(BaseModel):
                 f"palavras, em texto corrido, didático e com seção REFERÊNCIAS."
             )
         return v
-
- 

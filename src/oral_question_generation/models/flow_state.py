@@ -18,6 +18,7 @@ class ContextoExtraidoModel(BaseModel):
     Substitui o dataclass ContextoExtraido para garantir
     serialização consistente com model_dump().
     """
+
     temas_principais: list[str] = Field(default_factory=list)
     palavras_chave: list[str] = Field(default_factory=list)
     institutos_juridicos: list[str] = Field(default_factory=list)
@@ -33,10 +34,12 @@ class ContextoExtraidoModel(BaseModel):
         """
         return {
             "temas_principais": ", ".join(self.temas_principais) or "Nenhum tema identificado",
-            "palavras_chave": ", ".join(self.palavras_chave) or "Nenhuma palavra-chave identificada",
-            "institutos_juridicos": ", ".join(self.institutos_juridicos) or "Nenhum instituto identificado",
+            "palavras_chave": ", ".join(self.palavras_chave)
+            or "Nenhuma palavra-chave identificada",
+            "institutos_juridicos": ", ".join(self.institutos_juridicos)
+            or "Nenhum instituto identificado",
             "query_sugerida_rag": self.query_sugerida_rag or "Sem sugestão",
-            "query_sugerida_web": self.query_sugerida_web or "Sem sugestão"
+            "query_sugerida_web": self.query_sugerida_web or "Sem sugestão",
         }
 
 
@@ -50,63 +53,48 @@ class QuestaoFlowState(BaseModel):
     IMPORTANTE: Todos os campos são Optional ou têm default
     para permitir inicialização gradual durante o fluxo.
     """
+
     # ID automático (padrão CrewAI)
     id: str = Field(
         default_factory=lambda: str(uuid.uuid4()),
-        description="ID único do estado (gerado automaticamente)"
+        description="ID único do estado (gerado automaticamente)",
     )
 
     # Inputs iniciais
-    disciplina: str = Field(
-        default="",
-        description="Disciplina jurídica para a questão"
-    )
-    id_materia: str = Field(
-        default="",
-        description="ID único da matéria"
-    )
+    disciplina: str = Field(default="", description="Disciplina jurídica para a questão")
+    id_materia: str = Field(default="", description="ID único da matéria")
 
     # Outputs das etapas (tipados)
     question_output: QuestionCrewOutput | None = Field(
-        default=None,
-        description="Output estruturado da Question Crew"
+        default=None, description="Output estruturado da Question Crew"
     )
     contexto_extraido: ContextoExtraidoModel | None = Field(
-        default=None,
-        description="Contexto extraído do texto de apoio"
+        default=None, description="Contexto extraído do texto de apoio"
     )
     answer_output: AnswerCrewOutput | None = Field(
-        default=None,
-        description="Output estruturado da Answer Crew"
+        default=None, description="Output estruturado da Answer Crew"
     )
     quesitos_especificos: list[str] = Field(
-        default_factory=list,
-        description="Quesitos específicos gerados via LLM"
+        default_factory=list, description="Quesitos específicos gerados via LLM"
     )
 
     # Output final (Any para evitar import circular)
     formatter_output: Any | None = Field(
-        default=None,
-        description="Questão jurídica formatada (QuestaoJuridica)"
+        default=None, description="Questão jurídica formatada (QuestaoJuridica)"
     )
 
     # Flags de execução para debug
     execution_flags: dict[str, Any] = Field(
-        default_factory=dict,
-        description="Flags de erro e warnings da execução"
+        default_factory=dict, description="Flags de erro e warnings da execução"
     )
 
     # Referências RAG para observabilidade/auditoria
     referencias_rag: ReferenciasRAGCollection | None = Field(
-        default=None,
-        description="Referências RAG capturadas durante a execução para auditoria"
+        default=None, description="Referências RAG capturadas durante a execução para auditoria"
     )
 
     # Metadados
-    started_at: datetime | None = Field(
-        default=None,
-        description="Timestamp de início da execução"
-    )
+    started_at: datetime | None = Field(default=None, description="Timestamp de início da execução")
 
     # ============================================================
     # DOCUMENTO-ÂNCORA (estratégia da fonte única)
@@ -155,14 +143,14 @@ class QuestaoFlowState(BaseModel):
                 "perguntas_formatadas": "1. Pergunta não disponível",
                 "disciplina": self.disciplina,
                 "id_materia": self.id_materia,
-                "tipo_texto_apoio": "situação hipotética"
+                "tipo_texto_apoio": "situação hipotética",
             }
 
         output_dict = self.question_output.model_dump()
 
         # Adicionar perguntas formatadas para interpolação
         perguntas = output_dict.get("perguntas", [])
-        formatadas = [f"{i+1}. {p}" for i, p in enumerate(perguntas)]
+        formatadas = [f"{i + 1}. {p}" for i, p in enumerate(perguntas)]
         output_dict["perguntas_formatadas"] = "\n".join(formatadas) or "1. Pergunta não disponível"
 
         return output_dict
@@ -177,4 +165,5 @@ class QuestaoFlowState(BaseModel):
 
     class Config:
         """Configuração do modelo Pydantic."""
+
         arbitrary_types_allowed = True

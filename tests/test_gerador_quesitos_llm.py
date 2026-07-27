@@ -80,10 +80,13 @@ class TestInicializacao:
         assert gerador.api_base == "https://example.test"
 
     def test_inicializacao_sem_api_key_deve_falhar(self, mock_logger):
-        with patch(
-            "src.oral_question_generation.gerador_quesitos_llm.get_llm",
-            return_value=_llm_falso(api_key=None),
-        ), pytest.raises(ValueError, match="OPENROUTER_API_KEY não encontrada"):
+        with (
+            patch(
+                "src.oral_question_generation.gerador_quesitos_llm.get_llm",
+                return_value=_llm_falso(api_key=None),
+            ),
+            pytest.raises(ValueError, match="OPENROUTER_API_KEY não encontrada"),
+        ):
             GeradorQuesitosLLM(logger=mock_logger)
 
     def test_logger_criado_automaticamente(self):
@@ -227,7 +230,9 @@ class TestQuesitosGenericosEFallback:
         assert quesito.criterios.conceito_4 is not None
 
     def test_fallback_gera_sempre_dois(self, gerador):
-        resultado = gerador._gerar_quesitos_fallback(perguntas=["Só uma"], disciplina="Direito Civil")
+        resultado = gerador._gerar_quesitos_fallback(
+            perguntas=["Só uma"], disciplina="Direito Civil"
+        )
 
         assert len(resultado) == 2
         assert all("Direito Civil" in q.quesito_variavel for q in resultado)

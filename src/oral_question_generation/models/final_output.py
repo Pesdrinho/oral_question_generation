@@ -15,117 +15,99 @@ from .rag_references import ReferenciasRAGCollection
 class QuestaoJuridica(BaseModel):
     """
     Modelo completo para representar uma questão jurídica de concurso.
-    
+
     Este é o produto final do sistema, contendo todos os elementos
     necessários para uma questão de prova oral de concurso jurídico.
-    
+
     Inclui campo de flags para rastreamento de erros e debug.
     """
+
     # Identificação e contexto
-    id_questao: str = Field(
-        description="ID único da questão gerada"
-    )
-    id_materia: str = Field(
-        description="ID da matéria jurídica abordada na questão"
-    )
-    disciplina: str = Field(
-        description="A disciplina jurídica abordada na questão"
-    )
-    
+    id_questao: str = Field(description="ID único da questão gerada")
+    id_materia: str = Field(description="ID da matéria jurídica abordada na questão")
+    disciplina: str = Field(description="A disciplina jurídica abordada na questão")
+
     # Conteúdo principal
-    texto_apoio: str = Field(
-        description="Texto de apoio para contextualizar a questão"
-    )
+    texto_apoio: str = Field(description="Texto de apoio para contextualizar a questão")
     tipo_texto_apoio: str = Field(
         description="Tipo do texto de apoio (situação hipotética, texto doutrinário ou evento contextualizador)"
     )
-    perguntas: list[str] = Field(
-        description="Lista de perguntas que compõem o núcleo da questão"
-    )
+    perguntas: list[str] = Field(description="Lista de perguntas que compõem o núcleo da questão")
 
     # Padrão de resposta integrado
     padrao_resposta: str = Field(
         description="Texto explicativo com o padrão de resposta esperado que integra todas as perguntas"
     )
-    
+
     # Avaliação e tópicos
     topicos_avaliacao: list[TopicoAvaliacao] = Field(
         description="Tópicos e subtópicos abordados na questão de forma estruturada",
-        default_factory=list
+        default_factory=list,
     )
-    
+
     # Quesitos de avaliação
     quesitos_fixos: QuesitosFixos = Field(
         description="Quesitos fixos de avaliação aplicados a todas as questões"
     )
     quesitos_especificos: list[QuesitoPergunta] = Field(
-        description="Quesitos específicos para cada pergunta da questão",
-        default_factory=list
+        description="Quesitos específicos para cada pergunta da questão", default_factory=list
     )
-    
+
     # Metadados de geração
     data_geracao: datetime = Field(
-        description="Data e hora de geração da questão",
-        default_factory=datetime.now
+        description="Data e hora de geração da questão", default_factory=datetime.now
     )
     versao_sistema: str = Field(
-        description="Versão do sistema que gerou a questão",
-        default="1.0.0"
+        description="Versão do sistema que gerou a questão", default="1.0.0"
     )
     tempo_geracao: float | None = Field(
-        description="Tempo total de geração em segundos",
-        default=None
+        description="Tempo total de geração em segundos", default=None
     )
     tokens_utilizados: int | None = Field(
-        description="Total de tokens utilizados na geração",
-        default=None
+        description="Total de tokens utilizados na geração", default=None
     )
-    
+
     # Validação e conformidade
     validacao_estrutural: bool = Field(
-        description="Indica se a questão passou na validação estrutural",
-        default=False
+        description="Indica se a questão passou na validação estrutural", default=False
     )
-    
+
     # FLAGS DE EXECUÇÃO - NOVO!
     execution_flags: dict[str, Any] | None = Field(
-        description="Flags de execução com status das ferramentas e erros ocorridos",
-        default=None
+        description="Flags de execução com status das ferramentas e erros ocorridos", default=None
     )
-    
+
     # REFERÊNCIAS RAG - OBSERVABILIDADE
     referencias_rag: ReferenciasRAGCollection | None = Field(
-        description="Referências RAG usadas na geração — para auditoria",
-        default=None
+        description="Referências RAG usadas na geração — para auditoria", default=None
     )
 
     # INACEITABILIDADES — falhas de qualidade jurídica detectadas
     inaceitabilidades: InaceitabilidadeColecao | None = Field(
         description="Flags de qualidade jurídica (anti-alucinação, anti-mistura, etc.)",
-        default=None
+        default=None,
     )
 
     # AUDITORIA DE QUALIDADE — bloco resumido para revisão humana rápida
     auditoria_qualidade: dict[str, Any] | None = Field(
         description="Bloco de auditoria estruturado: documento-âncora, citações verificadas, flags",
-        default=None
+        default=None,
     )
 
     class Config:
         """Configuração do modelo Pydantic."""
-        json_encoders = {
-            datetime: lambda v: v.isoformat()
-        }
-    
+
+        json_encoders = {datetime: lambda v: v.isoformat()}
+
     def set_execution_flags(self, flags: ExecutionFlags):
         """
         Define as flags de execução a partir do objeto ExecutionFlags.
-        
+
         Args:
             flags: Objeto ExecutionFlags com status da execução
         """
         self.execution_flags = flags.get_error_summary()
-    
+
     def has_tool_errors(self) -> bool:
         """Verifica se houve erros nas ferramentas durante a geração."""
         if not self.execution_flags:
@@ -181,9 +163,7 @@ class QuestaoJuridica(BaseModel):
         escopo = aq.get("escopo_documental") or {}
         total_escopo = escopo.get("total_issues", 0)
         if total_escopo:
-            motivos.append(
-                f"{total_escopo} extrapolação(ões) de escopo documental detectada(s)"
-            )
+            motivos.append(f"{total_escopo} extrapolação(ões) de escopo documental detectada(s)")
 
         if self.inaceitabilidades:
             for flag in self.inaceitabilidades.flags:
@@ -195,17 +175,17 @@ class QuestaoJuridica(BaseModel):
             motivos.append("Enunciado contém termos que revelam a resposta")
 
         return motivos[:3]
-    
+
     def get_tool_status(self) -> dict[str, str]:
         """Retorna status das ferramentas."""
         if not self.execution_flags:
             return {"rag_tool": "unknown", "web_search": "unknown"}
         return self.execution_flags.get("tools_status", {})
-    
+
     def to_dict_for_export(self) -> dict:
         """
         Converte a questão para um dicionário otimizado para exportação.
-        
+
         Remove metadados internos e organiza os dados para apresentação.
         Inclui flags de execução para debug.
         """
@@ -214,30 +194,26 @@ class QuestaoJuridica(BaseModel):
                 "id_questao": self.id_questao,
                 "disciplina": self.disciplina,
                 "id_materia": self.id_materia,
-                "data_geracao": self.data_geracao.isoformat()
+                "data_geracao": self.data_geracao.isoformat(),
             },
             "conteudo": {
                 "texto_apoio": self.texto_apoio,
                 "tipo_texto_apoio": self.tipo_texto_apoio,
                 "perguntas": self.perguntas,
-                "padrao_resposta": self.padrao_resposta
+                "padrao_resposta": self.padrao_resposta,
             },
             "avaliacao": {
                 "topicos_avaliacao": [t.model_dump() for t in self.topicos_avaliacao],
                 "quesitos_fixos": self.quesitos_fixos.model_dump(),
-                "quesitos_especificos": [q.model_dump() for q in self.quesitos_especificos]
+                "quesitos_especificos": [q.model_dump() for q in self.quesitos_especificos],
             },
-            "validacao": {
-                "validacao_estrutural": self.validacao_estrutural
-            }
+            "validacao": {"validacao_estrutural": self.validacao_estrutural},
         }
-        
+
         # Adicionar flags se existirem
         if self.execution_flags:
-            export_dict["debug"] = {
-                "execution_flags": self.execution_flags
-            }
-        
+            export_dict["debug"] = {"execution_flags": self.execution_flags}
+
         # Adicionar referências RAG se existirem
         if self.referencias_rag and self.referencias_rag.referencias:
             export_dict["referencias_rag"] = self.referencias_rag.model_dump()
@@ -249,7 +225,7 @@ class QuestaoJuridica(BaseModel):
             export_dict["auditoria_qualidade"] = self.auditoria_qualidade
 
         return export_dict
-    
+
     def get_summary(self) -> str:
         """
         Retorna um resumo textual da questão, incluindo bloco de auditoria
@@ -310,5 +286,5 @@ Questão {self.id_questao} - {self.disciplina}
 Perguntas: {len(self.perguntas)}
 Quesitos Fixos: 5 (padrão oral)
 Quesitos Variáveis: {len(self.quesitos_especificos)}
-Validação: {'✓' if self.validacao_estrutural else '✗'}{tool_status}{auditoria}
+Validação: {"✓" if self.validacao_estrutural else "✗"}{tool_status}{auditoria}
         """.strip()

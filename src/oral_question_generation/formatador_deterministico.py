@@ -17,14 +17,14 @@ def formatar_questao_juridica_deterministicamente(
     disciplina: str,
     id_materia: str,
     timestamp: datetime | None = None,
-    referencias_rag: ReferenciasRAGCollection | None = None
+    referencias_rag: ReferenciasRAGCollection | None = None,
 ) -> QuestaoJuridica:
     """
     Formata uma questão jurídica completa de forma 100% determinística.
-    
+
     Esta função substitui a FormatterCrew, extraindo e organizando dados
     das crews anteriores sem uso de LLM, garantindo consistência total.
-    
+
     Args:
         question_output: Output da Question Crew
         answer_output: Output da Answer Crew
@@ -32,111 +32,111 @@ def formatar_questao_juridica_deterministicamente(
         disciplina: Nome da disciplina jurídica
         id_materia: ID da matéria
         timestamp: Timestamp para geração de ID (usa atual se não fornecido)
-        
+
     Returns:
         QuestaoJuridica completa e estruturada
     """
     if timestamp is None:
         timestamp = datetime.now()
-    
+
     # ==========================================
     # 1. EXTRAÇÃO DETERMINÍSTICA DOS DADOS
     # ==========================================
-    
+
     # Extrair dados básicos do question_output
     texto_apoio = _extrair_texto_apoio(question_output)
     tipo_texto_apoio = _extrair_tipo_texto_apoio(question_output)
     perguntas = _extrair_perguntas(question_output)
-    
+
     # Extrair dados do answer_output
     padrao_resposta = _extrair_padrao_resposta(answer_output)
-    
+
     # ==========================================
     # 2. GERAÇÃO DETERMINÍSTICA DE METADADOS
     # ==========================================
-    
+
     # ID determinístico da questão
     id_questao = gerar_id_deterministico(disciplina, timestamp)
-    
+
     # Quesitos fixos (sempre os mesmos 5)
     quesitos_fixos = obter_quesitos_fixos()
-    
+
     # Tópicos de avaliação simplificados (lista vazia - não mais usado)
     topicos_avaliacao = []
-    
+
     # ==========================================
     # 3. CONSTRUÇÃO DA QUESTÃO FINAL
     # ==========================================
-    
+
     questao_final = QuestaoJuridica(
         # Identificação
         id_questao=id_questao,
         disciplina=disciplina,
         id_materia=id_materia,
-        
         # Conteúdo principal
         texto_apoio=texto_apoio,
         tipo_texto_apoio=tipo_texto_apoio,
         perguntas=perguntas,
         padrao_resposta=padrao_resposta,
-        
         # Quesitos de avaliação
         quesitos_fixos=quesitos_fixos,
         quesitos_especificos=quesitos_especificos,  # Recebidos como parâmetro
-        
         # Metadados de estruturação
         topicos_avaliacao=topicos_avaliacao,
-        
         # Metadados de geração
         data_geracao=timestamp,
         versao_sistema="1.0.0",
         validacao_estrutural=True,
-        
         # Informações técnicas (opcionais)
         tempo_geracao=None,
         tokens_utilizados=None,
-        
         # Referências RAG para auditoria
         referencias_rag=referencias_rag,
     )
-    
+
     return questao_final
+
 
 # ==========================================
 # FUNÇÕES AUXILIARES DE EXTRAÇÃO
 # ==========================================
 
+
 def _extrair_texto_apoio(question_output: QuestionCrewOutput) -> str:
     """Extrai texto de apoio do output da Question Crew."""
-    if hasattr(question_output, 'texto_apoio') and question_output.texto_apoio:
+    if hasattr(question_output, "texto_apoio") and question_output.texto_apoio:
         return question_output.texto_apoio
     return "Texto de apoio não disponível"
 
+
 def _extrair_tipo_texto_apoio(question_output: QuestionCrewOutput) -> str:
     """Extrai tipo do texto de apoio do output da Question Crew."""
-    if hasattr(question_output, 'tipo_texto_apoio') and question_output.tipo_texto_apoio:
+    if hasattr(question_output, "tipo_texto_apoio") and question_output.tipo_texto_apoio:
         return question_output.tipo_texto_apoio
     return "situação hipotética"
 
+
 def _extrair_perguntas(question_output: QuestionCrewOutput) -> list[str]:
     """Extrai lista de perguntas do output da Question Crew."""
-    if hasattr(question_output, 'perguntas') and question_output.perguntas:
+    if hasattr(question_output, "perguntas") and question_output.perguntas:
         return question_output.perguntas
     return ["Pergunta não disponível"]
 
+
 def _extrair_padrao_resposta(answer_output: AnswerCrewOutput) -> str:
     """Extrai padrão de resposta do output da Answer Crew."""
-    if hasattr(answer_output, 'padrao_resposta') and answer_output.padrao_resposta:
+    if hasattr(answer_output, "padrao_resposta") and answer_output.padrao_resposta:
         return answer_output.padrao_resposta
     return "Padrão de resposta não disponível"
+
 
 def obter_estatisticas_questao(questao: QuestaoJuridica) -> dict[str, Any]:
     """
     Calcula estatísticas básicas da questão gerada.
-    
+
     Args:
         questao: Questão a ser analisada
-        
+
     Returns:
         Dicionário com estatísticas
     """
@@ -149,5 +149,5 @@ def obter_estatisticas_questao(questao: QuestaoJuridica) -> dict[str, Any]:
         "tamanho_padrao_resposta": len(questao.padrao_resposta),
         "id_gerado": questao.id_questao,
         "timestamp_geracao": questao.data_geracao.isoformat(),
-        "validacao_passou": questao.validacao_estrutural
-    } 
+        "validacao_passou": questao.validacao_estrutural,
+    }

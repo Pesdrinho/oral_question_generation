@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field, PrivateAttr
 
 try:
     from crewai.tools import BaseTool
+
     CREWAI_AVAILABLE = True
 except ImportError:
     CREWAI_AVAILABLE = False
@@ -23,8 +24,9 @@ from ..models.error_flags import ErrorSeverity, ErrorSource, FlowExecutionContex
 
 class ResilientToolInput(BaseModel):
     """Input schema genérico para ferramentas resilientes."""
+
     query: str = Field(description="Consulta de busca")
-    
+
     class Config:
         extra = "allow"
 
@@ -48,7 +50,7 @@ _CONTEXT_STORE: dict = {
 def set_tool_context(contexto: dict):
     """
     Define o contexto para validação das ferramentas.
-    
+
     Deve ser chamado antes de iniciar a Answer Crew.
     """
     global _CONTEXT_STORE
@@ -111,7 +113,7 @@ def clear_rag_results():
 def get_fallback_response(tool_name: str, query: str, error: str) -> str:
     """
     Gera uma resposta de fallback quando a ferramenta falha.
-    
+
     A resposta indica claramente que a ferramenta falhou e orienta
     o agente a não usar informações que deveriam vir dessa fonte.
     """
@@ -134,26 +136,27 @@ INSTRUÇÕES IMPORTANTES:
 """
 
 
-
 def log_query_info(tool_name: str, query: str) -> None:
     """
     Loga informações sobre a query executada para observabilidade.
     Não bloqueia nem gera warnings — apenas registra.
     """
     import logging
-    logger = logging.getLogger('oral_question_generation')
+
+    logger = logging.getLogger("oral_question_generation")
     logger.info(f"🔍 [{tool_name}] Query: '{query[:100]}{'...' if len(query) > 100 else ''}'")
 
 
 if CREWAI_AVAILABLE:
+
     class ContextAwareSupabaseVectorTool(BaseTool):
         """
         Wrapper resiliente e contextualizado para SupabaseVectorTool.
-        
+
         Valida se as queries estão relacionadas ao contexto do texto de apoio
         e captura erros para permitir que o fluxo continue.
         """
-        
+
         name: str = "Supabase Legal RAG Tool"
         description: str = """
         Ferramenta de busca vetorial semântica em documentos jurídicos.
@@ -168,35 +171,36 @@ if CREWAI_AVAILABLE:
         você receberá instruções alternativas.
         """
         args_schema: type[BaseModel] = ResilientToolInput
-        
+
         _inner_tool: Any | None = PrivateAttr(default=None)
         _initialization_error: str | None = PrivateAttr(default=None)
         _call_count: int = PrivateAttr(default=0)
         _max_calls: int = PrivateAttr(default=3)  # Limite de chamadas
-        
+
         def __init__(self, **kwargs):
             super().__init__(**kwargs)
             self._inner_tool = None
             self._initialization_error = None
             self._call_count = 0
-            self._max_calls = kwargs.get('max_calls', 3)
+            self._max_calls = kwargs.get("max_calls", 3)
             self._try_initialize()
-        
+
         def _try_initialize(self):
             """Tenta inicializar a ferramenta interna."""
             import logging
-            logger = logging.getLogger('oral_question_generation')
+
+            logger = logging.getLogger("oral_question_generation")
             try:
                 from .supabase_vector_tool import SUPABASE_AVAILABLE, SupabaseVectorTool
-                
+
                 if not SUPABASE_AVAILABLE:
                     self._initialization_error = "Dependências do Supabase não instaladas"
                     logger.error(f"[RAG] ❌ Init falhou: {self._initialization_error}")
                     return
-                
+
                 self._inner_tool = SupabaseVectorTool()
                 logger.info("[RAG] ✅ SupabaseVectorTool inicializada com sucesso")
-                
+
             except ImportError as e:
                 self._initialization_error = f"Import error: {str(e)}"
                 logger.error(f"[RAG] ❌ Init falhou: {self._initialization_error}")
@@ -206,37 +210,38 @@ if CREWAI_AVAILABLE:
             except Exception as e:
                 self._initialization_error = f"Erro de inicialização: {str(e)}"
                 logger.error(f"[RAG] ❌ Init falhou: {self._initialization_error}")
-        
+
         def _run(self, query: str = "", **kwargs) -> str:
             """Executa a busca RAG com tratamento de erros e logging detalhado."""
             import logging
-            logger = logging.getLogger('oral_question_generation')
-            
+
+            logger = logging.getLogger("oral_question_generation")
+
             context = FlowExecutionContext.get_instance()
             flags = context.get_flags()
-            
+
             # Extrair query de kwargs se necessário
             if not query and kwargs:
-                query = kwargs.get('query', '') or kwargs.get('q', '')
-            
+                query = kwargs.get("query", "") or kwargs.get("q", "")
+
             if not query:
                 logger.warning("[RAG] Chamada sem query — retornando aviso ao agente")
                 return "Por favor, forneça uma consulta de busca."
-            
+
             # Log da chamada
             self._call_count += 1
             logger.info(f"🔍 [RAG] Chamada #{self._call_count}/{self._max_calls}: '{query[:120]}'")
-            
+
             # Verificar limite de chamadas
             if self._call_count > self._max_calls:
                 logger.warning(f"[RAG] Limite de {self._max_calls} chamadas atingido")
                 flags.add_warning(
                     source=ErrorSource.SUPABASE_RAG,
                     message=f"Limite de {self._max_calls} chamadas RAG atingido",
-                    details=f"Query ignorada: {query}"
+                    details=f"Query ignorada: {query}",
                 )
                 return f"Limite de {self._max_calls} buscas RAG atingido. Use as informações já obtidas."
-            
+
             # Verificar se houve erro na inicialização
             if self._initialization_error:
                 logger.error(f"[RAG] ❌ Ferramenta não inicializada: {self._initialization_error}")
@@ -244,17 +249,17 @@ if CREWAI_AVAILABLE:
                     source=ErrorSource.SUPABASE_RAG,
                     message=f"Ferramenta RAG não inicializada: {self._initialization_error}",
                     severity=ErrorSeverity.ERROR,
-                    details=self._initialization_error
+                    details=self._initialization_error,
                 )
                 return get_fallback_response("Supabase RAG", query, self._initialization_error)
-            
+
             # Executar a ferramenta
             try:
                 # Injetar disciplina e area do contexto para filtrar chunks
                 tool_ctx = get_tool_context()
                 disciplina_ctx = tool_ctx.get("disciplina_atual", "")
                 documento_ancora_id = tool_ctx.get("documento_ancora_id", "")
-                
+
                 # Adicionar filtros aos kwargs se não já fornecidos
                 if disciplina_ctx and "disciplina" not in kwargs and "area" not in kwargs:
                     kwargs["area"] = disciplina_ctx  # area do chunk = disciplina da questão
@@ -281,58 +286,65 @@ if CREWAI_AVAILABLE:
                         "complemento_nao_jurisprudencial="
                         f"{kwargs['permitir_complemento_nao_jurisprudencial']}"
                     )
-                
+
                 result = self._inner_tool._run(query=query, **kwargs)
-                
+
                 # Log do resultado
                 result_len = len(result) if result else 0
-                has_docs = "DOCUMENTOS ENCONTRADOS" in result or "RESULTADO" in result if result else False
-                logger.info(f"[RAG] ✅ Resultado recebido ({result_len} chars, docs_encontrados={has_docs})")
-                
+                has_docs = (
+                    "DOCUMENTOS ENCONTRADOS" in result or "RESULTADO" in result if result else False
+                )
+                logger.info(
+                    f"[RAG] ✅ Resultado recebido ({result_len} chars, docs_encontrados={has_docs})"
+                )
+
                 if has_docs:
                     flags.used_rag_sources = True
                 else:
                     logger.warning("[RAG] ⚠️ Busca executada mas nenhum documento encontrado")
-                
+
                 # Capturar resultados brutos para observabilidade
-                if hasattr(self._inner_tool, '_last_results') and self._inner_tool._last_results:
+                if hasattr(self._inner_tool, "_last_results") and self._inner_tool._last_results:
                     num_results = len(self._inner_tool._last_results)
-                    logger.info(f"[RAG] 📄 {num_results} resultado(s) bruto(s) capturado(s) para observabilidade")
+                    logger.info(
+                        f"[RAG] 📄 {num_results} resultado(s) bruto(s) capturado(s) para observabilidade"
+                    )
                     global _RAG_RESULTS_STORE
-                    _RAG_RESULTS_STORE.append({
-                        "query": getattr(self._inner_tool, '_last_query', query),
-                        "results": self._inner_tool._last_results
-                    })
+                    _RAG_RESULTS_STORE.append(
+                        {
+                            "query": getattr(self._inner_tool, "_last_query", query),
+                            "results": self._inner_tool._last_results,
+                        }
+                    )
                 else:
                     logger.warning("[RAG] ⚠️ Nenhum resultado bruto capturado (_last_results vazio)")
-                
+
                 return result
-                
+
             except Exception as e:
                 error_msg = str(e)
                 error_details = traceback.format_exc()
-                
+
                 logger.error(f"[RAG] ❌ Erro na execução: {error_msg}")
                 logger.error(f"[RAG] Traceback: {error_details[:500]}")
-                
+
                 flags.add_error(
                     source=ErrorSource.SUPABASE_RAG,
                     message=f"Erro ao executar busca RAG: {error_msg}",
                     severity=ErrorSeverity.ERROR,
-                    details=error_details
+                    details=error_details,
                 )
-                
-                return get_fallback_response("Supabase RAG", query, error_msg)
 
+                return get_fallback_response("Supabase RAG", query, error_msg)
 
     class ContextAwareWebSearchTool(BaseTool):
         """
         Wrapper resiliente e contextualizado para WebSearchTool.
-        
+
         Valida se as queries estão relacionadas ao contexto do texto de apoio
         e captura erros para permitir que o fluxo continue.
         """
-        
+
         name: str = "Web Search Tool"
         description: str = """
         Ferramenta de busca web para conteúdo jurídico atual.
@@ -350,105 +362,115 @@ if CREWAI_AVAILABLE:
         você receberá instruções alternativas.
         """
         args_schema: type[BaseModel] = ResilientToolInput
-        
+
         _inner_tool: Any | None = PrivateAttr(default=None)
         _initialization_error: str | None = PrivateAttr(default=None)
         _call_count: int = PrivateAttr(default=0)
         _max_calls: int = PrivateAttr(default=3)  # Limite de chamadas
-        
+
         def __init__(self, **kwargs):
             super().__init__(**kwargs)
             self._inner_tool = None
             self._initialization_error = None
             self._call_count = 0
-            self._max_calls = kwargs.get('max_calls', 3)
+            self._max_calls = kwargs.get("max_calls", 3)
             self._try_initialize()
-        
+
         def _try_initialize(self):
             """Tenta inicializar a ferramenta interna."""
             import logging
-            logger = logging.getLogger('oral_question_generation')
+
+            logger = logging.getLogger("oral_question_generation")
             try:
                 from .web_search_tool import WebSearchTool
+
                 self._inner_tool = WebSearchTool()
                 logger.info("[WebSearch] ✅ WebSearchTool inicializada com sucesso")
-                
+
             except ImportError as e:
                 self._initialization_error = f"Import error: {str(e)}"
             except Exception as e:
                 self._initialization_error = f"Erro de inicialização: {str(e)}"
-        
+
         def _run(self, query: str = "", **kwargs) -> str:
             """Executa a busca web com tratamento de erros e logging detalhado."""
             import logging
-            logger = logging.getLogger('oral_question_generation')
-            
+
+            logger = logging.getLogger("oral_question_generation")
+
             context = FlowExecutionContext.get_instance()
             flags = context.get_flags()
-            
+
             # Extrair query de kwargs se necessário
             if not query and kwargs:
-                query = kwargs.get('query', '') or kwargs.get('q', '')
-            
+                query = kwargs.get("query", "") or kwargs.get("q", "")
+
             if not query:
                 logger.warning("[WebSearch] Chamada sem query — retornando aviso ao agente")
                 return "Por favor, forneça uma consulta de busca."
-            
+
             # Log da chamada
             self._call_count += 1
-            logger.info(f"🔍 [WebSearch] Chamada #{self._call_count}/{self._max_calls}: '{query[:120]}'")
-            
+            logger.info(
+                f"🔍 [WebSearch] Chamada #{self._call_count}/{self._max_calls}: '{query[:120]}'"
+            )
+
             # Verificar limite de chamadas
             if self._call_count > self._max_calls:
                 logger.warning(f"[WebSearch] Limite de {self._max_calls} chamadas atingido")
                 flags.add_warning(
                     source=ErrorSource.WEB_SEARCH,
                     message=f"Limite de {self._max_calls} chamadas Web atingido",
-                    details=f"Query ignorada: {query}"
+                    details=f"Query ignorada: {query}",
                 )
                 return f"Limite de {self._max_calls} buscas Web atingido. Use as informações já obtidas."
-            
+
             # Verificar se houve erro na inicialização
             if self._initialization_error:
-                logger.error(f"[WebSearch] ❌ Ferramenta não inicializada: {self._initialization_error}")
+                logger.error(
+                    f"[WebSearch] ❌ Ferramenta não inicializada: {self._initialization_error}"
+                )
                 flags.add_error(
                     source=ErrorSource.WEB_SEARCH,
                     message=f"Ferramenta WebSearch não inicializada: {self._initialization_error}",
                     severity=ErrorSeverity.WARNING,
-                    details=self._initialization_error
+                    details=self._initialization_error,
                 )
                 return get_fallback_response("Web Search", query, self._initialization_error)
-            
+
             # Executar a ferramenta
             try:
                 result = self._inner_tool._run(query=query, **kwargs)
-                
+
                 # Log do resultado
                 result_len = len(result) if result else 0
-                has_results = "RESULTADO" in result and "simulado" not in result.lower() if result else False
-                logger.info(f"[WebSearch] ✅ Resultado recebido ({result_len} chars, sucesso={has_results})")
-                
+                has_results = (
+                    "RESULTADO" in result and "simulado" not in result.lower() if result else False
+                )
+                logger.info(
+                    f"[WebSearch] ✅ Resultado recebido ({result_len} chars, sucesso={has_results})"
+                )
+
                 if has_results:
                     flags.used_web_sources = True
-                
+
                 return result
-                
+
             except Exception as e:
                 error_msg = str(e)
                 error_details = traceback.format_exc()
-                
+
                 logger.error(f"[WebSearch] ❌ Erro na execução: {error_msg}")
                 logger.error(f"[WebSearch] Traceback: {error_details[:500]}")
-                
+
                 flags.add_error(
                     source=ErrorSource.WEB_SEARCH,
                     message=f"Erro ao executar busca web: {error_msg}",
                     severity=ErrorSeverity.WARNING,
-                    details=error_details
+                    details=error_details,
                 )
-                
-                return get_fallback_response("Web Search", query, error_msg)
 
+                return get_fallback_response("Web Search", query, error_msg)
 
     # Manter aliases para retrocompatibilidade
     ResilientSupabaseVectorTool = ContextAwareSupabaseVectorTool
@@ -458,31 +480,31 @@ if CREWAI_AVAILABLE:
 def create_resilient_tools(max_rag_calls: int = 3, max_web_calls: int = 3) -> list:
     """
     Cria e retorna lista de ferramentas contextualizadas e resilientes.
-    
+
     Args:
         max_rag_calls: Limite máximo de chamadas RAG
         max_web_calls: Limite máximo de chamadas Web
-    
+
     Returns:
         Lista de ferramentas com tratamento de erro e validação de contexto
     """
     if not CREWAI_AVAILABLE:
         return []
-    
+
     tools = []
-    
+
     # Tentar criar ferramenta RAG contextualizada
     try:
         rag_tool = ContextAwareSupabaseVectorTool(max_calls=max_rag_calls)
         tools.append(rag_tool)
     except Exception as e:
         print(f"Aviso: Não foi possível criar ContextAwareSupabaseVectorTool: {e}")
-    
+
     # Tentar criar ferramenta WebSearch contextualizada
     try:
         web_tool = ContextAwareWebSearchTool(max_calls=max_web_calls)
         tools.append(web_tool)
     except Exception as e:
         print(f"Aviso: Não foi possível criar ContextAwareWebSearchTool: {e}")
-    
+
     return tools

@@ -11,7 +11,7 @@ Este módulo centraliza todas as constantes utilizadas no sistema.
 MATERIAS = {
     "Direito Constitucional": "45f88f55c75ad199792acf683fa8b616",
     "Direito Administrativo": "7ec8a50a26280d8eca9b69bd4b961c88",
-    "Direito Processual Civil": "c8e9d1f80e384587bc4a2597f1d11c79", 
+    "Direito Processual Civil": "c8e9d1f80e384587bc4a2597f1d11c79",
     "Direito Tributário": "9b02a36d166453f20a5804420ca7e712",
     "Direito Penal": "ay73908596t35739ec3aee3i2d3fca6e",
     "Direito Financeiro": "bb0c37d2d5f172b98be3018d5871fde8",
@@ -54,11 +54,7 @@ PADRAO_RESPOSTA_MAX_PALAVRAS = 2500
 #                                    TIPOS DE TEXTO DE APOIO                                            #
 # ===================================================================================================== #
 
-TIPOS_TEXTO_APOIO = [
-    "situação hipotética",
-    "caso concreto",
-    "evento contextualizador"
-]
+TIPOS_TEXTO_APOIO = ["situação hipotética", "caso concreto", "evento contextualizador"]
 
 # ===================================================================================================== #
 #                                    QUESITOS DE AVALIAÇÃO                                              #
@@ -72,4 +68,3 @@ NUMERO_QUESITOS_VARIAVEIS = 2
 
 # Níveis de relevância para tópicos
 NIVEIS_RELEVANCIA = ["alta", "média", "baixa"]
-

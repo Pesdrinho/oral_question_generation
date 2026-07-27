@@ -69,9 +69,7 @@ class DocumentScopeValidationResult:
 
 def _normalize(text: str) -> str:
     normalized = unicodedata.normalize("NFKD", text or "")
-    without_marks = "".join(
-        char for char in normalized if not unicodedata.combining(char)
-    )
+    without_marks = "".join(char for char in normalized if not unicodedata.combining(char))
     return without_marks.lower()
 
 
@@ -225,8 +223,7 @@ def validar_escopo_documental(
 
     sections: list[tuple[str, str]] = [("texto_apoio", texto_apoio or "")]
     sections.extend(
-        (f"pergunta_{index}", pergunta or "")
-        for index, pergunta in enumerate(perguntas or [], 1)
+        (f"pergunta_{index}", pergunta or "") for index, pergunta in enumerate(perguntas or [], 1)
     )
     sections.append(("padrao_resposta", padrao_resposta or ""))
     sections.extend(_iter_quesito_sections(quesitos_especificos))

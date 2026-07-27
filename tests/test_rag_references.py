@@ -30,7 +30,7 @@ class TestReferenciaRAG:
             artigo="Art. 5º",
             tribunal=None,
             area_juridica="Direito Constitucional",
-            disciplina="Direito_Constitucional"
+            disciplina="Direito_Constitucional",
         )
 
         assert ref.documento_nome == "CF_1988_Titulo_II.pdf"
@@ -49,7 +49,7 @@ class TestReferenciaRAG:
             tipo_documento="documento",
             conteudo_recuperado="Conteúdo do chunk",
             score_similaridade=0.75,
-            query_utilizada="busca genérica"
+            query_utilizada="busca genérica",
         )
 
         assert ref.documento_nome == "Documento Genérico"
@@ -67,7 +67,7 @@ class TestReferenciaRAG:
             tipo_documento="lei",
             conteudo_recuperado="Conteúdo",
             score_similaridade=0.0,
-            query_utilizada="query"
+            query_utilizada="query",
         )
         assert ref.score_similaridade == 0.0
 
@@ -77,7 +77,7 @@ class TestReferenciaRAG:
             tipo_documento="lei",
             conteudo_recuperado="Conteúdo",
             score_similaridade=1.0,
-            query_utilizada="query"
+            query_utilizada="query",
         )
         assert ref2.score_similaridade == 1.0
 
@@ -90,7 +90,7 @@ class TestReferenciaRAG:
                 tipo_documento="lei",
                 conteudo_recuperado="Conteúdo",
                 score_similaridade=1.5,
-                query_utilizada="query"
+                query_utilizada="query",
             )
 
     def test_serializacao_model_dump(self):
@@ -103,7 +103,7 @@ class TestReferenciaRAG:
             score_similaridade=0.88,
             query_utilizada="terceirização responsabilidade",
             metadados={"tribunal": "TST"},
-            tribunal="TST"
+            tribunal="TST",
         )
 
         dump = ref.model_dump()
@@ -138,8 +138,8 @@ class TestReferenciasRAGCollection:
                     "tipo": "lei",
                     "artigo": "Art. 5º",
                     "area": "Direito Constitucional",
-                    "disciplina": "Direito_Constitucional"
-                }
+                    "disciplina": "Direito_Constitucional",
+                },
             }
         ]
 
@@ -163,27 +163,38 @@ class TestReferenciasRAGCollection:
         col = ReferenciasRAGCollection()
 
         # Consulta 1 - 2 resultados
-        col.adicionar_resultados("direitos fundamentais", [
-            {
-                "content": "Conteúdo 1",
-                "similarity": 0.90,
-                "metadata": {"document_name": "Doc1", "source": "s1", "tipo": "lei"}
-            },
-            {
-                "content": "Conteúdo 2",
-                "similarity": 0.85,
-                "metadata": {"document_name": "Doc2", "source": "s2", "tipo": "doutrina"}
-            }
-        ])
+        col.adicionar_resultados(
+            "direitos fundamentais",
+            [
+                {
+                    "content": "Conteúdo 1",
+                    "similarity": 0.90,
+                    "metadata": {"document_name": "Doc1", "source": "s1", "tipo": "lei"},
+                },
+                {
+                    "content": "Conteúdo 2",
+                    "similarity": 0.85,
+                    "metadata": {"document_name": "Doc2", "source": "s2", "tipo": "doutrina"},
+                },
+            ],
+        )
 
         # Consulta 2 - 1 resultado
-        col.adicionar_resultados("responsabilidade civil", [
-            {
-                "content": "Conteúdo 3",
-                "similarity": 0.78,
-                "metadata": {"document_name": "Doc3", "source": "s3", "tipo": "jurisprudencia", "tribunal": "STJ"}
-            }
-        ])
+        col.adicionar_resultados(
+            "responsabilidade civil",
+            [
+                {
+                    "content": "Conteúdo 3",
+                    "similarity": 0.78,
+                    "metadata": {
+                        "document_name": "Doc3",
+                        "source": "s3",
+                        "tipo": "jurisprudencia",
+                        "tribunal": "STJ",
+                    },
+                }
+            ],
+        )
 
         assert col.total_consultas_realizadas == 2
         assert col.total_documentos_recuperados == 3
@@ -199,13 +210,7 @@ class TestReferenciasRAGCollection:
     def test_adicionar_resultados_sem_metadata(self):
         """Testa adição de resultados com metadata mínima ou ausente."""
         col = ReferenciasRAGCollection()
-        resultados = [
-            {
-                "content": "Conteúdo sem metadata",
-                "similarity": 0.70,
-                "metadata": {}
-            }
-        ]
+        resultados = [{"content": "Conteúdo sem metadata", "similarity": 0.70, "metadata": {}}]
 
         col.adicionar_resultados("query genérica", resultados)
 
@@ -228,13 +233,16 @@ class TestReferenciasRAGCollection:
     def test_resumo_auditoria_com_resultados(self):
         """Testa geração de resumo de auditoria."""
         col = ReferenciasRAGCollection()
-        col.adicionar_resultados("direitos fundamentais", [
-            {
-                "content": "Conteúdo",
-                "similarity": 0.92,
-                "metadata": {"document_name": "CF_1988.pdf", "source": "s1", "tipo": "lei"}
-            }
-        ])
+        col.adicionar_resultados(
+            "direitos fundamentais",
+            [
+                {
+                    "content": "Conteúdo",
+                    "similarity": 0.92,
+                    "metadata": {"document_name": "CF_1988.pdf", "source": "s1", "tipo": "lei"},
+                }
+            ],
+        )
 
         resumo = col.resumo_auditoria()
         assert "1 documento(s)" in resumo
@@ -251,13 +259,16 @@ class TestReferenciasRAGCollection:
     def test_serializacao_completa(self):
         """Testa serialização model_dump da coleção completa."""
         col = ReferenciasRAGCollection()
-        col.adicionar_resultados("query teste", [
-            {
-                "content": "Conteúdo",
-                "similarity": 0.85,
-                "metadata": {"document_name": "Doc", "source": "src", "tipo": "lei"}
-            }
-        ])
+        col.adicionar_resultados(
+            "query teste",
+            [
+                {
+                    "content": "Conteúdo",
+                    "similarity": 0.85,
+                    "metadata": {"document_name": "Doc", "source": "src", "tipo": "lei"},
+                }
+            ],
+        )
 
         dump = col.model_dump()
         assert isinstance(dump, dict)
@@ -279,13 +290,16 @@ class TestIntegracaoReferenciasRAG:
         from src.oral_question_generation.quesitos_constantes import obter_quesitos_fixos
 
         col = ReferenciasRAGCollection()
-        col.adicionar_resultados("teste", [
-            {
-                "content": "Conteúdo jurídico",
-                "similarity": 0.9,
-                "metadata": {"document_name": "Lei.pdf", "source": "/lei.pdf", "tipo": "lei"}
-            }
-        ])
+        col.adicionar_resultados(
+            "teste",
+            [
+                {
+                    "content": "Conteúdo jurídico",
+                    "similarity": 0.9,
+                    "metadata": {"document_name": "Lei.pdf", "source": "/lei.pdf", "tipo": "lei"},
+                }
+            ],
+        )
 
         questao = QuestaoJuridica(
             id_questao="Q-TEST-001",
@@ -297,7 +311,7 @@ class TestIntegracaoReferenciasRAG:
             padrao_resposta="Padrão de resposta",
             quesitos_fixos=obter_quesitos_fixos(),
             data_geracao=datetime(2026, 1, 1),
-            referencias_rag=col
+            referencias_rag=col,
         )
 
         assert questao.referencias_rag is not None
@@ -324,7 +338,7 @@ class TestIntegracaoReferenciasRAG:
             perguntas=["Pergunta 1"],
             padrao_resposta="Padrão",
             quesitos_fixos=obter_quesitos_fixos(),
-            data_geracao=datetime(2026, 1, 1)
+            data_geracao=datetime(2026, 1, 1),
         )
 
         assert questao.referencias_rag is None

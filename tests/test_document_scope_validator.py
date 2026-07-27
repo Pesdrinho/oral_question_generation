@@ -38,12 +38,8 @@ def test_detecta_quesito_financeiro_com_adi_ec_e_adct_sem_lastro():
                 conceito_0="Não responde ao caso.",
                 conceito_1="Responde de forma superficial.",
                 conceito_2="Menciona a lei complementar e o fundo de reserva.",
-                conceito_3=(
-                    "Cita EC 99/2017, art. 102 do ADCT e ADIs 5353, 5354, 5356."
-                ),
-                conceito_4=(
-                    "Explora a evolução constitucional completa dos precatórios."
-                ),
+                conceito_3=("Cita EC 99/2017, art. 102 do ADCT e ADIs 5353, 5354, 5356."),
+                conceito_4=("Explora a evolução constitucional completa dos precatórios."),
             ),
         )
     ]

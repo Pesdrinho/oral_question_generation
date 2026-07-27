@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 try:
     from crewai.tools import BaseTool
+
     CREWAI_AVAILABLE = True
 except ImportError as e:
     print(f"⚠️ [RAG Tool] Falha ao importar CrewAI: {e}")
@@ -15,6 +16,7 @@ except ImportError as e:
 try:
     from openai import OpenAI
     from supabase import Client, create_client
+
     SUPABASE_AVAILABLE = True
 except ImportError as e:
     print(f"⚠️ [RAG Tool] Falha ao importar Supabase/OpenAI: {e}")
@@ -23,6 +25,7 @@ except ImportError as e:
 # Import local logger
 try:
     from ..log_utils.flow_logger import global_logger
+
     LOGGER_AVAILABLE = True
 except ImportError as e:
     print(f"⚠️ [RAG Tool] Falha ao importar Logger: {e}")
@@ -31,41 +34,38 @@ except ImportError as e:
 
 class SupabaseSearchInput(BaseModel):
     """Input schema para busca vetorial no Supabase."""
+
     query: str = Field(description="Consulta de busca jurídica em linguagem natural")
     tipo: str | None = Field(
-        default=None, 
-        description="Tipo de documento: 'lei', 'jurisprudencia', 'doutrina'"
+        default=None, description="Tipo de documento: 'lei', 'jurisprudencia', 'doutrina'"
     )
     area: str | None = Field(
-        default=None, 
-        description="Área jurídica: 'Direito Civil', 'Direito Penal', etc."
+        default=None, description="Área jurídica: 'Direito Civil', 'Direito Penal', etc."
     )
     disciplina: str | None = Field(
         default=None,
-        description="Disciplina jurídica para filtrar busca (ex: 'Direito_Constitucional'). Se não fornecido, será obtido do contexto."
+        description="Disciplina jurídica para filtrar busca (ex: 'Direito_Constitucional'). Se não fornecido, será obtido do contexto.",
     )
     documento_ancora_id: str | None = Field(
         default=None,
-        description="Identificador canônico do documento-âncora que deve restringir a busca."
+        description="Identificador canônico do documento-âncora que deve restringir a busca.",
     )
     documento_ancora_titulo: str | None = Field(
-        default=None,
-        description="Título do documento-âncora que deve restringir a busca."
+        default=None, description="Título do documento-âncora que deve restringir a busca."
     )
     documento_ancora_secao: str | None = Field(
-        default=None,
-        description="Seção do documento-âncora que deve restringir a busca."
+        default=None, description="Seção do documento-âncora que deve restringir a busca."
     )
     documento_ancora_fonte: str | None = Field(
         default=None,
-        description="Fonte ou arquivo do documento-âncora que deve restringir a busca."
+        description="Fonte ou arquivo do documento-âncora que deve restringir a busca.",
     )
     permitir_complemento_nao_jurisprudencial: bool = Field(
         default=False,
         description=(
             "Quando há documento-âncora, permite complementos normativos/"
             "doutrinários e bloqueia outras jurisprudências."
-        )
+        ),
     )
 
 
@@ -137,11 +137,7 @@ def _resultado_compativel_com_ancora(
     except ImportError:
         doc_id = ""
 
-    same_anchor = (
-        bool(doc_id)
-        and doc_id != "documento_desconhecido"
-        and doc_id == anchor_target
-    )
+    same_anchor = bool(doc_id) and doc_id != "documento_desconhecido" and doc_id == anchor_target
     same_anchor = same_anchor or (
         documento_ancora_titulo
         and (
@@ -150,8 +146,7 @@ def _resultado_compativel_com_ancora(
         )
     )
     same_anchor = same_anchor or (
-        documento_ancora_secao
-        and metadata.get("secao_documento") == documento_ancora_secao
+        documento_ancora_secao and metadata.get("secao_documento") == documento_ancora_secao
     )
     same_anchor = same_anchor or (
         documento_ancora_fonte
@@ -173,6 +168,7 @@ def _resultado_compativel_com_ancora(
 
 class VectorSearchResult(BaseModel):
     """Modelo para resultado de busca vetorial."""
+
     content: str = Field(description="Conteúdo do chunk")
     source: str = Field(description="Fonte do documento")
     document_name: str = Field(description="Nome do documento")
@@ -191,6 +187,7 @@ class VectorSearchResult(BaseModel):
 
 
 if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
+
     class SupabaseVectorTool(BaseTool):
         """
         Ferramenta de busca vetorial para documentos jurídicos usando Supabase.
@@ -201,7 +198,7 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
         IMPORTANTE: Esta ferramenta DEVE ser usada antes de citar qualquer
         legislação, jurisprudência ou doutrina no padrão de resposta.
         """
-        
+
         name: str = "Supabase Legal RAG Tool"
         description: str = """
         Ferramenta de busca vetorial semântica em documentos jurídicos.
@@ -225,7 +222,7 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
         IMPORTANTE: A busca é automaticamente filtrada pela disciplina da questão atual.
         """
         args_schema: type[BaseModel] = SupabaseSearchInput
-        
+
         supabase_url: str = ""
         supabase_key: str = ""
         openrouter_api_key: str = ""
@@ -234,12 +231,12 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
         # variável de ambiente RAG_MAX_RESULTS para retomar comportamento legado.
         max_results: int = 1
         min_similarity: float = 0.7
-        
+
         _client: Any | None = None
         _openai_client: Any | None = None
         _last_results: list[dict[str, Any]] = []
         _last_query: str = ""
-        
+
         def __init__(
             self,
             supabase_url: str | None = None,
@@ -247,7 +244,7 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
             openrouter_api_key: str | None = None,
             table_name: str = "legal_documents",
             max_results: int | None = None,
-            min_similarity: float = 0.5
+            min_similarity: float = 0.5,
         ):
             super().__init__()
 
@@ -265,44 +262,38 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                     max_results = 1
             self.max_results = max_results
             self.min_similarity = min_similarity
-            
+
             self._client = None
             self._openai_client = None
             self._last_results = []
             self._last_query = ""
-        
+
         def _get_supabase_client(self) -> Client:
             """Inicializa ou retorna cliente Supabase existente."""
             if self._client is None:
                 if not self.supabase_url or not self.supabase_key:
-                    raise ValueError(
-                        "SUPABASE_URL e SUPABASE_SERVICE_KEY devem estar configurados"
-                    )
+                    raise ValueError("SUPABASE_URL e SUPABASE_SERVICE_KEY devem estar configurados")
                 self._client = create_client(self.supabase_url, self.supabase_key)
             return self._client
-        
+
         def _get_openai_client(self) -> OpenAI:
             """Inicializa ou retorna cliente OpenAI via OpenRouter."""
             if self._openai_client is None:
                 if not self.openrouter_api_key:
                     raise ValueError("OPENROUTER_API_KEY deve estar configurado")
                 self._openai_client = OpenAI(
-                    api_key=self.openrouter_api_key,
-                    base_url="https://openrouter.ai/api/v1"
+                    api_key=self.openrouter_api_key, base_url="https://openrouter.ai/api/v1"
                 )
             return self._openai_client
-        
+
         def _generate_embedding(self, text: str) -> list[float]:
             """Gera embedding usando text-embedding-3-small via OpenRouter."""
             client = self._get_openai_client()
-            response = client.embeddings.create(
-                model="text-embedding-3-small",
-                input=text
-            )
+            response = client.embeddings.create(model="text-embedding-3-small", input=text)
             return response.data[0].embedding
-        
+
         def _run(
-            self, 
+            self,
             query: str = "",
             tipo: str | None = None,
             area: str | None = None,
@@ -312,55 +303,60 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
             documento_ancora_secao: str | None = None,
             documento_ancora_fonte: str | None = None,
             permitir_complemento_nao_jurisprudencial: bool = False,
-            **kwargs
+            **kwargs,
         ) -> str:
             """
             Executa busca vetorial no Supabase.
-            
+
             Args:
                 query: Consulta em linguagem natural
                 tipo: Filtro por tipo de documento
                 area: Filtro por área jurídica
                 disciplina: Filtro por disciplina (se não fornecido, tenta obter do contexto)
-                
+
             Returns:
                 Resultados formatados da busca vetorial
             """
             # Extrair query de kwargs se necessário
             if not query and kwargs:
-                query = kwargs.get('query', '')
-                tipo = kwargs.get('tipo', tipo)
-                area = kwargs.get('area', area)
-                disciplina = kwargs.get('disciplina', disciplina)
-                documento_ancora_id = kwargs.get('documento_ancora_id', documento_ancora_id)
-                documento_ancora_titulo = kwargs.get('documento_ancora_titulo', documento_ancora_titulo)
-                documento_ancora_secao = kwargs.get('documento_ancora_secao', documento_ancora_secao)
-                documento_ancora_fonte = kwargs.get('documento_ancora_fonte', documento_ancora_fonte)
+                query = kwargs.get("query", "")
+                tipo = kwargs.get("tipo", tipo)
+                area = kwargs.get("area", area)
+                disciplina = kwargs.get("disciplina", disciplina)
+                documento_ancora_id = kwargs.get("documento_ancora_id", documento_ancora_id)
+                documento_ancora_titulo = kwargs.get(
+                    "documento_ancora_titulo", documento_ancora_titulo
+                )
+                documento_ancora_secao = kwargs.get(
+                    "documento_ancora_secao", documento_ancora_secao
+                )
+                documento_ancora_fonte = kwargs.get(
+                    "documento_ancora_fonte", documento_ancora_fonte
+                )
                 permitir_complemento_nao_jurisprudencial = kwargs.get(
-                    'permitir_complemento_nao_jurisprudencial',
+                    "permitir_complemento_nao_jurisprudencial",
                     permitir_complemento_nao_jurisprudencial,
                 )
-            
+
             if not query or len(query.strip()) < 3:
                 return "ERRO: Forneça uma consulta válida com pelo menos 3 caracteres."
-            
+
             # Tentar obter disciplina e documento-âncora do contexto se não fornecidos
             try:
                 from .resilient_tools import get_tool_context
+
                 contexto = get_tool_context()
                 if not disciplina:
                     disciplina = contexto.get("disciplina_atual")
-                documento_ancora_id = (
-                    documento_ancora_id or contexto.get("documento_ancora_id")
+                documento_ancora_id = documento_ancora_id or contexto.get("documento_ancora_id")
+                documento_ancora_titulo = documento_ancora_titulo or contexto.get(
+                    "documento_ancora_titulo"
                 )
-                documento_ancora_titulo = (
-                    documento_ancora_titulo or contexto.get("documento_ancora_titulo")
+                documento_ancora_secao = documento_ancora_secao or contexto.get(
+                    "documento_ancora_secao"
                 )
-                documento_ancora_secao = (
-                    documento_ancora_secao or contexto.get("documento_ancora_secao")
-                )
-                documento_ancora_fonte = (
-                    documento_ancora_fonte or contexto.get("documento_ancora_fonte")
+                documento_ancora_fonte = documento_ancora_fonte or contexto.get(
+                    "documento_ancora_fonte"
                 )
                 permitir_complemento_nao_jurisprudencial = bool(
                     permitir_complemento_nao_jurisprudencial
@@ -373,35 +369,36 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
             def normalizar_valor(val: str | None) -> str | None:
                 if not val:
                     return None
-                
+
                 # 1. Limpeza básica: remover espaços extras
                 val = " ".join(val.strip().split())
-                
+
                 # 2. Tentar encontrar match case-insensitive nas matérias oficiais
                 try:
                     from ..config.constants import MATERIAS_OPCOES
+
                     for opcao in MATERIAS_OPCOES:
                         if val.lower() == opcao.lower():
                             return opcao
                 except (ImportError, Exception):
                     pass
-                
+
                 return val
 
             # Aplicar normalização
             area = normalizar_valor(area)
             disciplina = normalizar_valor(disciplina)
-            
+
             # Sincronizar area e disciplina se um deles estiver vazio
             if not area and disciplina:
                 area = disciplina
             elif not disciplina and area:
                 disciplina = area
-            
+
             try:
                 # Gerar embedding da query
                 query_embedding = self._generate_embedding(query)
-                
+
                 # Buscar no Supabase usando RPC (função match_legal_documents)
                 results = self._search_vectors(
                     query_embedding,
@@ -416,18 +413,18 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                         permitir_complemento_nao_jurisprudencial
                     ),
                 )
-                
+
                 # Se nenhum resultado com filtros, apenas logar (NÃO fazer fallback sem filtro de área)
                 if not results and (area or disciplina) and LOGGER_AVAILABLE:
                     global_logger.warning(
-                            f"⚠️ RAG: Nenhum documento encontrado com filtros (area={area}, disciplina={disciplina}). "
-                            f"Não será feito fallback sem filtro de área para evitar contaminação entre matérias."
-                        )
-                
+                        f"⚠️ RAG: Nenhum documento encontrado com filtros (area={area}, disciplina={disciplina}). "
+                        f"Não será feito fallback sem filtro de área para evitar contaminação entre matérias."
+                    )
+
                 # Armazenar resultados brutos para captura pela camada de observabilidade
                 self._last_results = results or []
                 self._last_query = query
-                
+
                 # Observabilidade: Logar documentos encontrados
                 if LOGGER_AVAILABLE and results:
                     docs_found = []
@@ -435,29 +432,31 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                         meta = r.get("metadata", {})
                         doc_info = f"{meta.get('document_name', 'Desconhecido')}"
                         docs_found.append(doc_info)
-                    
+
                     # Log detalhado para auditoria visível nos logs
                     documentos_str = ", ".join(docs_found[:3])
                     if len(docs_found) > 3:
-                        documentos_str += f" e mais {len(docs_found)-3}"
-                    
+                        documentos_str += f" e mais {len(docs_found) - 3}"
+
                     global_logger.info(
                         f"[RAG AUDIT] {len(results)} docs p/ '{query[:50]}...': [{documentos_str}]",
-                        extra={"documents_used": docs_found, "query": query}
+                        extra={"documents_used": docs_found, "query": query},
                     )
                 elif LOGGER_AVAILABLE:
-                    global_logger.warning(f"🔍 RAG: Nenhum documento encontrado para query: '{query[:50]}...'")
+                    global_logger.warning(
+                        f"🔍 RAG: Nenhum documento encontrado para query: '{query[:50]}...'"
+                    )
 
                 # Formatar resultados
                 return self._format_results(results, query)
-                
+
             except ValueError as e:
                 return f"ERRO DE CONFIGURAÇÃO: {str(e)}"
             except Exception as e:
                 return f"ERRO NA BUSCA: {str(e)}"
-        
+
         def _search_vectors(
-            self, 
+            self,
             query_embedding: list[float],
             tipo: str | None = None,
             area: str | None = None,
@@ -470,7 +469,7 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
         ) -> list[dict[str, Any]]:
             """
             Executa busca vetorial no Supabase.
-            
+
             Usa a função RPC match_legal_documents para busca por similaridade.
             """
             client = self._get_supabase_client()
@@ -514,17 +513,13 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                     {
                         "query_embedding": query_embedding,
                         "match_count": fetch_count,
-                        "filter": metadata_filter_com_ancora if metadata_filter_com_ancora else {}
-                    }
+                        "filter": metadata_filter_com_ancora if metadata_filter_com_ancora else {},
+                    },
                 ).execute()
-                
+
                 results = response.data or []
 
-                if (
-                    not results
-                    and anchor_filter
-                    and not permitir_complemento_nao_jurisprudencial
-                ):
+                if not results and anchor_filter and not permitir_complemento_nao_jurisprudencial:
                     # Some RPC deployments only support a small subset of metadata
                     # filters. Retry without the anchor filter, but keep the area
                     # filter and enforce the anchor in the post-filter below.
@@ -534,14 +529,14 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                             "query_embedding": query_embedding,
                             "match_count": fetch_count,
                             "filter": metadata_filter if metadata_filter else {},
-                        }
+                        },
                     ).execute()
                     results = response.data or []
-                
+
             except Exception:
                 # Fallback: busca direta na tabela (menos eficiente)
                 results = self._search_direct(query_embedding, tipo, area, disciplina)
-            
+
             # Filtro pós-busca por área: garantir que apenas documentos da área correta sejam retornados.
             # Defesa em profundidade: o banco real expõe area_direito (uppercase) e alguns docs antigos
             # podem ter area. Checamos ambos com normalização case-insensitive.
@@ -621,8 +616,7 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                             )
                         )
                     blocked_docs = [
-                        f"{item['document']} ({item['tipo']})"
-                        for item in blocked_by_anchor[:5]
+                        f"{item['document']} ({item['tipo']})" for item in blocked_by_anchor[:5]
                     ]
                     global_logger.info(
                         "⚓ [RAG] Auditoria de âncora: "
@@ -634,67 +628,64 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                     )
 
                 results = filtered_by_anchor
-            
+
             # Limitar ao max_results após filtragem
-            return results[:self.max_results]
-        
+            return results[: self.max_results]
+
         def _search_direct(
             self,
             query_embedding: list[float],
             tipo: str | None = None,
             area: str | None = None,
-            disciplina: str | None = None
+            disciplina: str | None = None,
         ) -> list[dict[str, Any]]:
             """
             Busca direta na tabela (fallback se RPC não existir).
-            
+
             Nota: Esta busca é menos eficiente que a RPC.
             """
             client = self._get_supabase_client()
-            
+
             # Buscar todos os documentos e calcular similaridade no cliente
             # Isso é um fallback e não deve ser usado em produção com muitos docs
             query = client.table(self.table_name).select("*")
-            
+
             # Limitar resultados
             response = query.limit(100).execute()
-            
+
             if not response.data:
                 return []
-            
+
             # Calcular similaridade (cosine) e ordenar
             results_with_score = []
             for doc in response.data:
                 if doc.get("embedding"):
                     score = self._cosine_similarity(query_embedding, doc["embedding"])
                     if score >= self.min_similarity:
-                        results_with_score.append({
-                            **doc,
-                            "similarity": score
-                        })
-            
+                        results_with_score.append({**doc, "similarity": score})
+
             # Ordenar por similaridade. O limite final é aplicado depois dos
             # filtros de área e documento-âncora.
             results_with_score.sort(key=lambda x: x["similarity"], reverse=True)
             return results_with_score
-        
+
         def _cosine_similarity(self, vec1: list[float], vec2: list[float]) -> float:
             """Calcula similaridade de cosseno entre dois vetores."""
             import math
-            
+
             dot_product = sum(a * b for a, b in zip(vec1, vec2, strict=True))
             norm1 = math.sqrt(sum(a * a for a in vec1))
             norm2 = math.sqrt(sum(b * b for b in vec2))
-            
+
             if norm1 == 0 or norm2 == 0:
                 return 0.0
-            
+
             return dot_product / (norm1 * norm2)
-        
+
         def _format_results(self, results: list[dict[str, Any]], query: str) -> str:
             """
             Formata resultados para retorno ao agente.
-            
+
             Inclui fonte obrigatória em cada resultado.
             """
             if not results:
@@ -707,10 +698,10 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                             legislação ou jurisprudência específica sobre este tema no padrão de resposta.
                             Limite-se a princípios gerais ou indique que requer pesquisa adicional.
                         """
-            
+
             formatted = f"=== BUSCA RAG: '{query}' ===\n\n"
             formatted += f"📚 {len(results)} DOCUMENTOS ENCONTRADOS\n\n"
-            
+
             for i, result in enumerate(results, 1):
                 metadata = result.get("metadata", {})
 
@@ -723,7 +714,9 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                 area = metadata.get("area") or metadata.get("area_direito", "")
                 disciplina_doc = metadata.get("disciplina", "")
                 secao = metadata.get("secao_documento", "")
-                fonte = metadata.get("source_file") or metadata.get("source", "Fonte não identificada")
+                fonte = metadata.get("source_file") or metadata.get(
+                    "source", "Fonte não identificada"
+                )
                 link = metadata.get("link_caso", "")
                 resumo = metadata.get("resumo_query", "")
                 similarity = result.get("similarity", 0)
@@ -749,7 +742,7 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
                     formatted += f"📝 RESUMO: {resumo}\n"
                 formatted += f"📊 RELEVÂNCIA: {similarity:.1%}\n"
                 formatted += f"\n📝 CONTEÚDO:\n{content}\n\n"
-            
+
             formatted += """
 === INSTRUÇÕES DE USO (RAG) ===
 ✅ Você PODE citar os dispositivos e precedentes listados acima
@@ -757,21 +750,24 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
 ❌ NÃO cite dispositivos que NÃO aparecem nesta busca
 ❌ REGRA CRÍTICA: Verifique a "ÁREA" ou "DISCIPLINA DO DOC" de cada resultado acima. Se PERTENCER A UMA DISCIPLINA DIFERENTE do seu contexto atual, IGNORE TOTALMENTE o documento. Ele foi retornado por engano no fallback e não deve ser usado.
 """
-            
+
             return formatted
 
 
 elif not CREWAI_AVAILABLE:
+
     class SupabaseVectorTool:
         """Versão dummy quando CrewAI não está disponível."""
+
         def __init__(self, *args, **kwargs):
             raise ImportError("CrewAI não está instalado. Execute: pip install crewai")
 
 elif not SUPABASE_AVAILABLE:
+
     class SupabaseVectorTool:
         """Versão dummy quando Supabase não está disponível."""
+
         def __init__(self, *args, **kwargs):
             raise ImportError(
-                "Supabase ou OpenAI não está instalado. "
-                "Execute: pip install supabase openai"
+                "Supabase ou OpenAI não está instalado. Execute: pip install supabase openai"
             )

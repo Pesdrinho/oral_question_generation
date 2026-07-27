@@ -26,14 +26,12 @@ from .rag_references import ReferenciaRAG, ReferenciasRAGCollection
 __all__ = [
     # Base models
     "QuesitoCriterio",
-    "QuesitosFixos", 
+    "QuesitosFixos",
     "QuesitoPergunta",
     "TopicoAvaliacao",
-    
     # Crew outputs
     "QuestionCrewOutput",
     "AnswerCrewOutput",
-    
     # Flow models
     "FlowState",
     "FlowInput",
@@ -42,21 +40,17 @@ __all__ = [
     "ExecutionStep",
     "QuestaoFlowState",
     "ContextoExtraidoModel",
-    
     # Final output
     "QuestaoJuridica",
-    
     # RAG references
     "ReferenciaRAG",
     "ReferenciasRAGCollection",
-    
     # Error flags
     "ErrorSeverity",
     "ErrorSource",
     "ToolError",
     "ExecutionFlags",
     "FlowExecutionContext",
-
     # Inaceitabilidade (qualidade jurídica)
     "InaceitabilidadeCodigo",
     "Severidade",

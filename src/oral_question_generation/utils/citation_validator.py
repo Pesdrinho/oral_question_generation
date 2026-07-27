@@ -132,6 +132,7 @@ _PADROES_CITACAO: list[tuple[str, re.Pattern]] = [
 @dataclass
 class CitacaoEncontrada:
     """Uma citação extraída do padrão de resposta."""
+
     tipo: str
     texto_original: str
     texto_normalizado: str  # versão sem espaços extras / pontuação para matching
@@ -150,6 +151,7 @@ class CitacaoEncontrada:
 @dataclass
 class ResultadoVerificacao:
     """Resultado completo da verificação de citações."""
+
     total_citacoes: int = 0
     verificadas: int = 0
     nao_verificadas: int = 0
@@ -179,9 +181,7 @@ class ResultadoVerificacao:
             "nao_verificadas": self.nao_verificadas,
             "taxa_verificacao": round(self.taxa_verificacao, 3),
             "fontes_distintas_usadas": sorted(self.fontes_distintas_usadas),
-            "fontes_jurisprudenciais_usadas": sorted(
-                self.fontes_jurisprudenciais_usadas
-            ),
+            "fontes_jurisprudenciais_usadas": sorted(self.fontes_jurisprudenciais_usadas),
             "tipos_fontes_usadas": self.tipos_fontes_usadas,
             "mistura_fontes": self.mistura_fontes,
             "citacoes": [c.como_dict() for c in self.citacoes],

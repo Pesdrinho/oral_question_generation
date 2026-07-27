@@ -350,7 +350,6 @@ def questao_json_para_markdown(data: dict[str, Any]) -> str:
                 out.append(f"> - {m}\n")
         out.append("\n---\n\n")
 
-
     out.append(_h(2, "Identificação"))
     out.append(_kv("ID da questão", id_questao))
     out.append(_kv("Disciplina", disciplina))

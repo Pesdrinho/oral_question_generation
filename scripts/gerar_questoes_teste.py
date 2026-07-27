@@ -17,6 +17,7 @@ from pathlib import Path
 # Carregar .env (se python-dotenv estiver disponível)
 try:
     from dotenv import load_dotenv
+
     load_dotenv()
 except ImportError:
     pass

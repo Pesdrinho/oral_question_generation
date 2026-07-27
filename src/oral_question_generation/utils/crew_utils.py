@@ -13,14 +13,10 @@ from typing import Any, TypeVar
 
 from pydantic import BaseModel, ValidationError
 
-T = TypeVar('T', bound=BaseModel)
+T = TypeVar("T", bound=BaseModel)
 
 
-def extrair_resultado_crew(
-    crew_result,
-    model_class: type[T],
-    logger=None
-) -> T | None:
+def extrair_resultado_crew(crew_result, model_class: type[T], logger=None) -> T | None:
     """
     Extrai e valida resultado de uma crew usando Pydantic model.
 
@@ -80,16 +76,12 @@ def extrair_resultado_crew(
     return None
 
 
-def _extrair_pydantic_output(
-    crew_result,
-    model_class: type[T],
-    logger=None
-) -> T | None:
+def _extrair_pydantic_output(crew_result, model_class: type[T], logger=None) -> T | None:
     """
     Tenta extrair de crew_result.pydantic (versões mais antigas do CrewAI).
     """
     # Verificar atributo pydantic
-    if hasattr(crew_result, 'pydantic') and crew_result.pydantic is not None:
+    if hasattr(crew_result, "pydantic") and crew_result.pydantic is not None:
         try:
             pydantic_obj = crew_result.pydantic
             if isinstance(pydantic_obj, model_class):
@@ -109,11 +101,7 @@ def _extrair_pydantic_output(
     return None
 
 
-def _extrair_output_object(
-    crew_result,
-    model_class: type[T],
-    logger=None
-) -> T | None:
+def _extrair_output_object(crew_result, model_class: type[T], logger=None) -> T | None:
     """
     Tenta extrair de crew_result.output ou atributos diretos (CrewAI 0.118+).
 
@@ -121,27 +109,23 @@ def _extrair_output_object(
     em um objeto diretamente no resultado.
     """
     # Verificar se o resultado tem tasks_output
-    if hasattr(crew_result, 'tasks_output') and crew_result.tasks_output:
+    if hasattr(crew_result, "tasks_output") and crew_result.tasks_output:
         for task_output in crew_result.tasks_output:
             # Verificar pydantic no task_output
-            if (
-                hasattr(task_output, 'pydantic')
-                and isinstance(task_output.pydantic, model_class)
-            ):
+            if hasattr(task_output, "pydantic") and isinstance(task_output.pydantic, model_class):
                 if logger:
                     logger.info("Extraído de tasks_output[].pydantic")
                 return task_output.pydantic
             # Verificar output_pydantic
-            if (
-                hasattr(task_output, 'output_pydantic')
-                and isinstance(task_output.output_pydantic, model_class)
+            if hasattr(task_output, "output_pydantic") and isinstance(
+                task_output.output_pydantic, model_class
             ):
                 if logger:
                     logger.info("Extraído de tasks_output[].output_pydantic")
                 return task_output.output_pydantic
 
     # Verificar atributo output direto
-    if hasattr(crew_result, 'output'):
+    if hasattr(crew_result, "output"):
         output = crew_result.output
         if isinstance(output, model_class):
             if logger:
@@ -171,7 +155,7 @@ def _extrair_texto_bruto(result) -> str | None:
         Texto extraído ou None
     """
     # Tentar diferentes atributos comuns (ordem de prioridade)
-    atributos = ['raw', 'raw_output', 'output', 'content', 'text', 'result']
+    atributos = ["raw", "raw_output", "output", "content", "text", "result"]
 
     for attr in atributos:
         if hasattr(result, attr):
@@ -180,9 +164,9 @@ def _extrair_texto_bruto(result) -> str | None:
                 return str(value)
 
     # Verificar tasks_output para raw
-    if hasattr(result, 'tasks_output') and result.tasks_output:
+    if hasattr(result, "tasks_output") and result.tasks_output:
         for task_output in result.tasks_output:
-            if hasattr(task_output, 'raw') and task_output.raw:
+            if hasattr(task_output, "raw") and task_output.raw:
                 return str(task_output.raw)
 
     # Se for string diretamente
@@ -213,8 +197,8 @@ def _extrair_json_de_texto(texto: str) -> dict[str, Any] | None:
         return None
 
     # Remover blocos de código markdown
-    texto_limpo = re.sub(r'```json\s*|\s*```', '', texto)
-    texto_limpo = re.sub(r'```\s*|\s*```', '', texto_limpo)
+    texto_limpo = re.sub(r"```json\s*|\s*```", "", texto)
+    texto_limpo = re.sub(r"```\s*|\s*```", "", texto_limpo)
 
     # Tentar parse direto
     try:
@@ -225,8 +209,8 @@ def _extrair_json_de_texto(texto: str) -> dict[str, Any] | None:
     # Procurar por JSON entre chaves
     try:
         # Encontrar primeiro { e último }
-        start = texto_limpo.find('{')
-        end = texto_limpo.rfind('}') + 1
+        start = texto_limpo.find("{")
+        end = texto_limpo.rfind("}") + 1
 
         if start != -1 and end > start:
             json_str = texto_limpo[start:end]
@@ -236,8 +220,8 @@ def _extrair_json_de_texto(texto: str) -> dict[str, Any] | None:
 
     # Tentar encontrar array JSON
     try:
-        start = texto_limpo.find('[')
-        end = texto_limpo.rfind(']') + 1
+        start = texto_limpo.find("[")
+        end = texto_limpo.rfind("]") + 1
 
         if start != -1 and end > start:
             json_str = texto_limpo[start:end]
@@ -251,11 +235,7 @@ def _extrair_json_de_texto(texto: str) -> dict[str, Any] | None:
     return None
 
 
-def validar_output_crew(
-    output: BaseModel,
-    campos_obrigatorios: list,
-    logger=None
-) -> bool:
+def validar_output_crew(output: BaseModel, campos_obrigatorios: list, logger=None) -> bool:
     """
     Valida se um output da crew contém todos os campos obrigatórios.
 
@@ -300,10 +280,7 @@ def validar_output_crew(
     return True
 
 
-def criar_fallback_output(
-    model_class: type[T],
-    dados_fallback: dict[str, Any]
-) -> T:
+def criar_fallback_output(model_class: type[T], dados_fallback: dict[str, Any]) -> T:
     """
     Cria um output de fallback quando a crew falha.
 

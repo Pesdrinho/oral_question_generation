@@ -9,7 +9,4 @@ Este módulo contém todas as crews especializadas:
 from .answer_crew.answer_crew import AnswerCrew
 from .question_crew.question_crew import QuestionCrew
 
-__all__ = [
-    "QuestionCrew",
-    "AnswerCrew"
-] 
+__all__ = ["QuestionCrew", "AnswerCrew"]

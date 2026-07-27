@@ -6,10 +6,10 @@ termos proibidos que "respondem" a questão ou dão pistas de solução.
 
 Uso:
     from oral_question_generation.utils.enunciado_validator import EnunciadoValidator
-    
+
     validator = EnunciadoValidator()
     result = validator.validate(texto_apoio, perguntas)
-    
+
     if not result.is_valid:
         print(f"Enunciado inválido: {result.reasons}")
 """
@@ -21,10 +21,11 @@ from dataclasses import dataclass, field
 @dataclass
 class ValidationResult:
     """Resultado da validação do enunciado."""
+
     is_valid: bool
     reasons: list[str] = field(default_factory=list)
     problematic_terms: list[tuple[str, str]] = field(default_factory=list)
-    
+
     def add_violation(self, term: str, context: str, reason: str):
         """Adiciona uma violação encontrada."""
         self.is_valid = False
@@ -35,14 +36,14 @@ class ValidationResult:
 class EnunciadoValidator:
     """
     Validador de enunciados para questões jurídicas orais.
-    
+
     Verifica se o enunciado contém termos que:
     - Revelam a resposta
     - Citam dispositivos legais específicos
     - Mencionam jurisprudência específica
     - Dão pistas de solução
     """
-    
+
     # Termos conectivos que indicam conclusão/resposta
     TERMOS_CONCLUSIVOS = [
         "portanto",
@@ -55,7 +56,7 @@ class EnunciadoValidator:
         "destarte",
         "sendo assim",
     ]
-    
+
     # Termos que indicam aplicação/configuração (dão resposta)
     TERMOS_APLICACAO = [
         "configura",
@@ -69,7 +70,7 @@ class EnunciadoValidator:
         "deve-se aplicar",
         "cabe aplicar",
     ]
-    
+
     # Expressões de referência normativa
     TERMOS_REFERENCIA = [
         "nos termos",
@@ -82,7 +83,7 @@ class EnunciadoValidator:
         "consoante",
         "em conformidade",
     ]
-    
+
     # Tribunais e órgãos
     TRIBUNAIS = [
         r"\bSTF\b",
@@ -98,7 +99,7 @@ class EnunciadoValidator:
         "Tribunal Superior",
         "Tribunal Regional",
     ]
-    
+
     # Referências a dispositivos legais
     DISPOSITIVOS_LEGAIS = [
         r"\bart\.\s*\d+",
@@ -108,7 +109,7 @@ class EnunciadoValidator:
         r"\balínea\s+[a-z]",
         r"\bparágrafo\s+(único|\d+)",
     ]
-    
+
     # Referências a jurisprudência
     JURISPRUDENCIA = [
         r"\bTema\s*\d+",
@@ -126,7 +127,7 @@ class EnunciadoValidator:
         r"\brepercussão\s+geral",
         r"\brecursos?\s+repetitivos?",
     ]
-    
+
     # Termos que indicam solução
     TERMOS_SOLUCAO = [
         "deve-se alegar",
@@ -140,139 +141,124 @@ class EnunciadoValidator:
         "cite os",
         "aponte os",
     ]
-    
+
     def __init__(self, strict_mode: bool = True):
         """
         Inicializa o validador.
-        
+
         Args:
             strict_mode: Se True, aplica todas as regras. Se False, apenas as críticas.
         """
         self.strict_mode = strict_mode
         self._compile_patterns()
-    
+
     def _compile_patterns(self):
         """Compila padrões regex para performance."""
         flags = re.IGNORECASE
-        
+
         self.pattern_conclusivos = re.compile(
             r"\b(" + "|".join(self.TERMOS_CONCLUSIVOS) + r")\b", flags
         )
-        
+
         self.pattern_aplicacao = re.compile(
             r"\b(" + "|".join(self.TERMOS_APLICACAO) + r")\b", flags
         )
-        
+
         self.pattern_referencia = re.compile(
             r"\b(" + "|".join(self.TERMOS_REFERENCIA) + r")\b", flags
         )
-        
-        self.pattern_tribunais = re.compile(
-            "(" + "|".join(self.TRIBUNAIS) + ")", flags
-        )
-        
+
+        self.pattern_tribunais = re.compile("(" + "|".join(self.TRIBUNAIS) + ")", flags)
+
         self.pattern_dispositivos = re.compile(
             "(" + "|".join(self.DISPOSITIVOS_LEGAIS) + ")", flags
         )
-        
-        self.pattern_jurisprudencia = re.compile(
-            "(" + "|".join(self.JURISPRUDENCIA) + ")", flags
-        )
-        
-        self.pattern_solucao = re.compile(
-            r"\b(" + "|".join(self.TERMOS_SOLUCAO) + r")\b", flags
-        )
-    
-    def validate(
-        self, 
-        texto_apoio: str, 
-        perguntas: list[str] | None = None
-    ) -> ValidationResult:
+
+        self.pattern_jurisprudencia = re.compile("(" + "|".join(self.JURISPRUDENCIA) + ")", flags)
+
+        self.pattern_solucao = re.compile(r"\b(" + "|".join(self.TERMOS_SOLUCAO) + r")\b", flags)
+
+    def validate(self, texto_apoio: str, perguntas: list[str] | None = None) -> ValidationResult:
         """
         Valida o enunciado completo (texto de apoio + perguntas).
-        
+
         Args:
             texto_apoio: Texto de apoio da questão
             perguntas: Lista de perguntas (opcional)
-            
+
         Returns:
             ValidationResult com status e motivos de rejeição
         """
         result = ValidationResult(is_valid=True)
-        
+
         # Combinar texto para análise
         full_text = texto_apoio
         if perguntas:
             full_text += " " + " ".join(perguntas)
-        
+
         # Validar cada categoria
         self._check_pattern(
-            full_text, 
-            self.pattern_dispositivos, 
+            full_text,
+            self.pattern_dispositivos,
             "dispositivo legal",
             "Enunciado não deve citar artigos de lei específicos",
-            result
+            result,
         )
-        
+
         self._check_pattern(
-            full_text, 
-            self.pattern_tribunais, 
+            full_text,
+            self.pattern_tribunais,
             "tribunal",
             "Enunciado não deve mencionar tribunais específicos",
-            result
+            result,
         )
-        
+
         self._check_pattern(
-            full_text, 
-            self.pattern_jurisprudencia, 
+            full_text,
+            self.pattern_jurisprudencia,
             "jurisprudência",
             "Enunciado não deve citar súmulas, temas ou precedentes",
-            result
+            result,
         )
-        
+
         self._check_pattern(
-            full_text, 
-            self.pattern_aplicacao, 
+            full_text,
+            self.pattern_aplicacao,
             "termo de aplicação",
             "Enunciado não deve usar termos que indicam a resposta",
-            result
+            result,
         )
-        
+
         self._check_pattern(
-            full_text, 
-            self.pattern_solucao, 
+            full_text,
+            self.pattern_solucao,
             "indicação de solução",
             "Enunciado não deve indicar a solução esperada",
-            result
+            result,
         )
-        
+
         if self.strict_mode:
             self._check_pattern(
-                full_text, 
-                self.pattern_conclusivos, 
+                full_text,
+                self.pattern_conclusivos,
                 "termo conclusivo",
                 "Evite termos conclusivos que sugerem resposta",
-                result
+                result,
             )
-            
+
             # Verificar referências normativas no texto de apoio (não nas perguntas)
             self._check_pattern(
-                texto_apoio, 
-                self.pattern_referencia, 
+                texto_apoio,
+                self.pattern_referencia,
                 "referência normativa",
                 "Evite expressões de referência a normas no texto de apoio",
-                result
+                result,
             )
-        
+
         return result
-    
+
     def _check_pattern(
-        self, 
-        text: str, 
-        pattern: re.Pattern, 
-        category: str,
-        reason: str,
-        result: ValidationResult
+        self, text: str, pattern: re.Pattern, category: str, reason: str, result: ValidationResult
     ):
         """Verifica um padrão no texto e registra violações."""
         matches = pattern.finditer(text)
@@ -281,53 +267,51 @@ class EnunciadoValidator:
             start = max(0, match.start() - 50)
             end = min(len(text), match.end() + 50)
             context = text[start:end]
-            
+
             result.add_violation(
                 term=match.group(),
                 context=f"...{context}...",
-                reason=f"{reason}: '{match.group()}'"
+                reason=f"{reason}: '{match.group()}'",
             )
-    
+
     def validate_and_suggest(
-        self, 
-        texto_apoio: str, 
-        perguntas: list[str] | None = None
+        self, texto_apoio: str, perguntas: list[str] | None = None
     ) -> tuple[ValidationResult, list[str]]:
         """
         Valida e sugere correções para o enunciado.
-        
+
         Args:
             texto_apoio: Texto de apoio da questão
             perguntas: Lista de perguntas (opcional)
-            
+
         Returns:
             Tupla com (ValidationResult, lista de sugestões)
         """
         result = self.validate(texto_apoio, perguntas)
         suggestions = []
-        
+
         if not result.is_valid:
             for term, _context in result.problematic_terms:
                 suggestion = self._get_suggestion(term)
                 if suggestion:
                     suggestions.append(f"'{term}' → {suggestion}")
-        
+
         return result, suggestions
-    
+
     def _get_suggestion(self, term: str) -> str | None:
         """Retorna sugestão de substituição para termo problemático."""
         term_lower = term.lower()
-        
+
         # Sugestões para termos conclusivos
         if term_lower in ["portanto", "logo", "assim"]:
             return "Remova ou use: 'Diante disso, pergunta-se:'"
-        
+
         # Sugestões para termos de aplicação
         if "configura" in term_lower:
             return "Descreva apenas os fatos, sem qualificar juridicamente"
         if "aplica-se" in term_lower:
             return "Remova - deixe para o candidato identificar a norma aplicável"
-        
+
         # Sugestões para referências
         if term_lower.startswith("art"):
             return "Não cite artigos específicos no enunciado"
@@ -335,27 +319,23 @@ class EnunciadoValidator:
             return "Não cite jurisprudência específica no enunciado"
         if any(t in term_lower for t in ["stf", "stj", "tst"]):
             return "Não mencione tribunais específicos no enunciado"
-        
+
         return "Considere remover este termo do enunciado"
 
 
 def validate_enunciado(
-    texto_apoio: str,
-    perguntas: list[str] | None = None,
-    strict: bool = True
+    texto_apoio: str, perguntas: list[str] | None = None, strict: bool = True
 ) -> ValidationResult:
     """
     Função de conveniência para validar enunciado.
-    
+
     Args:
         texto_apoio: Texto de apoio da questão
         perguntas: Lista de perguntas
         strict: Usar modo estrito
-        
+
     Returns:
         ValidationResult
     """
     validator = EnunciadoValidator(strict_mode=strict)
     return validator.validate(texto_apoio, perguntas)
-
-

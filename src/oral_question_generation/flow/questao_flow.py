@@ -138,15 +138,21 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         # Salvar no state tipado
         self.state.question_output = question_output
         self.logger.info("Question Crew concluída")
-        
+
         # Validar se RAG foi usado na Question Crew
         rag_results_after_question = get_rag_results()
         if not rag_results_after_question:
-            self.logger.warning("⚠️ Question Crew NÃO usou busca RAG! Isto será registrado nas flags.")
-            flags.add_warning("Question Crew não realizou busca RAG - texto de apoio sem base vetorial")
+            self.logger.warning(
+                "⚠️ Question Crew NÃO usou busca RAG! Isto será registrado nas flags."
+            )
+            flags.add_warning(
+                "Question Crew não realizou busca RAG - texto de apoio sem base vetorial"
+            )
         else:
-            total_docs = sum(len(r.get('results', [])) for r in rag_results_after_question)
-            self.logger.info(f"✅ Question Crew usou RAG: {len(rag_results_after_question)} consulta(s), {total_docs} documento(s)")
+            total_docs = sum(len(r.get("results", [])) for r in rag_results_after_question)
+            self.logger.info(
+                f"✅ Question Crew usou RAG: {len(rag_results_after_question)} consulta(s), {total_docs} documento(s)"
+            )
 
         # Seleção do documento-âncora (estratégia da fonte única).
         # Ativada por padrão. Setar USE_DOCUMENT_ANCHOR=false para desligar
@@ -176,7 +182,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             "1_question_crew",
             inputs={"disciplina": self.state.disciplina, "id_materia": self.state.id_materia},
             outputs=question_output,
-            metadata={"flags": flags.get_error_summary()}
+            metadata={"flags": flags.get_error_summary()},
         )
 
         return question_output
@@ -204,9 +210,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 # Extrair contexto jurídico
                 self.logger.info("Extraindo contexto jurídico do texto de apoio...")
                 contexto_dataclass = extrair_contexto_juridico(
-                    texto_apoio=texto_apoio,
-                    perguntas=perguntas,
-                    disciplina=self.state.disciplina
+                    texto_apoio=texto_apoio, perguntas=perguntas, disciplina=self.state.disciplina
                 )
 
                 # Converter dataclass para Pydantic model
@@ -217,7 +221,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                     entidades_mencionadas=contexto_dataclass.entidades_mencionadas,
                     query_sugerida_rag=contexto_dataclass.query_sugerida_rag,
                     query_sugerida_web=contexto_dataclass.query_sugerida_web,
-                    disciplina_atual=self.state.disciplina
+                    disciplina_atual=self.state.disciplina,
                 )
 
                 self.logger.info(f"Temas identificados: {contexto_model.temas_principais}")
@@ -243,15 +247,17 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
 
         # Log step
         self.step_debugger.log_step(
-            "2_context_extraction", 
-            inputs={"texto_apoio": self.state.question_output.texto_apoio if self.state.question_output else None}, 
+            "2_context_extraction",
+            inputs={
+                "texto_apoio": self.state.question_output.texto_apoio
+                if self.state.question_output
+                else None
+            },
             outputs=contexto_model,
-            metadata={"flags": flags.get_error_summary()}
+            metadata={"flags": flags.get_error_summary()},
         )
 
         return contexto_model
-
-
 
     @listen(extrair_contexto_para_busca)
     def gerar_respostas_avaliacao(self, contexto: ContextoExtraidoModel):
@@ -279,17 +285,23 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 "query_sugerida_rag": contexto_dict.get("query_sugerida_rag", ""),
                 "query_sugerida_web": contexto_dict.get("query_sugerida_web", ""),
                 # Contexto RAG da etapa anterior (Question Crew)
-                "contexto_rag_anterior": self._formatar_contexto_rag_anterior()
+                "contexto_rag_anterior": self._formatar_contexto_rag_anterior(),
             }
 
             # DEBUG: Log dos dados passados
             self.logger.info("=== DADOS PASSADOS PARA ANSWER CREW ===")
             self.logger.info(f"Disciplina: {self.state.disciplina}")
-            self.logger.info(f"Texto de apoio: {question_output_dict.get('texto_apoio', 'N/A')[:100]}...")
-            self.logger.info(f"Perguntas formatadas: {question_output_dict.get('perguntas_formatadas', 'N/A')[:100]}...")
+            self.logger.info(
+                f"Texto de apoio: {question_output_dict.get('texto_apoio', 'N/A')[:100]}..."
+            )
+            self.logger.info(
+                f"Perguntas formatadas: {question_output_dict.get('perguntas_formatadas', 'N/A')[:100]}..."
+            )
             self.logger.info(f"Temas: {contexto_dict.get('temas_principais', 'N/A')}")
             self.logger.info(f"Palavras-chave: {contexto_dict.get('palavras_chave', 'N/A')}")
-            self.logger.info(f"Contexto RAG anterior: {'SIM' if crew_inputs['contexto_rag_anterior'] else 'NÃO disponível'}")
+            self.logger.info(
+                f"Contexto RAG anterior: {'SIM' if crew_inputs['contexto_rag_anterior'] else 'NÃO disponível'}"
+            )
             self.logger.info("========================================")
 
             # Registrar quantidade de RAG results antes da Answer Crew
@@ -298,17 +310,11 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             result = answer_crew.crew().kickoff(inputs=crew_inputs)
 
             # Processar resultado
-            answer_output = extrair_resultado_crew(
-                result,
-                AnswerCrewOutput,
-                self.logger
-            )
+            answer_output = extrair_resultado_crew(result, AnswerCrewOutput, self.logger)
 
             # Fallback se extração falhar
             if not answer_output or not validar_output_crew(
-                answer_output,
-                ['padrao_resposta'],
-                self.logger
+                answer_output, ["padrao_resposta"], self.logger
             ):
                 self.logger.warning("Usando fallback para Answer Crew")
                 flags.add_warning("Answer Crew usou fallback - output não estruturado")
@@ -340,7 +346,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 source=ErrorSource.ANSWER_CREW,
                 message=f"Erro ao executar Answer Crew: {error_msg}",
                 severity=ErrorSeverity.ERROR,
-                details=error_details
+                details=error_details,
             )
 
             # Usar fallback
@@ -350,7 +356,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         # Salvar no state tipado
         self.state.answer_output = answer_output
         self.logger.info("Answer Crew concluída")
-        
+
         # Validar se RAG foi usado na Answer Crew
         rag_after_answer = get_rag_results()
         answer_rag_count = len(rag_after_answer) - rag_before_answer
@@ -371,15 +377,15 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 )
         else:
             self.logger.info(f"✅ Answer Crew usou RAG: {answer_rag_count} nova(s) consulta(s)")
-        
+
         # Log step
         self.step_debugger.log_step(
-            "3_answer_crew", 
-            inputs=crew_inputs, 
+            "3_answer_crew",
+            inputs=crew_inputs,
             outputs=answer_output,
-            metadata={"flags": flags.get_error_summary()}
+            metadata={"flags": flags.get_error_summary()},
         )
-        
+
         return answer_output
 
     @listen(gerar_respostas_avaliacao)
@@ -398,16 +404,14 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         if not perguntas or len(perguntas) != 2:
             perguntas = [
                 "Discorra sobre os principais aspectos da matéria.",
-                "Analise a aplicação prática dos institutos jurídicos."
+                "Analise a aplicação prática dos institutos jurídicos.",
             ]
             flags.add_warning("Perguntas padrão utilizadas - perguntas originais inválidas")
 
         try:
             self.logger.info("Gerando quesitos específicos...")
             referencias_ancora = self._obter_referencias_documento_ancora()
-            conteudo_ancora = "\n\n".join(
-                ref.get("content", "") for ref in referencias_ancora
-            )
+            conteudo_ancora = "\n\n".join(ref.get("content", "") for ref in referencias_ancora)
             documento_ancora = (
                 self.state.documento_ancora_referencia
                 or self.state.documento_ancora_titulo
@@ -418,12 +422,10 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 perguntas=perguntas,
                 disciplina=self.state.disciplina,
                 texto_apoio=texto_apoio,
-                padrao_resposta=(
-                    answer_output.padrao_resposta if answer_output else None
-                ),
+                padrao_resposta=(answer_output.padrao_resposta if answer_output else None),
                 documento_ancora=documento_ancora,
                 conteudo_ancora=conteudo_ancora or None,
-                logger=self.logger
+                logger=self.logger,
             )
         except Exception as e:
             self.logger.error(f"Erro ao gerar quesitos: {e}")
@@ -432,15 +434,15 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
 
         # Salvar no state tipado
         self.state.quesitos_especificos = quesitos_especificos
-        
+
         # Log step
         self.step_debugger.log_step(
-            "4_quesitos_especificos", 
-            inputs={"perguntas": perguntas, "texto_apoio": texto_apoio}, 
+            "4_quesitos_especificos",
+            inputs={"perguntas": perguntas, "texto_apoio": texto_apoio},
             outputs=quesitos_especificos,
-            metadata={"flags": flags.get_error_summary()}
+            metadata={"flags": flags.get_error_summary()},
         )
-        
+
         return quesitos_especificos
 
     @listen(gerar_quesitos_especificos)
@@ -450,11 +452,11 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
 
         try:
             self.logger.info("Formatando questão final...")
-            
+
             # Coletar referências RAG acumuladas durante a execução
             referencias_rag = self._coletar_referencias_rag()
             self.state.referencias_rag = referencias_rag
-            
+
             questao_final = formatar_questao_juridica_deterministicamente(
                 question_output=self.state.question_output,
                 answer_output=self.state.answer_output,
@@ -483,7 +485,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 source=ErrorSource.FORMATTER,
                 message=f"Erro ao formatar questão: {error_msg}",
                 severity=ErrorSeverity.CRITICAL,
-                details=error_details
+                details=error_details,
             )
             questao_final = None
 
@@ -501,14 +503,15 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         else:
             self.logger.info("Questão final formatada com sucesso")
 
-
-
         # Log step final
         self.step_debugger.log_step(
-            "5_final_output", 
-            inputs={"state": "final_state_aggregation"}, 
+            "5_final_output",
+            inputs={"state": "final_state_aggregation"},
             outputs=questao_final,
-            metadata={"flags": flags.get_error_summary(), "tempo_geracao": questao_final.tempo_geracao if questao_final else None}
+            metadata={
+                "flags": flags.get_error_summary(),
+                "tempo_geracao": questao_final.tempo_geracao if questao_final else None,
+            },
         )
 
         return questao_final
@@ -571,9 +574,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         self.logger.info(
             f"⚓ Documento-âncora selecionado: '{ancora_id}' | tipo={tipo} | similaridade={_sim:.1%}"
         )
-        flags.add_warning(
-            f"Documento-âncora ativo: '{ancora_id[:80]}' (tipo={tipo})"
-        )
+        flags.add_warning(f"Documento-âncora ativo: '{ancora_id[:80]}' (tipo={tipo})")
 
     def _montar_contexto_ferramentas(
         self,
@@ -631,9 +632,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             )
 
         # Detectar RAG não utilizado — bloqueante por padrão
-        total_consultas = (
-            referencias_rag.total_consultas_realizadas if referencias_rag else 0
-        )
+        total_consultas = referencias_rag.total_consultas_realizadas if referencias_rag else 0
         if total_consultas == 0:
             colecao.adicionar(
                 codigo=InaceitabilidadeCodigo.RAG_NOT_USED,
@@ -661,12 +660,10 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             )
             if resultado_citacoes.citacoes_nao_verificadas:
                 nao_verificadas = ", ".join(
-                    c.texto_original
-                    for c in resultado_citacoes.citacoes_nao_verificadas[:5]
+                    c.texto_original for c in resultado_citacoes.citacoes_nao_verificadas[:5]
                 )
                 self.logger.warning(
-                    "📋 Citation Validator: citações não verificadas no RAG: "
-                    f"{nao_verificadas}"
+                    f"📋 Citation Validator: citações não verificadas no RAG: {nao_verificadas}"
                 )
         except Exception as e:
             self.logger.warning(f"Citation Validator falhou: {e}")
@@ -683,9 +680,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                     if questao_final and questao_final.padrao_resposta
                     else ""
                 ),
-                quesitos_especificos=(
-                    questao_final.quesitos_especificos if questao_final else []
-                ),
+                quesitos_especificos=(questao_final.quesitos_especificos if questao_final else []),
                 referencias_rag=referencias_rag,
             )
             if not resultado_escopo.is_valid:
@@ -717,9 +712,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         questao_final.auditoria_qualidade = {
             "enunciado_limpo": flags.enunciado_validation_passed,
             "citacoes": resultado_citacoes.como_dict() if resultado_citacoes else None,
-            "escopo_documental": (
-                resultado_escopo.as_dict() if resultado_escopo else None
-            ),
+            "escopo_documental": (resultado_escopo.as_dict() if resultado_escopo else None),
             "inaceitabilidades_resumo": colecao.resumo(),
             "total_referencias_rag": (
                 referencias_rag.total_documentos_recuperados if referencias_rag else 0
@@ -729,21 +722,15 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             ),
             "documento_ancora": getattr(self.state, "documento_ancora_titulo", None),
             "documento_ancora_id": getattr(self.state, "documento_ancora_id", None),
-            "documento_ancora_referencia": getattr(
-                self.state, "documento_ancora_referencia", None
-            ),
-            "documento_ancora_fonte": getattr(
-                self.state, "documento_ancora_fonte", None
-            ),
+            "documento_ancora_referencia": getattr(self.state, "documento_ancora_referencia", None),
+            "documento_ancora_fonte": getattr(self.state, "documento_ancora_fonte", None),
             "tipo_documento_alvo": getattr(self.state, "tipo_documento_alvo", None),
         }
 
         # Computar veredicto agora que tudo está preenchido
         try:
             questao_final.auditoria_qualidade["veredicto"] = questao_final.veredicto
-            questao_final.auditoria_qualidade["motivos_veredicto"] = (
-                questao_final.motivos_veredicto
-            )
+            questao_final.auditoria_qualidade["motivos_veredicto"] = questao_final.motivos_veredicto
         except Exception:
             pass
 
@@ -788,24 +775,15 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         """
         try:
             question_crew = QuestionCrew()
-            crew_inputs = {
-                "disciplina": self.state.disciplina,
-                "id_materia": self.state.id_materia
-            }
+            crew_inputs = {"disciplina": self.state.disciplina, "id_materia": self.state.id_materia}
 
             self.logger.info("Executando Question Crew...")
             result = question_crew.crew().kickoff(inputs=crew_inputs)
 
-            question_output = extrair_resultado_crew(
-                result,
-                QuestionCrewOutput,
-                self.logger
-            )
+            question_output = extrair_resultado_crew(result, QuestionCrewOutput, self.logger)
 
             if not question_output or not validar_output_crew(
-                question_output,
-                ['disciplina', 'texto_apoio', 'perguntas'],
-                self.logger
+                question_output, ["disciplina", "texto_apoio", "perguntas"], self.logger
             ):
                 self.logger.warning("Usando fallback para Question Crew")
                 flags.add_warning("Question Crew usou fallback - output não estruturado")
@@ -822,7 +800,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 source=ErrorSource.QUESTION_CREW,
                 message=f"Erro ao executar Question Crew: {error_msg}",
                 severity=ErrorSeverity.ERROR,
-                details=error_details
+                details=error_details,
             )
 
             return self._create_fallback_question_output()
@@ -830,27 +808,27 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
     def _coletar_referencias_rag(self) -> ReferenciasRAGCollection:
         """
         Coleta e estrutura todas as referências RAG acumuladas durante a execução.
-        
+
         Lê os resultados brutos do store global de captura RAG e constrói
         uma ReferenciasRAGCollection para auditoria.
-        
+
         Returns:
             ReferenciasRAGCollection com todas as referências capturadas
         """
         rag_data = get_rag_results()
         collection = ReferenciasRAGCollection()
-        
+
         if not rag_data:
             self.logger.info("📚 Nenhuma referência RAG capturada para esta questão")
             return collection
-        
+
         for entry in rag_data:
             query = entry.get("query", "")
             results = entry.get("results", [])
             collection.adicionar_resultados(query, results)
-        
+
         self.logger.info(collection.resumo_auditoria())
-        
+
         return collection
 
     def _formatar_contexto_rag_anterior(self) -> str:
@@ -955,7 +933,9 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 linhas.append("")
 
         if modo_ancora and not emitido_algum:
-            linhas.append("(Nenhum trecho do documento-âncora foi recuperado nas consultas registradas.)")
+            linhas.append(
+                "(Nenhum trecho do documento-âncora foi recuperado nas consultas registradas.)"
+            )
 
         return "\n".join(linhas)
 
@@ -1038,16 +1018,13 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             self.state.documento_ancora_fonte,
         ]
         ja_citado = any(
-            ref and ref.strip().lower() in padrao.lower()
-            for ref in referencias_candidatas
+            ref and ref.strip().lower() in padrao.lower() for ref in referencias_candidatas
         )
         if ja_citado:
             return answer_output
 
         answer_output.padrao_resposta = f"{padrao.rstrip()}\n\n{bloco}"
         return answer_output
-
-
 
     def _create_fallback_question_output(self) -> QuestionCrewOutput:
         """Cria output de fallback para Question Crew.
@@ -1062,8 +1039,8 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             tipo_texto_apoio="situação hipotética",
             perguntas=[
                 f"Discorra sobre os principais aspectos de {self.state.disciplina}.",
-                f"Analise a aplicação prática dos institutos de {self.state.disciplina}."
-            ]
+                f"Analise a aplicação prática dos institutos de {self.state.disciplina}.",
+            ],
         )
 
     def _create_fallback_answer_output(self) -> AnswerCrewOutput:
@@ -1077,8 +1054,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         # Se temos perguntas, tentar personalizar
         if self.state.question_output and self.state.question_output.perguntas:
             padrao = self._gerar_padrao_personalizado(
-                self.state.disciplina,
-                self.state.question_output.perguntas
+                self.state.disciplina, self.state.question_output.perguntas
             )
 
         return AnswerCrewOutput.model_construct(padrao_resposta=padrao)
@@ -1090,17 +1066,17 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         for pergunta in perguntas:
             pergunta_lower = pergunta.lower()
 
-            if any(word in pergunta_lower for word in ['analise', 'analyze']):
+            if any(word in pergunta_lower for word in ["analise", "analyze"]):
                 elementos_esperados.append("análise crítica dos institutos jurídicos")
-            if any(word in pergunta_lower for word in ['princípio', 'principle']):
+            if any(word in pergunta_lower for word in ["princípio", "principle"]):
                 elementos_esperados.append("demonstração dos princípios fundamentais")
-            if any(word in pergunta_lower for word in ['aplicação', 'application', 'aplique']):
+            if any(word in pergunta_lower for word in ["aplicação", "application", "aplique"]):
                 elementos_esperados.append("aplicação prática ao caso concreto")
-            if any(word in pergunta_lower for word in ['responsabilidade', 'liability']):
+            if any(word in pergunta_lower for word in ["responsabilidade", "liability"]):
                 elementos_esperados.append("identificação dos elementos da responsabilidade")
-            if any(word in pergunta_lower for word in ['procedimento', 'process']):
+            if any(word in pergunta_lower for word in ["procedimento", "process"]):
                 elementos_esperados.append("conhecimento dos procedimentos legais")
-            if any(word in pergunta_lower for word in ['direito', 'lei', 'legal']):
+            if any(word in pergunta_lower for word in ["direito", "lei", "legal"]):
                 elementos_esperados.append("fundamentação legal adequada")
 
         if not elementos_esperados:
@@ -1122,10 +1098,11 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             "Direito Processual Civil": "O candidato deve demonstrar conhecimento dos institutos processuais, compreensão dos procedimentos judiciais e aplicação adequada das normas processuais.",
             "Direito Penal": "O candidato deve demonstrar conhecimento da teoria geral do crime, compreensão dos tipos penais e aplicação adequada das normas penais.",
             "Direito Tributário": "O candidato deve demonstrar conhecimento do sistema tributário nacional, compreensão das espécies tributárias e aplicação adequada da legislação fiscal.",
-            "Direito do Trabalho": "O candidato deve demonstrar conhecimento das relações de trabalho, compreensão dos direitos trabalhistas e aplicação adequada da legislação laboral."
+            "Direito do Trabalho": "O candidato deve demonstrar conhecimento das relações de trabalho, compreensão dos direitos trabalhistas e aplicação adequada da legislação laboral.",
         }
 
-        return padroes.get(disciplina,
+        return padroes.get(
+            disciplina,
             f"O candidato deve demonstrar conhecimento dos institutos fundamentais de {disciplina}, "
-            "capacidade de análise jurídica e aplicação adequada das normas às situações práticas."
+            "capacidade de análise jurídica e aplicação adequada das normas às situações práticas.",
         )

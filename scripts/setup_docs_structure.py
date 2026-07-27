@@ -26,10 +26,10 @@ MATERIAS = constants.MATERIAS
 def normalizar_nome_pasta(disciplina: str) -> str:
     """
     Normaliza o nome da disciplina para nome de pasta.
-    
+
     Args:
         disciplina: Nome da disciplina (ex: "Direito Constitucional")
-        
+
     Returns:
         Nome normalizado (ex: "Direito_Constitucional")
     """
@@ -41,25 +41,25 @@ def setup_docs_structure():
     # Caminho para pasta docs
     docs_dir = Path(__file__).parent.parent / "src" / "docs"
     docs_dir.mkdir(exist_ok=True)
-    
+
     print(f"Criando estrutura de pastas em: {docs_dir}")
     print(f"Total de disciplinas: {len(MATERIAS)}\n")
-    
+
     pastas_criadas = []
     pastas_existentes = []
-    
+
     for disciplina in MATERIAS:
         # Normalizar nome (remover espaços)
         nome_pasta = normalizar_nome_pasta(disciplina)
         pasta_disciplina = docs_dir / nome_pasta
-        
+
         # Criar pasta se não existir
         if not pasta_disciplina.exists():
             pasta_disciplina.mkdir(exist_ok=True)
             pastas_criadas.append(disciplina)
         else:
             pastas_existentes.append(disciplina)
-        
+
         # Criar README.md em cada pasta
         readme = pasta_disciplina / "README.md"
         if not readme.exists():
@@ -85,19 +85,19 @@ Esta pasta contém documentos jurídicos de {disciplina} que serão vetorizados 
 Os documentos serão automaticamente associados à disciplina "{disciplina}" através dos metadados.
 """
             readme.write_text(readme_content, encoding="utf-8")
-    
+
     # Relatório
     print("=" * 60)
     if pastas_criadas:
         print(f"✅ {len(pastas_criadas)} pastas criadas:")
         for disciplina in pastas_criadas:
             print(f"   - {normalizar_nome_pasta(disciplina)}")
-    
+
     if pastas_existentes:
         print(f"\n📁 {len(pastas_existentes)} pastas já existiam:")
         for disciplina in pastas_existentes:
             print(f"   - {normalizar_nome_pasta(disciplina)}")
-    
+
     print("\n" + "=" * 60)
     print("✅ Estrutura de pastas criada com sucesso!")
     print("\nPróximo passo: Adicione documentos nas pastas e execute:")
@@ -106,4 +106,3 @@ Os documentos serão automaticamente associados à disciplina "{disciplina}" atr
 
 if __name__ == "__main__":
     setup_docs_structure()
-

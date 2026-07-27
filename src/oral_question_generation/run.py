@@ -21,12 +21,16 @@ def exibir_resultado(resultado):
 
         # Verificar se quesitos_fixos tem dados
         try:
-            quesitos_fixos_count = len(questao.quesitos_fixos) if hasattr(questao.quesitos_fixos, '__len__') else 5
+            quesitos_fixos_count = (
+                len(questao.quesitos_fixos) if hasattr(questao.quesitos_fixos, "__len__") else 5
+            )
         except (TypeError, AttributeError):
             quesitos_fixos_count = 5  # Valor padrão
 
         try:
-            quesitos_especificos_count = len(questao.quesitos_especificos) if questao.quesitos_especificos else 0
+            quesitos_especificos_count = (
+                len(questao.quesitos_especificos) if questao.quesitos_especificos else 0
+            )
         except (TypeError, AttributeError):
             quesitos_especificos_count = 0
 
@@ -36,13 +40,14 @@ def exibir_resultado(resultado):
         print(f"⚙️  Quesitos Específicos: {quesitos_especificos_count}")
 
         # Informações de arquivo
-        arquivo_salvo = resultado.execution_info.get('arquivo_salvo')
+        arquivo_salvo = resultado.execution_info.get("arquivo_salvo")
         if arquivo_salvo:
             print(f"💾 Arquivo: {arquivo_salvo}")
 
         # Tempo de execução
         tempo = resultado.flow_metadata.execution_time_seconds
         print(f"⏱️  Tempo: {tempo:.2f}s")
+
 
 def main(flow_input):
     """Executa geração de questão com FlowInput fornecido."""
@@ -61,12 +66,10 @@ def main(flow_input):
         print(f"\n❌ ERRO: {str(e)}")
         return 1
 
+
 if __name__ == "__main__":
     disciplina = "Direito Constitucional"
-    
-    flow_input = FlowInput(
-        disciplina=disciplina,
-        environment="prod"
-    )
-    
+
+    flow_input = FlowInput(disciplina=disciplina, environment="prod")
+
     exit(main(flow_input))

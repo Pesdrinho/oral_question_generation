@@ -24,12 +24,11 @@ class ReferenciaRAG(BaseModel):
     - query_utilizada: mostra a consulta que originou o resultado
     - metadados: dados brutos adicionais do Supabase para rastreabilidade completa
     """
+
     documento_nome: str = Field(
         description="Nome do documento recuperado (ex: 'CF_1988_Titulo_II.pdf')"
     )
-    documento_fonte: str = Field(
-        description="Caminho ou URL do arquivo original no Supabase"
-    )
+    documento_fonte: str = Field(description="Caminho ou URL do arquivo original no Supabase")
     tipo_documento: str = Field(
         description="Tipo do documento: 'lei', 'jurisprudencia', 'doutrina', etc."
     )
@@ -37,60 +36,36 @@ class ReferenciaRAG(BaseModel):
         description="Trecho do conteúdo efetivamente retornado pelo RAG"
     )
     score_similaridade: float = Field(
-        description="Score de similaridade vetorial (0.0 a 1.0)",
-        ge=0.0,
-        le=1.0
+        description="Score de similaridade vetorial (0.0 a 1.0)", ge=0.0, le=1.0
     )
-    query_utilizada: str = Field(
-        description="Query de busca que originou este resultado"
-    )
+    query_utilizada: str = Field(description="Query de busca que originou este resultado")
     metadados: dict[str, Any] = Field(
         default_factory=dict,
-        description="Metadados brutos retornados pelo Supabase para rastreabilidade"
+        description="Metadados brutos retornados pelo Supabase para rastreabilidade",
     )
 
     # Campos opcionais de metadata expandida
     artigo: str | None = Field(
-        default=None,
-        description="Artigo específico referenciado no documento (ex: 'Art. 5º')"
+        default=None, description="Artigo específico referenciado no documento (ex: 'Art. 5º')"
     )
     tribunal: str | None = Field(
-        default=None,
-        description="Tribunal de origem, se jurisprudência (ex: 'STF', 'STJ')"
+        default=None, description="Tribunal de origem, se jurisprudência (ex: 'STF', 'STJ')"
     )
     area_juridica: str | None = Field(
-        default=None,
-        description="Área jurídica do documento (ex: 'Direito Civil')"
+        default=None, description="Área jurídica do documento (ex: 'Direito Civil')"
     )
-    disciplina: str | None = Field(
-        default=None,
-        description="Disciplina associada ao documento"
-    )
+    disciplina: str | None = Field(default=None, description="Disciplina associada ao documento")
     # Campos do schema legal_documents
-    titulo_caso: str | None = Field(
-        default=None,
-        description="Título do caso/documento jurídico"
-    )
+    titulo_caso: str | None = Field(default=None, description="Título do caso/documento jurídico")
     referencia_caso: str | None = Field(
-        default=None,
-        description="Referência oficial do caso (ex: 'RE 1.234.567/SP')"
+        default=None, description="Referência oficial do caso (ex: 'RE 1.234.567/SP')"
     )
-    tema: str | None = Field(
-        default=None,
-        description="Tema jurídico principal do documento"
-    )
-    ano: str | None = Field(
-        default=None,
-        description="Ano do documento/decisão"
-    )
+    tema: str | None = Field(default=None, description="Tema jurídico principal do documento")
+    ano: str | None = Field(default=None, description="Ano do documento/decisão")
     secao_documento: str | None = Field(
-        default=None,
-        description="Seção do documento de onde o chunk foi extraído"
+        default=None, description="Seção do documento de onde o chunk foi extraído"
     )
-    link_caso: str | None = Field(
-        default=None,
-        description="Link para o caso/documento original"
-    )
+    link_caso: str | None = Field(default=None, description="Link para o caso/documento original")
 
 
 class ReferenciasRAGCollection(BaseModel):
@@ -103,28 +78,21 @@ class ReferenciasRAGCollection(BaseModel):
     - Verificação de quais fontes efetivamente influenciaram a resposta
     - Rastreamento de todas as queries executadas
     """
+
     referencias: list[ReferenciaRAG] = Field(
-        default_factory=list,
-        description="Lista de todas as referências individuais recuperadas"
+        default_factory=list, description="Lista de todas as referências individuais recuperadas"
     )
     total_consultas_realizadas: int = Field(
-        default=0,
-        description="Número total de consultas RAG executadas"
+        default=0, description="Número total de consultas RAG executadas"
     )
     total_documentos_recuperados: int = Field(
-        default=0,
-        description="Número total de documentos recuperados em todas as consultas"
+        default=0, description="Número total de documentos recuperados em todas as consultas"
     )
     consultas_realizadas: list[str] = Field(
-        default_factory=list,
-        description="Lista de todas as queries RAG executadas"
+        default_factory=list, description="Lista de todas as queries RAG executadas"
     )
 
-    def adicionar_resultados(
-        self,
-        query: str,
-        resultados_brutos: list[dict[str, Any]]
-    ) -> None:
+    def adicionar_resultados(self, query: str, resultados_brutos: list[dict[str, Any]]) -> None:
         """
         Adiciona resultados de uma consulta RAG à coleção.
 
@@ -152,8 +120,10 @@ class ReferenciasRAGCollection(BaseModel):
                 tipo_documento = tipo_por_identidade
 
             referencia = ReferenciaRAG(
-                documento_nome=metadata.get("titulo_caso") or metadata.get("document_name", "Documento não identificado"),
-                documento_fonte=metadata.get("source_file") or metadata.get("source", "Fonte não identificada"),
+                documento_nome=metadata.get("titulo_caso")
+                or metadata.get("document_name", "Documento não identificado"),
+                documento_fonte=metadata.get("source_file")
+                or metadata.get("source", "Fonte não identificada"),
                 tipo_documento=tipo_documento,
                 conteudo_recuperado=resultado.get("content", ""),
                 score_similaridade=resultado.get("similarity", 0.0),
@@ -183,7 +153,7 @@ class ReferenciasRAGCollection(BaseModel):
         linhas = [
             f"📚 RAG: {self.total_documentos_recuperados} documento(s) em "
             f"{self.total_consultas_realizadas} consulta(s)",
-            ""
+            "",
         ]
         for i, ref in enumerate(self.referencias, 1):
             linhas.append(

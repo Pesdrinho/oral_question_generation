@@ -7,4 +7,4 @@ métricas de performance e salvamento de dados intermediários.
 
 from .flow_logger import FlowLogger
 
-__all__ = ["FlowLogger"] 
+__all__ = ["FlowLogger"]
