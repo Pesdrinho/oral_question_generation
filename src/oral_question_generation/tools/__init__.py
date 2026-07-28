@@ -56,11 +56,13 @@ try:
         ResilientWebSearchTool,
         clear_rag_results,
         clear_tool_context,
+        clear_web_results,
         # Factory function
         create_resilient_tools,
-        # Funções de captura RAG para observabilidade
+        # Funções de captura RAG/Web para observabilidade
         get_rag_results,
         get_tool_context,
+        get_web_results,
         # Funções de gerenciamento de contexto
         set_tool_context,
     )
@@ -78,6 +80,8 @@ except ImportError as e:
     clear_tool_context = None
     get_rag_results = None
     clear_rag_results = None
+    get_web_results = None
+    clear_web_results = None
     RESILIENT_TOOLS_AVAILABLE = False
 
 # Exportar apenas ferramentas disponíveis
@@ -108,6 +112,8 @@ if RESILIENT_TOOLS_AVAILABLE:
             "clear_tool_context",
             "get_rag_results",
             "clear_rag_results",
+            "get_web_results",
+            "clear_web_results",
         ]
     )
 

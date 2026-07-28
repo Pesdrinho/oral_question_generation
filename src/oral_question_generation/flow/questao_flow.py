@@ -21,7 +21,13 @@ from ..models.inaceitabilidade import (
     Severidade,
 )
 from ..models.rag_references import ReferenciasRAGCollection
-from ..tools import clear_rag_results, clear_tool_context, get_rag_results, set_tool_context
+from ..tools import (
+    clear_rag_results,
+    clear_tool_context,
+    get_rag_results,
+    get_web_results,
+    set_tool_context,
+)
 from ..utils.citation_validator import validar_citacoes
 from ..utils.context_extractor import (
     extrair_contexto_juridico,
@@ -34,6 +40,7 @@ from ..utils.document_classifier import (
 from ..utils.document_scope_validator import validar_escopo_documental
 from ..utils.enunciado_validator import EnunciadoValidator
 from ..utils.step_debugger import StepDebugger
+from .exceptions import EssentialStepFailedError
 
 
 class QuestaoFlow(Flow[QuestaoFlowState]):
@@ -312,30 +319,46 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             # Processar resultado
             answer_output = extrair_resultado_crew(result, AnswerCrewOutput, self.logger)
 
-            # Fallback se extração falhar
+            # Sem padrão de resposta não há questão: abortar em vez de inventar.
             if not answer_output or not validar_output_crew(
                 answer_output, ["padrao_resposta"], self.logger
             ):
-                self.logger.warning("Usando fallback para Answer Crew")
-                flags.add_warning("Answer Crew usou fallback - output não estruturado")
-                answer_output = self._create_fallback_answer_output()
+                self.logger.error("Answer Crew devolveu output inválido — abortando")
+                flags.add_error(
+                    source=ErrorSource.ANSWER_CREW,
+                    message="Answer Crew devolveu output não estruturado ou incompleto",
+                    severity=ErrorSeverity.CRITICAL,
+                )
+                raise EssentialStepFailedError(
+                    "Answer Crew", "output não estruturado ou padrão de resposta ausente"
+                )
 
-            # Safety net: check word count even after Pydantic validation passed
-            if answer_output and answer_output.padrao_resposta:
-                word_count = len(answer_output.padrao_resposta.split())
-                if word_count < self._MIN_PADRAO_RESPOSTA_WORDS:
-                    self.logger.warning(
-                        f"⚠️ padrao_resposta com apenas {word_count} palavras "
-                        f"(mínimo: {self._MIN_PADRAO_RESPOSTA_WORDS}). Usando fallback."
-                    )
-                    flags.add_warning(
-                        f"Answer Crew gerou padrao_resposta curto ({word_count} palavras). Fallback utilizado."
-                    )
-                    answer_output = self._create_fallback_answer_output()
+            # Rede de segurança: o contrato Pydantic pode passar e ainda assim o
+            # texto ser curto demais para servir de padrão de resposta.
+            word_count = len(answer_output.padrao_resposta.split())
+            if word_count < self._MIN_PADRAO_RESPOSTA_WORDS:
+                self.logger.error(
+                    f"padrao_resposta com apenas {word_count} palavras "
+                    f"(mínimo: {self._MIN_PADRAO_RESPOSTA_WORDS}) — abortando"
+                )
+                flags.add_error(
+                    source=ErrorSource.ANSWER_CREW,
+                    message=(
+                        f"Answer Crew gerou padrao_resposta curto ({word_count} palavras, "
+                        f"mínimo {self._MIN_PADRAO_RESPOSTA_WORDS})"
+                    ),
+                    severity=ErrorSeverity.CRITICAL,
+                )
+                raise EssentialStepFailedError(
+                    "Answer Crew", f"padrão de resposta com apenas {word_count} palavras"
+                )
 
             # Garantia determinística: o padrão de resposta deve trazer a
             # referência escrita do material usado como documento-âncora.
             answer_output = self._garantir_referencia_ancora_no_padrao(answer_output)
+
+        except EssentialStepFailedError:
+            raise
 
         except Exception as e:
             error_msg = str(e)
@@ -345,13 +368,11 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             flags.add_error(
                 source=ErrorSource.ANSWER_CREW,
                 message=f"Erro ao executar Answer Crew: {error_msg}",
-                severity=ErrorSeverity.ERROR,
+                severity=ErrorSeverity.CRITICAL,
                 details=error_details,
             )
 
-            # Usar fallback
-            answer_output = self._create_fallback_answer_output()
-            answer_output = self._garantir_referencia_ancora_no_padrao(answer_output)
+            raise EssentialStepFailedError("Answer Crew", error_msg) from e
 
         # Salvar no state tipado
         self.state.answer_output = answer_output
@@ -725,6 +746,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             "documento_ancora_referencia": getattr(self.state, "documento_ancora_referencia", None),
             "documento_ancora_fonte": getattr(self.state, "documento_ancora_fonte", None),
             "tipo_documento_alvo": getattr(self.state, "tipo_documento_alvo", None),
+            "fontes_web": self._resumir_fontes_web(),
         }
 
         # Computar veredicto agora que tudo está preenchido
@@ -733,6 +755,37 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             questao_final.auditoria_qualidade["motivos_veredicto"] = questao_final.motivos_veredicto
         except Exception:
             pass
+
+    def _resumir_fontes_web(self) -> dict:
+        """
+        Resume o conteúdo web que chegou ao LLM, para auditoria.
+
+        Fica fora de `total_consultas_rag` e de `referencias_rag` de propósito:
+        busca web não é fonte verificada e não pode validar citação jurídica
+        nem satisfazer o gate RAG_NOT_USED. Serve para responder, ao revisar
+        uma citação suspeita, se ela tem origem plausível em algum snippet.
+        """
+        entradas = get_web_results()
+        paginas: list[dict] = []
+
+        for entrada in entradas:
+            query = entrada.get("query", "")
+            for resultado in entrada.get("results", []):
+                metadata = resultado.get("metadata", {}) or {}
+                paginas.append(
+                    {
+                        "query": query,
+                        "titulo": metadata.get("titulo_caso", ""),
+                        "url": metadata.get("link_caso") or metadata.get("source", ""),
+                        "trecho": (resultado.get("content", "") or "")[:300],
+                    }
+                )
+
+        return {
+            "total_consultas_web": len(entradas),
+            "total_paginas_web": len(paginas),
+            "paginas": paginas,
+        }
 
     def _montar_texto_auditavel_para_citacoes(self, questao_final) -> str:
         """
@@ -785,11 +838,20 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             if not question_output or not validar_output_crew(
                 question_output, ["disciplina", "texto_apoio", "perguntas"], self.logger
             ):
-                self.logger.warning("Usando fallback para Question Crew")
-                flags.add_warning("Question Crew usou fallback - output não estruturado")
-                return self._create_fallback_question_output()
+                self.logger.error("Question Crew devolveu output inválido — abortando")
+                flags.add_error(
+                    source=ErrorSource.QUESTION_CREW,
+                    message="Question Crew devolveu output não estruturado ou incompleto",
+                    severity=ErrorSeverity.CRITICAL,
+                )
+                raise EssentialStepFailedError(
+                    "Question Crew", "output não estruturado ou campos obrigatórios ausentes"
+                )
 
             return question_output
+
+        except EssentialStepFailedError:
+            raise
 
         except Exception as e:
             error_msg = str(e)
@@ -799,11 +861,11 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             flags.add_error(
                 source=ErrorSource.QUESTION_CREW,
                 message=f"Erro ao executar Question Crew: {error_msg}",
-                severity=ErrorSeverity.ERROR,
+                severity=ErrorSeverity.CRITICAL,
                 details=error_details,
             )
 
-            return self._create_fallback_question_output()
+            raise EssentialStepFailedError("Question Crew", error_msg) from e
 
     def _coletar_referencias_rag(self) -> ReferenciasRAGCollection:
         """
@@ -1026,83 +1088,8 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         answer_output.padrao_resposta = f"{padrao.rstrip()}\n\n{bloco}"
         return answer_output
 
-    def _create_fallback_question_output(self) -> QuestionCrewOutput:
-        """Cria output de fallback para Question Crew.
-
-        Uses model_construct() to skip Pydantic validation since fallback
-        content is intentionally minimal and already flagged as degraded.
-        """
-        return QuestionCrewOutput.model_construct(
-            id_materia=self.state.id_materia or "MAT001",
-            disciplina=self.state.disciplina or "Direito Civil",
-            texto_apoio=f"Situação hipotética para avaliação oral em {self.state.disciplina}.",
-            tipo_texto_apoio="situação hipotética",
-            perguntas=[
-                f"Discorra sobre os principais aspectos de {self.state.disciplina}.",
-                f"Analise a aplicação prática dos institutos de {self.state.disciplina}.",
-            ],
-        )
-
-    def _create_fallback_answer_output(self) -> AnswerCrewOutput:
-        """Cria output de fallback para Answer Crew.
-
-        Uses model_construct() to skip Pydantic validation since fallback
-        content is intentionally minimal and already flagged as degraded.
-        """
-        padrao = self._gerar_padrao_disciplina(self.state.disciplina)
-
-        # Se temos perguntas, tentar personalizar
-        if self.state.question_output and self.state.question_output.perguntas:
-            padrao = self._gerar_padrao_personalizado(
-                self.state.disciplina, self.state.question_output.perguntas
-            )
-
-        return AnswerCrewOutput.model_construct(padrao_resposta=padrao)
-
-    def _gerar_padrao_personalizado(self, disciplina: str, perguntas: list) -> str:
-        """Gera padrão de resposta personalizado baseado nas perguntas."""
-        elementos_esperados = []
-
-        for pergunta in perguntas:
-            pergunta_lower = pergunta.lower()
-
-            if any(word in pergunta_lower for word in ["analise", "analyze"]):
-                elementos_esperados.append("análise crítica dos institutos jurídicos")
-            if any(word in pergunta_lower for word in ["princípio", "principle"]):
-                elementos_esperados.append("demonstração dos princípios fundamentais")
-            if any(word in pergunta_lower for word in ["aplicação", "application", "aplique"]):
-                elementos_esperados.append("aplicação prática ao caso concreto")
-            if any(word in pergunta_lower for word in ["responsabilidade", "liability"]):
-                elementos_esperados.append("identificação dos elementos da responsabilidade")
-            if any(word in pergunta_lower for word in ["procedimento", "process"]):
-                elementos_esperados.append("conhecimento dos procedimentos legais")
-            if any(word in pergunta_lower for word in ["direito", "lei", "legal"]):
-                elementos_esperados.append("fundamentação legal adequada")
-
-        if not elementos_esperados:
-            return self._gerar_padrao_disciplina(disciplina)
-
-        padrao = f"O candidato deve demonstrar: {', '.join(elementos_esperados)}. "
-        padrao += f"A resposta deve evidenciar conhecimento sólido de {disciplina}, "
-        padrao += "capacidade de articulação lógica dos argumentos e aplicação adequada "
-        padrao += "dos institutos jurídicos ao contexto apresentado na questão."
-
-        return padrao
-
-    def _gerar_padrao_disciplina(self, disciplina: str) -> str:
-        """Gera padrão de resposta específico por disciplina."""
-        padroes = {
-            "Direito Civil": "O candidato deve demonstrar conhecimento dos institutos fundamentais do direito civil, capacidade de análise de relações jurídicas entre particulares e aplicação adequada das normas às situações concretas.",
-            "Direito Constitucional": "O candidato deve demonstrar conhecimento dos princípios constitucionais fundamentais, compreensão da estrutura do Estado e aplicação adequada dos direitos e garantias fundamentais.",
-            "Direito Administrativo": "O candidato deve demonstrar conhecimento dos princípios da administração pública, compreensão dos atos administrativos e aplicação adequada do regime jurídico-administrativo.",
-            "Direito Processual Civil": "O candidato deve demonstrar conhecimento dos institutos processuais, compreensão dos procedimentos judiciais e aplicação adequada das normas processuais.",
-            "Direito Penal": "O candidato deve demonstrar conhecimento da teoria geral do crime, compreensão dos tipos penais e aplicação adequada das normas penais.",
-            "Direito Tributário": "O candidato deve demonstrar conhecimento do sistema tributário nacional, compreensão das espécies tributárias e aplicação adequada da legislação fiscal.",
-            "Direito do Trabalho": "O candidato deve demonstrar conhecimento das relações de trabalho, compreensão dos direitos trabalhistas e aplicação adequada da legislação laboral.",
-        }
-
-        return padroes.get(
-            disciplina,
-            f"O candidato deve demonstrar conhecimento dos institutos fundamentais de {disciplina}, "
-            "capacidade de análise jurídica e aplicação adequada das normas às situações práticas.",
-        )
+    # Os antigos `_create_fallback_question_output`, `_create_fallback_answer_output`,
+    # `_gerar_padrao_personalizado` e `_gerar_padrao_disciplina` foram removidos.
+    # Fabricavam enunciado, perguntas e padrão de resposta a partir do nome da
+    # disciplina — conteúdo jurídico sem lastro, que entrava no output final como
+    # se fosse gerado normalmente. Ver `flow/exceptions.py`.

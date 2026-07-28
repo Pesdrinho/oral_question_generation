@@ -4,6 +4,8 @@ import logging
 import os
 from datetime import datetime
 
+from .exceptions import SourceEmptyError, SourceTimeoutError, SourceUnavailableError
+
 # Configurar logger específico para websearch
 websearch_logger = logging.getLogger("websearch_tool")
 websearch_logger.setLevel(logging.INFO)
@@ -70,6 +72,12 @@ if CREWAI_AVAILABLE:
         Exemplo: buscar("jurisprudência direito trabalhista")
         """
         args_schema: type[BaseModel] = WebSearchInput
+
+        # Captura do último resultado, no mesmo contrato do SupabaseVectorTool.
+        # É o que permite ao wrapper resiliente saber se houve resultado real,
+        # sem inspecionar o texto devolvido ao agente.
+        _last_results: list[dict] = []
+        _last_query: str = ""
 
         def _run(self, *args, **kwargs) -> str:
             """
@@ -185,92 +193,135 @@ Exemplo: "jurisprudência direito trabalhista" """
                 )
                 return error_msg
 
-            # Tentar busca real ou simulada
-            api_key = os.getenv("SERPER_API_KEY")
-            has_api_key = bool(api_key)
+            # Cada execução começa sem resultado: nunca reaproveitar o anterior.
+            self._last_query = search_query
+            self._last_results = []
 
-            websearch_logger.info(f"[{execution_id}] API KEY DISPONÍVEL: {has_api_key}")
+            api_key = os.getenv("SERPER_API_KEY")
+
+            websearch_logger.info(f"[{execution_id}] API KEY DISPONÍVEL: {bool(api_key)}")
             websearch_logger.info(f"[{execution_id}] QUERY FINAL PROCESSADA: '{search_query}'")
 
             try:
                 if not api_key:
-                    websearch_logger.info(f"[{execution_id}] USANDO RESPOSTA SIMULADA")
-                    result = self._generate_simulated_response(search_query)
-                else:
-                    websearch_logger.info(f"[{execution_id}] EXECUTANDO BUSCA REAL")
-                    results = self._search_with_serper(search_query, api_key)
-                    websearch_logger.info(
-                        f"[{execution_id}] RESULTADOS OBTIDOS: {len(results)} itens"
+                    raise SourceUnavailableError(
+                        "Serper", search_query, "SERPER_API_KEY não configurada"
                     )
-                    result = self._format_simple_results(results, search_query)
 
-                # LOG: Snippet do resultado
-                result_snippet = result[:200] + "..." if len(result) > 200 else result
-                result_lines = result_snippet.replace("\n", " | ")
-                websearch_logger.info(f"[{execution_id}] RESULTADO (snippet): {result_lines}")
-                websearch_logger.info(
-                    f"[{execution_id}] TAMANHO TOTAL DO RESULTADO: {len(result)} caracteres"
-                )
-                websearch_logger.info(
-                    f"[{execution_id}] === WEBSEARCH TOOL FINALIZADA COM SUCESSO ==="
-                )
+                websearch_logger.info(f"[{execution_id}] EXECUTANDO BUSCA REAL")
+                results = self._search_with_serper(search_query, api_key)
+                websearch_logger.info(f"[{execution_id}] RESULTADOS OBTIDOS: {len(results)} itens")
 
+                self._last_results = self._normalizar_resultados(results, search_query)
+                result = self._format_simple_results(results, search_query)
+
+                websearch_logger.info(
+                    f"[{execution_id}] === WEBSEARCH TOOL FINALIZADA COM SUCESSO "
+                    f"({len(result)} chars) ==="
+                )
                 return result
 
-            except Exception as e:
-                error_msg = str(e)
-                websearch_logger.error(f"[{execution_id}] ERRO NA EXECUÇÃO: {error_msg}")
-                result = self._generate_simulated_response(search_query, error=error_msg)
-
-                # LOG: Snippet do resultado de erro
-                result_snippet = result[:200] + "..." if len(result) > 200 else result
-                result_lines = result_snippet.replace("\n", " | ")
-                websearch_logger.warning(
-                    f"[{execution_id}] RESULTADO DE ERRO (snippet): {result_lines}"
+            except SourceEmptyError as e:
+                websearch_logger.info(f"[{execution_id}] SEM RESULTADOS: {e}")
+                websearch_logger.info(
+                    f"[{execution_id}] === WEBSEARCH TOOL FINALIZADA SEM DADOS ==="
                 )
+                return self._bloco_sem_resultados(search_query)
+
+            except SourceUnavailableError as e:
+                websearch_logger.warning(f"[{execution_id}] FONTE INDISPONÍVEL: {e}")
+                websearch_logger.info(
+                    f"[{execution_id}] === WEBSEARCH TOOL FINALIZADA INDISPONÍVEL ==="
+                )
+                return self._bloco_indisponivel(search_query, e.detail or str(e))
+
+            except Exception as e:
+                websearch_logger.error(f"[{execution_id}] ERRO INESPERADO: {e}")
                 websearch_logger.info(
                     f"[{execution_id}] === WEBSEARCH TOOL FINALIZADA COM ERRO ==="
                 )
-
-                return result
+                return self._bloco_indisponivel(search_query, str(e))
 
         def _search_with_serper(self, query: str, api_key: str) -> list[dict]:
-            """Busca usando API Serper com tratamento robusto de erros."""
+            """
+            Consulta a API Serper.
+
+            Distingue indisponibilidade de resultado vazio, em vez de devolver
+            lista vazia para os dois casos.
+
+            Raises:
+                SourceTimeoutError: a API não respondeu no prazo.
+                SourceUnavailableError: erro de rede ou resposta HTTP de erro.
+                SourceEmptyError: a API respondeu sem resultados orgânicos.
+            """
+            import requests
+
+            url = "https://google.serper.dev/search"
+
+            # Query otimizada para conteúdo jurídico
+            enhanced_query = (
+                f"{query} site:stf.jus.br OR site:stj.jus.br "
+                "OR site:planalto.gov.br OR site:tst.jus.br"
+            )
+
+            websearch_logger.info(f"QUERY ENVIADA PARA API: {enhanced_query}")
+
+            payload = {"q": enhanced_query, "num": 2, "hl": "pt-br", "gl": "br"}
+            headers = {"X-API-KEY": api_key, "Content-Type": "application/json"}
+
             try:
-                import requests
-
-                url = "https://google.serper.dev/search"
-
-                # Query otimizada para conteúdo jurídico
-                enhanced_query = f"{query} site:stf.jus.br OR site:stj.jus.br OR site:planalto.gov.br OR site:tst.jus.br"
-
-                websearch_logger.info(f"QUERY ENVIADA PARA API: {enhanced_query}")
-
-                payload = {"q": enhanced_query, "num": 2, "hl": "pt-br", "gl": "br"}
-
-                headers = {"X-API-KEY": api_key, "Content-Type": "application/json"}
-
                 response = requests.post(url, headers=headers, data=json.dumps(payload), timeout=10)
                 response.raise_for_status()
-
                 data = response.json()
-                organic_results = data.get("organic", [])
+            except requests.Timeout as e:
+                websearch_logger.error(f"TIMEOUT NA API SERPER: {e}")
+                raise SourceTimeoutError("Serper", query, "tempo limite de 10s excedido") from e
+            except requests.RequestException as e:
+                websearch_logger.error(f"ERRO NA API SERPER: {e}")
+                raise SourceUnavailableError("Serper", query, str(e)) from e
+            except ValueError as e:  # JSON inválido
+                websearch_logger.error(f"RESPOSTA NÃO-JSON DA API SERPER: {e}")
+                raise SourceUnavailableError("Serper", query, f"resposta ilegível: {e}") from e
 
-                websearch_logger.info(f"API RESPONDEU COM {len(organic_results)} resultados")
+            organic_results = data.get("organic", [])
+            websearch_logger.info(f"API RESPONDEU COM {len(organic_results)} resultados")
 
-                return organic_results
+            if not organic_results:
+                raise SourceEmptyError("Serper", query)
 
-            except Exception as e:
-                websearch_logger.error(f"ERRO NA API SERPER: {str(e)}")
-                # Retornar lista vazia em qualquer erro
-                return []
+            return organic_results
+
+        def _normalizar_resultados(self, results: list[dict], query: str) -> list[dict]:
+            """
+            Converte resultados da Serper no mesmo formato dos resultados do RAG.
+
+            Permite que o conteúdo web seja registrado na trilha de auditoria.
+            O `similarity` é 0.0 de propósito: busca web não produz score
+            semântico, e forjar um faria o resultado parecer comparável a um
+            documento recuperado da base vetorial.
+            """
+            normalizados = []
+            for r in results[:2]:
+                link = r.get("link", "")
+                normalizados.append(
+                    {
+                        "content": r.get("snippet", ""),
+                        "similarity": 0.0,
+                        "metadata": {
+                            "tipo": "web",
+                            "origem": "web_search",
+                            "titulo_caso": r.get("title", ""),
+                            "source": link,
+                            "source_file": link,
+                            "link_caso": link,
+                            "query": query,
+                        },
+                    }
+                )
+            return normalizados
 
         def _format_simple_results(self, results: list[dict], query: str) -> str:
             """Formata resultados de forma simples - apenas conteúdo e fonte."""
-            if not results:
-                websearch_logger.warning("NENHUM RESULTADO ENCONTRADO - USANDO SIMULAÇÃO")
-                return self._generate_simulated_response(query)
-
             output = f"BUSCA: {query}\n\n"
             results_processed = 0
 
@@ -296,29 +347,39 @@ Exemplo: "jurisprudência direito trabalhista" """
             websearch_logger.info(f"RESULTADOS PROCESSADOS COM SUCESSO: {results_processed}")
             return output
 
-        def _generate_simulated_response(self, query: str, error: str = None) -> str:
-            """Gera resposta simulada quando API não está disponível."""
-            base_content = f"""BUSCA: {query}
+        def _bloco_sem_resultados(self, query: str) -> str:
+            """
+            Informa que a busca ocorreu e nada foi encontrado.
 
-[Página Web 1]
-Site: https://www.stf.jus.br/portal/jurisprudencia/
-Artigo: Jurisprudência STF - {query}
-Texto: Informações relevantes do Supremo Tribunal Federal sobre {query}. Este é um resultado simulado para demonstração.
---------------------------------------------------
+            Ausência de resultado é informação real e deve ser reportada como
+            tal — nunca preenchida com conteúdo inventado.
+            """
+            return f"""BUSCA WEB SEM RESULTADOS
 
-[Página Web 2]
-Site: https://www.stj.jus.br/sites/portalp/Inicio
-Artigo: Superior Tribunal de Justiça - {query}
-Texto: Decisões e orientações do STJ relacionadas a {query}. Resultado simulado para fins de teste.
---------------------------------------------------
+Consulta: "{query}"
 
-OBSERVAÇÃO: API de busca não configurada ou com erro."""
+A busca foi executada e não retornou nenhuma página.
 
-            if error:
-                base_content += f"\nERRO TÉCNICO: {error}"
+INSTRUÇÕES:
+1. NÃO invente páginas, notícias ou fontes para esta consulta
+2. NÃO cite legislação, súmulas ou precedentes com base nesta busca
+3. Prossiga apenas com o material já recuperado da base de conhecimento
+"""
 
-            websearch_logger.info("RESPOSTA SIMULADA GERADA")
-            return base_content
+        def _bloco_indisponivel(self, query: str, motivo: str) -> str:
+            """Informa que a fonte não pôde ser consultada, sem afirmar nada sobre o tema."""
+            return f"""BUSCA WEB INDISPONÍVEL
+
+Consulta: "{query}"
+Motivo: {motivo}
+
+A fonte não pôde ser consultada. Nada se sabe sobre o resultado desta busca.
+
+INSTRUÇÕES:
+1. NÃO invente páginas, notícias ou fontes para esta consulta
+2. NÃO cite legislação, súmulas ou precedentes com base nesta busca
+3. Prossiga apenas com o material já recuperado da base de conhecimento
+"""
 
 else:
     # Classe dummy se CrewAI não estiver disponível

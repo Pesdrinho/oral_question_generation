@@ -11,6 +11,7 @@ from ..models.final_output import QuestaoJuridica
 from ..models.flow_models import FlowInput, FlowMetadata, FlowOutput
 
 # Imports locais
+from .exceptions import FormattingFailedError
 from .questao_flow import QuestaoFlow
 
 # Configuração de output
@@ -131,72 +132,14 @@ class FlowManager:
             self.logger.info("Formatter output encontrado")
             return formatter_output
 
-        # Se não encontrou, tentar construir questão a partir dos dados disponíveis
-        self.logger.warning("Formatter output não encontrado, tentando construir questão")
-        return self._construir_questao_simples(flow, flow_input.disciplina, flow_input.id_materia)
-
-    def _construir_questao_simples(
-        self, flow: QuestaoFlow, disciplina: str, id_materia: str
-    ) -> QuestaoJuridica | None:
-        """Constrói questão simples a partir dos dados do flow."""
-
-        try:
-            from formatador_deterministico import formatar_questao_juridica_deterministicamente
-
-            # Extrair dados básicos do flow
-            question_output = None
-            answer_output = None
-            quesitos_especificos = []
-
-            if hasattr(flow, "_get_state_value"):
-                question_output = flow._get_state_value("question_output")
-                answer_output = flow._get_state_value("answer_output")
-                quesitos_especificos = flow._get_state_value("quesitos_especificos", [])
-
-            # Se temos dados básicos, tentar formatação
-            if question_output and answer_output:
-                self.logger.info("Formatando questão com dados disponíveis")
-                return formatar_questao_juridica_deterministicamente(
-                    question_output=question_output,
-                    answer_output=answer_output,
-                    quesitos_especificos=quesitos_especificos,
-                    disciplina=disciplina,
-                    id_materia=id_materia,
-                )
-
-            # Fallback absoluto
-            return self._criar_questao_fallback(disciplina, id_materia)
-
-        except Exception as e:
-            self.logger.error(f"Erro ao construir questão: {str(e)}")
-            return self._criar_questao_fallback(disciplina, id_materia)
-
-    def _criar_questao_fallback(self, disciplina: str, id_materia: str) -> QuestaoJuridica:
-        """Cria questão de fallback quando tudo falha."""
-
-        from quesitos_constantes import gerar_id_deterministico, obter_quesitos_fixos
-
-        timestamp = datetime.now()
-
-        return QuestaoJuridica(
-            id_questao=gerar_id_deterministico(disciplina, timestamp),
-            disciplina=disciplina,
-            id_materia=id_materia,
-            texto_apoio="Situação hipotética para avaliação oral na disciplina especificada.",
-            tipo_texto_apoio="situação hipotética",
-            perguntas=[
-                "Discorra sobre os principais aspectos da matéria, demonstrando conhecimento teórico e aplicação prática.",
-                "Analise as implicações jurídicas e a aplicação dos institutos na prática profissional.",
-            ],
-            padrao_resposta="O candidato deve demonstrar conhecimento dos conceitos fundamentais da disciplina, capacidade de articulação lógica e aplicação prática dos institutos jurídicos.",
-            quesitos_fixos=obter_quesitos_fixos(),
-            quesitos_especificos=[],
-            topicos_avaliacao=[],
-            data_geracao=timestamp,
-            versao_sistema="1.0.0",
-            validacao_estrutural=True,
-            tempo_geracao=None,
-            tokens_utilizados=None,
+        self.logger.error("Formatter output não encontrado — abortando execução")
+        # Sem `formatter_output` não há questão. O par
+        # `_construir_questao_simples`/`_criar_questao_fallback` que existia aqui
+        # devolvia uma questão placeholder — enunciado genérico, duas perguntas
+        # fixas e um padrão de resposta inventado — que subia pelo pipeline como
+        # se fosse conteúdo gerado. Falhar é a resposta correta.
+        raise FormattingFailedError(
+            "O flow terminou sem produzir a questão formatada (state.formatter_output vazio)."
         )
 
     def _salvar_questao_arquivo(self, questao: QuestaoJuridica, disciplina: str) -> str | None:
@@ -204,7 +147,7 @@ class FlowManager:
 
         try:
             # Criar diretório de outputs
-            output_dir = Path(OUTPUT_CONFIG.get("diretorio_outputs", "outputs"))
+            output_dir = Path(OUTPUT_CONFIG["diretorio_output"])
             output_dir.mkdir(exist_ok=True)
 
             # Gerar nome do arquivo

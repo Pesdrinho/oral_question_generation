@@ -98,6 +98,19 @@ def clear_tool_context():
 # Armazenamento global dos resultados RAG para observabilidade
 _RAG_RESULTS_STORE: list = []
 
+# Armazenamento global dos resultados de busca WEB.
+#
+# Deliberadamente separado do store do RAG. Antes, o conteúdo web chegava ao LLM
+# sem passar por lugar nenhum: era invisível para `ReferenciasRAGCollection`,
+# `validar_citacoes` e `validar_escopo_documental`. Agora fica registrado — mas
+# em um store próprio, por duas razões:
+#
+# 1. Somá-lo ao RAG inflaria `total_consultas_rag` e faria uma execução sem
+#    nenhuma consulta à base vetorial deixar de disparar o gate RAG_NOT_USED.
+# 2. Snippet de busca não é fonte verificada e não pode validar citação
+#    jurídica. Serve para observabilidade e diagnóstico de proveniência.
+_WEB_RESULTS_STORE: list = []
+
 
 def get_rag_results() -> list:
     """Retorna todos os resultados RAG capturados durante a execução."""
@@ -106,8 +119,25 @@ def get_rag_results() -> list:
 
 def clear_rag_results():
     """Limpa os resultados RAG capturados."""
-    global _RAG_RESULTS_STORE
+    global _RAG_RESULTS_STORE, _WEB_RESULTS_STORE
     _RAG_RESULTS_STORE = []
+    _WEB_RESULTS_STORE = []
+
+
+def get_web_results() -> list:
+    """
+    Retorna os resultados de busca web capturados durante a execução.
+
+    Cada item é `{"query": str, "results": [...]}`, no mesmo formato dos
+    resultados do RAG, para permitir auditoria do que chegou ao LLM.
+    """
+    return _WEB_RESULTS_STORE.copy()
+
+
+def clear_web_results():
+    """Limpa os resultados web capturados."""
+    global _WEB_RESULTS_STORE
+    _WEB_RESULTS_STORE = []
 
 
 def get_fallback_response(tool_name: str, query: str, error: str) -> str:
@@ -442,17 +472,32 @@ if CREWAI_AVAILABLE:
             try:
                 result = self._inner_tool._run(query=query, **kwargs)
 
-                # Log do resultado
+                # Sucesso é medido pelos resultados capturados, não por inspeção
+                # do texto. A heurística anterior procurava "RESULTADO" e a
+                # ausência de "simulado" — e nunca casava, porque o bloco
+                # simulado escrevia "[Página Web 1]". O resultado prático era
+                # `used_web_sources` permanentemente falso.
+                raw_results = getattr(self._inner_tool, "_last_results", []) or []
                 result_len = len(result) if result else 0
-                has_results = (
-                    "RESULTADO" in result and "simulado" not in result.lower() if result else False
-                )
                 logger.info(
-                    f"[WebSearch] ✅ Resultado recebido ({result_len} chars, sucesso={has_results})"
+                    f"[WebSearch] ✅ Resultado recebido ({result_len} chars, "
+                    f"paginas={len(raw_results)})"
                 )
 
-                if has_results:
+                if raw_results:
                     flags.used_web_sources = True
+                    global _WEB_RESULTS_STORE
+                    _WEB_RESULTS_STORE.append(
+                        {
+                            "query": getattr(self._inner_tool, "_last_query", query),
+                            "results": raw_results,
+                        }
+                    )
+                    logger.info(
+                        f"[WebSearch] 📄 {len(raw_results)} pagina(s) registrada(s) para auditoria"
+                    )
+                else:
+                    logger.warning("[WebSearch] ⚠️ Busca sem resultados aproveitáveis")
 
                 return result
 
