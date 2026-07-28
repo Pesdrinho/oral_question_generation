@@ -577,12 +577,13 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         secao = top_meta.get("secao_documento")
         ancora_id = identificador_ancora(top_meta)
         fonte = top_meta.get("source_file") or top_meta.get("source")
-        referencia = top_meta.get("referencia_caso")
+        referencia = top_meta.get("referencia") or top_meta.get("referencia_caso")
 
         tipo = detectar_tipo_documento(
             titulo_caso=titulo,
             secao_documento=secao,
             content=top_result.get("content", ""),
+            tipo_metadata=top_meta.get("tipo"),
         )
 
         self.state.documento_ancora_titulo = titulo

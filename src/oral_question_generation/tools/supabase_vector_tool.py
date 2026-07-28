@@ -126,6 +126,18 @@ def _resultado_compativel_com_ancora(
     """
     Permite o próprio documento-âncora e, quando habilitado, complementos
     legislativos/doutrinários. Bloqueia jurisprudência complementar.
+
+    O escopo do que conta como "o próprio âncora" é definido por `ANCHOR_SCOPE`:
+
+    - `documento` (default): aceita também os demais chunks do mesmo arquivo de
+      origem. É o comportamento histórico. Os arquivos são relatórios de
+      extração que reúnem dezenas de julgados, então isto admite precedentes
+      sem relação entre si — mas é o que dá volume de lastro suficiente para o
+      padrão de resposta.
+    - `referencia`: aceita apenas chunks do mesmo julgado ou norma. É a regra
+      de fonte única de verdade, e só faz sentido quando o corpus tiver inteiro
+      teor. Hoje a mediana é de ~85 palavras por `referencia`, insuficiente
+      para fundamentar uma resposta de 600–800 palavras.
     """
     if not anchor_target:
         return True
@@ -137,25 +149,30 @@ def _resultado_compativel_com_ancora(
     except ImportError:
         doc_id = ""
 
+    # Identidade estrita: mesmo julgado/norma.
     same_anchor = bool(doc_id) and doc_id != "documento_desconhecido" and doc_id == anchor_target
-    same_anchor = same_anchor or (
-        documento_ancora_titulo
-        and (
-            metadata.get("titulo_caso") == documento_ancora_titulo
-            or metadata.get("document_name") == documento_ancora_titulo
-        )
-    )
     same_anchor = same_anchor or (
         documento_ancora_secao and metadata.get("secao_documento") == documento_ancora_secao
     )
-    same_anchor = same_anchor or (
-        documento_ancora_fonte
-        and (
-            metadata.get("source_file") == documento_ancora_fonte
-            or metadata.get("source") == documento_ancora_fonte
-            or metadata.get("document_name") == documento_ancora_fonte
+
+    escopo = os.getenv("ANCHOR_SCOPE", "documento").strip().lower()
+    if not same_anchor and escopo != "referencia":
+        # Escopo de arquivo: irmãos do mesmo documento de origem.
+        same_anchor = bool(
+            documento_ancora_titulo
+            and (
+                metadata.get("titulo_caso") == documento_ancora_titulo
+                or metadata.get("document_name") == documento_ancora_titulo
+            )
+        ) or bool(
+            documento_ancora_fonte
+            and (
+                metadata.get("source_file") == documento_ancora_fonte
+                or metadata.get("source") == documento_ancora_fonte
+                or metadata.get("document_name") == documento_ancora_fonte
+            )
         )
-    )
+
     if same_anchor:
         return True
 
@@ -226,7 +243,7 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
         supabase_url: str = ""
         supabase_key: str = ""
         openrouter_api_key: str = ""
-        table_name: str = "legal_documents"
+        table_name: str = "documents"
         # Default 1: estratégia da fonte única (anti-mistura). Override via
         # variável de ambiente RAG_MAX_RESULTS para retomar comportamento legado.
         max_results: int = 1
@@ -242,7 +259,7 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
             supabase_url: str | None = None,
             supabase_key: str | None = None,
             openrouter_api_key: str | None = None,
-            table_name: str = "legal_documents",
+            table_name: str = "documents",
             max_results: int | None = None,
             min_similarity: float = 0.5,
         ):

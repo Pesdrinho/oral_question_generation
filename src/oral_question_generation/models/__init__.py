@@ -12,8 +12,9 @@ Este módulo contém todos os modelos Pydantic organizados por responsabilidade:
 from .base import QuesitoCriterio, QuesitoPergunta, QuesitosFixos, TopicoAvaliacao
 from .crew_outputs import AnswerCrewOutput, QuestionCrewOutput
 from .error_flags import ErrorSeverity, ErrorSource, ExecutionFlags, FlowExecutionContext, ToolError
+from .evidence import EvidenceBundle, EvidenceItem
 from .final_output import QuestaoJuridica
-from .flow_models import ExecutionStep, FlowInput, FlowMetadata, FlowOutput, FlowState
+from .flow_models import ExecutionStep, FlowInput, FlowMetadata, FlowOutput
 from .flow_state import ContextoExtraidoModel, QuestaoFlowState
 from .inaceitabilidade import (
     InaceitabilidadeCodigo,
@@ -21,7 +22,9 @@ from .inaceitabilidade import (
     InaceitabilidadeFlag,
     Severidade,
 )
+from .quality_score import DimensionScore, GateResult, QuestionQualityReport
 from .rag_references import ReferenciaRAG, ReferenciasRAGCollection
+from .reference_question import ReferenceQuestion
 
 __all__ = [
     # Base models
@@ -33,9 +36,14 @@ __all__ = [
     "QuestionCrewOutput",
     "AnswerCrewOutput",
     # Flow models
-    "FlowState",
     "FlowInput",
     "FlowOutput",
+    "EvidenceItem",
+    "EvidenceBundle",
+    "GateResult",
+    "DimensionScore",
+    "QuestionQualityReport",
+    "ReferenceQuestion",
     "FlowMetadata",
     "ExecutionStep",
     "QuestaoFlowState",

@@ -8,6 +8,8 @@ from pydantic import BaseModel, Field
 
 # Imports locais
 from .crew_outputs import AnswerCrewOutput, QuestionCrewOutput
+from .evidence import EvidenceBundle
+from .quality_score import QuestionQualityReport
 from .rag_references import ReferenciasRAGCollection
 
 
@@ -74,8 +76,12 @@ class QuestaoFlowState(BaseModel):
     answer_output: AnswerCrewOutput | None = Field(
         default=None, description="Output estruturado da Answer Crew"
     )
-    quesitos_especificos: list[str] = Field(
-        default_factory=list, description="Quesitos específicos gerados via LLM"
+    # Anotado como list[str] por engano: o campo sempre carregou objetos
+    # `QuesitoPergunta`. Tipado como Any para não induzir a erro quem lê —
+    # o tipo concreto vem de `models.base.QuesitoPergunta`.
+    quesitos_especificos: list[Any] = Field(
+        default_factory=list,
+        description="Quesitos específicos (QuesitoPergunta) gerados via LLM",
     )
 
     # Output final (Any para evitar import circular)
@@ -91,6 +97,21 @@ class QuestaoFlowState(BaseModel):
     # Referências RAG para observabilidade/auditoria
     referencias_rag: ReferenciasRAGCollection | None = Field(
         default=None, description="Referências RAG capturadas durante a execução para auditoria"
+    )
+
+    # ============================================================
+    # EVIDÊNCIA E QUALIDADE
+    # ============================================================
+    # O bundle é congelado antes da geração: a Question Crew passa a derivar
+    # dele em vez de fazer busca livre. O relatório de qualidade é produzido
+    # depois dos quesitos e alimenta o publication gate.
+    evidence_bundle: EvidenceBundle | None = Field(
+        default=None,
+        description="Pacote probatório congelado antes da geração",
+    )
+    quality_report: QuestionQualityReport | None = Field(
+        default=None,
+        description="Relatório de qualidade produzido após a geração dos quesitos",
     )
 
     # Metadados

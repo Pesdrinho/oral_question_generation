@@ -115,6 +115,7 @@ class ReferenciasRAGCollection(BaseModel):
                 ),
                 secao_documento=metadata.get("secao_documento"),
                 content=resultado.get("content", ""),
+                tipo_metadata=metadata.get("tipo"),
             )
             if tipo_por_identidade != "desconhecido":
                 tipo_documento = tipo_por_identidade
