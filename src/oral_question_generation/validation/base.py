@@ -64,6 +64,13 @@ class ContextoAvaliacao:
     # como lastro: snippet não verifica citação jurídica.
     resultados_web: list[dict[str, Any]] = field(default_factory=list)
 
+    # Sinais produzidos por outras etapas e consumidos pelos gates. Ficam aqui
+    # como campos, e não como atributos avulsos, para que um gate não dependa
+    # de `getattr` sobre algo que talvez nunca tenha sido preenchido.
+    similaridade_maxima: float | None = None
+    referencia_mais_proxima: str | None = None
+    fallback_utilizado: bool = False
+
     @classmethod
     def de_crew_outputs(
         cls,
@@ -112,6 +119,24 @@ class ContextoAvaliacao:
     def enunciado(self) -> str:
         """Texto de apoio somado às perguntas, que é o que o candidato lê."""
         return self.texto_apoio + "\n" + "\n".join(self.perguntas)
+
+    def texto_auditavel(self) -> str:
+        """
+        Tudo o que pode impor cobrança ao candidato.
+
+        A auditoria de citações precisa olhar perguntas e quesitos, não só o
+        padrão de resposta: a citação inventada costuma aparecer nos critérios
+        de conceito 3 e 4, onde ninguém olha.
+        """
+        partes = [self.texto_apoio, "\n".join(self.perguntas), self.padrao_resposta]
+
+        for quesito in self.quesitos_especificos:
+            partes.append(str(getattr(quesito, "quesito_variavel", "") or ""))
+            criterios = getattr(quesito, "criterios", None)
+            if criterios is not None:
+                partes += [str(getattr(criterios, f"conceito_{n}", "") or "") for n in range(5)]
+
+        return "\n".join(p for p in partes if p)
 
 
 def contar_palavras(texto: str) -> int:

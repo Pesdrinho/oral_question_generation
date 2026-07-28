@@ -39,6 +39,14 @@ from .historical_comparator import (
     comparar_com_corpus,
     pontuar_historico,
 )
+from .llm_judge import (
+    JudgeUnavailableError,
+    ResultadoJudge,
+    avaliar_com_adjudicacao,
+    judge_configurado,
+    precisa_adjudicar,
+)
+from .publication_gate import avaliar_gates, resumo_gates
 from .question_design_scorer import pontuar_perguntas
 from .score_aggregator import (
     PoliticaDeScoreError,
@@ -56,6 +64,13 @@ __all__ = [
     "DIM_ENUNCIADO",
     "DIM_RESPOSTA",
     "DIM_HISTORICO",
+    "avaliar_gates",
+    "resumo_gates",
+    "avaliar_com_adjudicacao",
+    "precisa_adjudicar",
+    "judge_configurado",
+    "ResultadoJudge",
+    "JudgeUnavailableError",
     "pontuar_evidencia",
     "pontuar_coerencia",
     "pontuar_perguntas",
