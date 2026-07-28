@@ -11,3 +11,4 @@ debug_logs/
 .claude/
 .ruff_cache/
 *.log
+.cache/

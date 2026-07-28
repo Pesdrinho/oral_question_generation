@@ -1,0 +1,49 @@
+[
+  {
+    "id": "000815561",
+    "numeroProcesso": "3329",
+    "numeroRegistro": "202102421692",
+    "siglaClasse": "EDcl no AgInt na SS",
+    "descricaoClasse": "EMBARGOS DE DECLARAÇÃO NO AGRAVO INTERNO NA SUSPENSÃO DE SEGURANÇA",
+    "ementa": "EMBARGOS DE DECLARAÇÃO NO AGRAVO INTERNO NA SUSPENSÃO DE LIMINAR E DE SENTENÇA. ERRO MATERIAL. OCORRÊNCIA. Os embargos de declaração devem ser acolhidos para corrigir o erro material existente no dispositivo do julgado embargado, mantendo-se, todavia, inalterado o resultado do julgamento de mérito. Embargos declaratórios acolhidos tão somente para correção de erro material.",
+    "decisao": "Vistos e relatados estes autos em que são partes as acima indicadas, acordam os Ministros da CORTE ESPECIAL do Superior Tribunal de Justiça, em sessão virtual de 18/05/2022 a 24/05/2022, por unanimidade, acolher os embargos de declaração, nos termos do voto do Sr. Ministro Relator. Os Srs. Ministros Francisco Falcão, Nancy Andrighi, Laurita Vaz, João Otávio de Noronha, Maria Thereza de Assis Moura, Herman Benjamin, Og Fernandes, Luis Felipe Salomão, Mauro Campbell Marques, Raul Araújo, Paulo de Tarso Sanseverino e Maria Isabel Gallotti votaram com o Sr. Ministro Relator. Não participou do julgamento o Sr. Ministro Benedito Gonçalves. Presidiu o julgamento o Sr. Ministro Jorge Mussi.",
+    "teseJuridica": null,
+    "ministroRelator": "HUMBERTO MARTINS",
+    "nomeOrgaoJulgador": "CORTE ESPECIAL",
+    "dataDecisao": "20220524",
+    "dataPublicacao": "DJE        DATA:26/05/2022",
+    "referenciasLegislativas": [],
+    "jurisprudenciaCitada": null,
+    "tema": null,
+    "notas": null,
+    "informacoesComplementares": null,
+    "acordaosSimilares": [],
+    "termosAuxiliares": null,
+    "tipoDeDecisao": "ACÓRDÃO"
+  },
+  {
+    "id": "000815690",
+    "numeroProcesso": "1511084",
+    "numeroRegistro": "201403452370",
+    "siglaClasse": "AgInt nos EREsp",
+    "descricaoClasse": "AGRAVO INTERNO NOS EMBARGOS DE DIVERGÊNCIA EM RECURSO ESPECIAL",
+    "ementa": "PROCESSUAL CIVIL. INDENIZAÇÃO. ACIDENTE DE TRÂNSITO. EMBARGOS DE DIVERGÊ NCIA. PARADIGMAS DE TURMAS DA MESMA SEÇÃO E DE SEÇÃO DIVERSA. CISÃO DO JULGAMENTO (CORTE ESPECIAL, PRIMEIRO, E, DEPOIS, SEGUNDA SEÇÃO). ART. 266 DO RISTJ. PRECEDENTES. ACÓRDÃOS CONFRONTADOS. AUSÊNCIA DE DEMONSTRAÇÃO DA DIVERGÊNCIA. NECESSIDADE DE SIMILITUDE FÁTICO-JURÍDICA. INEXISTÊNCIA. DESPROVIMENTO DO AGRAVO INTERNO MANUTENÇÃO DA DECISÃO RECORRIDA. I - Na origem, trata-se de ação que objetiva indenização por danos morais decorrente da propositura da execução que acarretou indisponibilidade patrimonial, abalo à imagem e à honra dos autores. Na sentença, os pedidos foram julgados improcedentes. No Tribunal de Justiça do Estado de São Paulo, a sentença foi mantida. II - A alegação de divergência em relação ao paradigma proveniente da Segunda Seção (AgRg",
+    "decisao": "Vistos e relatados estes autos em que são partes as acima indicadas, acordam os Ministros da CORTE ESPECIAL do Superior Tribunal de Justiça, em sessão virtual de 18/05/2022 a 24/05/2022, por unanimidade, negar provimento ao recurso, nos termos do voto do Sr. Ministro Relator. Os Srs. Ministros Nancy Andrighi, Laurita Vaz, João Otávio de Noronha, Maria Thereza de Assis Moura, Herman Benjamin, Jorge Mussi, Og Fernandes, Luis Felipe Salomão, Mauro Campbell Marques, Raul Araújo, Paulo de Tarso Sanseverino e Maria Isabel Gallotti votaram com o Sr. Ministro Relator. Não participou do julgamento o Sr. Ministro Benedito Gonçalves. Presidiu o julgamento o Sr. Ministro Humberto Martins.",
+    "teseJuridica": null,
+    "ministroRelator": "FRANCISCO FALCÃO",
+    "nomeOrgaoJulgador": "CORTE ESPECIAL",
+    "dataDecisao": "20220524",
+    "dataPublicacao": "DJE        DATA:27/05/2022",
+    "referenciasLegislativas": [
+      "LEG:FED LEI:013105 ANO:2015\n*****  CPC-15    CÓDIGO DE PROCESSO CIVIL DE 2015\n        ART:01043 PAR:00004 ART:01044",
+      "LEG:FED RGI:****** ANO:1989\n*****  RISTJ-89    REGIMENTO INTERNO DO SUPERIOR TRIBUNAL DE JUSTIÇA\n        ART:00266 PAR:00004"
+    ],
+    "jurisprudenciaCitada": "(EMBARGOS DE DIVERGÊNCIA - SUPERPOSIÇÃO DE COMPETÊNCIAS - CISÃO DO\nJULGAMENTO - PRIMAZIA DO COLEGIADO MAIS AMPLO)\n   STJ - <<AgRg nos EAg 1347055>>-SP,\n         <<EREsp 1261757>>-SC\n(EMBARGOS DE DIVERGÊNCIA - COMPROVAÇÃO DA DIVERGÊNCIA - JULGADO\nPARADIGMA ATUAL - NECESSIDADE)\n   STJ - <<AgInt nos EREsp 1621875>>-SP,\n         <<AgInt nos EREsp 1806207>>-SP\n(DEMONSTRAÇÃO DA DIVERGÊNCIA - NECESSIDADE DE SIMILITUDE\nFÁTICO-JURÍDICA)\n   STJ - <<AgInt nos EDv nos EREsp 1756344>>-RJ,\n         <<AgInt nos EREsp 1580178>>-SP,\n         <<AgInt nos EREsp 1430325>>-PE",
+    "tema": null,
+    "notas": null,
+    "informacoesComplementares": null,
+    "acordaosSimilares": [],
+    "termosAuxiliares": null,
+    "tipoDeDecisao": "ACÓRDÃO"
+  }
+]
