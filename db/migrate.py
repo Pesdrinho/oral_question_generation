@@ -5,7 +5,7 @@ Runner de migrations SQL versionadas.
 O schema do Supabase era gerenciado à mão pelo console: não havia registro do
 que fora aplicado, nem como reverter. Este runner é o mínimo que resolve isso
 sem dependência nova — os arquivos `.sql` são a fonte da verdade e a tabela
-`schema_migrations` registra o que já rodou.
+`oqg_schema_migrations` registra o que já rodou.
 
 Convenção de nomes em `db/migrations/`:
 
@@ -36,8 +36,14 @@ from pathlib import Path
 MIGRATIONS_DIR = Path(__file__).parent / "migrations"
 PADRAO_NOME = re.compile(r"^(\d{4})_([a-z0-9_]+)\.sql$")
 
-SQL_TABELA_CONTROLE = """
-CREATE TABLE IF NOT EXISTS schema_migrations (
+# Prefixo próprio: `public.schema_migrations` já é usado pelo Supabase Realtime
+# (colunas `version` bigint e `inserted_at`). Criar a nossa com o mesmo nome vira
+# no-op silencioso, e o INSERT seguinte falha por coluna inexistente — abortando
+# a transação inteira do SQL Editor sem criar tabela alguma.
+TABELA_CONTROLE = "oqg_schema_migrations"
+
+SQL_TABELA_CONTROLE = f"""
+CREATE TABLE IF NOT EXISTS {TABELA_CONTROLE} (
     version     text PRIMARY KEY,
     name        text NOT NULL,
     checksum    text NOT NULL,
@@ -138,7 +144,7 @@ def executar_sql(client, sql: str) -> None:
 def aplicadas(client) -> dict[str, dict]:
     """Migrations já registradas, por versão."""
     try:
-        r = client.table("schema_migrations").select("*").execute()
+        r = client.table(TABELA_CONTROLE).select("*").execute()
         return {linha["version"]: linha for linha in r.data}
     except Exception:
         # A tabela ainda não existe: nada foi aplicado.
@@ -200,7 +206,7 @@ def cmd_up(client, dry_run: bool) -> int:
             continue
 
         executar_sql(client, mig.sql)
-        client.table("schema_migrations").insert(
+        client.table(TABELA_CONTROLE).insert(
             {
                 "version": mig.version,
                 "name": mig.name,
@@ -241,7 +247,7 @@ def cmd_down(client, quantidade: int, dry_run: bool) -> int:
             continue
 
         executar_sql(client, sql)
-        client.table("schema_migrations").delete().eq("version", versao).execute()
+        client.table(TABELA_CONTROLE).delete().eq("version", versao).execute()
         print("  revertida")
 
     verbo = "seriam revertidas" if dry_run else "revertidas"
@@ -256,7 +262,7 @@ def cmd_sql(saida: Path | None) -> int:
     Serve para aplicar pelo SQL Editor do console, sem depender da RPC
     `exec_sql`. A RPC é conveniente para automação, mas exigi-la para o setup
     inicial cria uma dependência circular: sem ela não há tabelas, e criá-la já
-    é um passo manual. O script inclui o registro em `schema_migrations`, de
+    é um passo manual. O script inclui o registro de controle, de
     modo que `status` e `down` continuem funcionando depois.
     """
     migrations = carregar_migrations()
@@ -266,8 +272,8 @@ def cmd_sql(saida: Path | None) -> int:
 
     partes = [
         "-- Migrations consolidadas — aplicar no SQL Editor do Supabase.",
-        "-- Gerado por db/migrate.py sql. Inclui o registro em schema_migrations,",
-        "-- então `python db/migrate.py status` reconhecerá o que foi aplicado.",
+        "-- Gerado por db/migrate.py sql.",
+        f"-- Registra em {TABELA_CONTROLE} (não em schema_migrations, que pertence ao Supabase).",
         "",
         SQL_TABELA_CONTROLE.strip(),
         "",
@@ -282,7 +288,7 @@ def cmd_sql(saida: Path | None) -> int:
             "",
             mig.sql.strip(),
             "",
-            "INSERT INTO schema_migrations (version, name, checksum)",
+            f"INSERT INTO {TABELA_CONTROLE} (version, name, checksum)",
             f"VALUES ('{mig.version}', '{mig.name}', '{mig.checksum}')",
             "ON CONFLICT (version) DO NOTHING;",
         ]

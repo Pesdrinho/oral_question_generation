@@ -1,8 +1,8 @@
 -- Migrations consolidadas — aplicar no SQL Editor do Supabase.
--- Gerado por db/migrate.py sql. Inclui o registro em schema_migrations,
--- então `python db/migrate.py status` reconhecerá o que foi aplicado.
+-- Gerado por db/migrate.py sql.
+-- Registra em oqg_schema_migrations (não em schema_migrations, que pertence ao Supabase).
 
-CREATE TABLE IF NOT EXISTS schema_migrations (
+CREATE TABLE IF NOT EXISTS oqg_schema_migrations (
     version     text PRIMARY KEY,
     name        text NOT NULL,
     checksum    text NOT NULL,
@@ -88,7 +88,7 @@ CREATE INDEX IF NOT EXISTS idx_evidence_bundles_discipline ON evidence_bundles (
 CREATE INDEX IF NOT EXISTS idx_evidence_bundles_question   ON evidence_bundles (question_id)
     WHERE question_id IS NOT NULL;
 
-INSERT INTO schema_migrations (version, name, checksum)
+INSERT INTO oqg_schema_migrations (version, name, checksum)
 VALUES ('0001', 'evidence', '623c94eb1c2e6bcb')
 ON CONFLICT (version) DO NOTHING;
 
@@ -184,7 +184,7 @@ CREATE TABLE IF NOT EXISTS human_quality_annotations (
 CREATE INDEX IF NOT EXISTS idx_hqa_reference ON human_quality_annotations (reference_id);
 CREATE INDEX IF NOT EXISTS idx_hqa_annotator ON human_quality_annotations (annotator);
 
-INSERT INTO schema_migrations (version, name, checksum)
+INSERT INTO oqg_schema_migrations (version, name, checksum)
 VALUES ('0002', 'reference_corpus', '44a65ae553f6670e')
 ON CONFLICT (version) DO NOTHING;
 
@@ -282,6 +282,6 @@ CREATE INDEX IF NOT EXISTS idx_qer_created    ON quality_evaluation_runs (create
 CREATE INDEX IF NOT EXISTS idx_qgr_reprovados ON quality_gate_results (gate_id)
     WHERE passed = false;
 
-INSERT INTO schema_migrations (version, name, checksum)
+INSERT INTO oqg_schema_migrations (version, name, checksum)
 VALUES ('0003', 'quality_runs', 'b3b53ccc796c5097')
 ON CONFLICT (version) DO NOTHING;
