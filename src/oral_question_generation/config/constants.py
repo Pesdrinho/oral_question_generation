@@ -39,6 +39,23 @@ DEFAULT_LLM_TEMPERATURE = 0.3
 # Máximo de tokens
 DEFAULT_MAX_TOKENS = 10000
 
+# ===================================================================================================== #
+#                        CONTRATO DE EXTENSÃO — FONTE ÚNICA DA VERDADE                                  #
+# ===================================================================================================== #
+#
+# Este bloco é a **única** definição das faixas de extensão do sistema. Antes da
+# Fase 5 havia quatro números diferentes para a mesma coisa: `agents.yaml` da
+# Answer Crew pedia 600-800 palavras por resposta, `tasks.yaml` pedia 350-600,
+# estas constantes diziam 1500-2500 e o validador Pydantic de `crew_outputs`
+# rejeitava abaixo de 200. Um scorer que lesse qualquer um desses números
+# puniria o gerador por uma regra que ninguém lhe deu.
+#
+# A faixa adotada é a do `tasks.yaml`, porque é a instrução operativa que o
+# agente efetivamente recebe na descrição da tarefa. Os prompts foram alinhados
+# a ela. O piso do Pydantic continua mais baixo de propósito: é um limite de
+# rejeição absoluta (abaixo disso o output não é sequer um padrão de resposta),
+# não o alvo de qualidade que o scorer mede.
+
 # Extensão de texto de apoio (palavras)
 TEXTO_APOIO_MIN_PALAVRAS = 200
 TEXTO_APOIO_MAX_PALAVRAS = 400
@@ -46,9 +63,23 @@ TEXTO_APOIO_MAX_PALAVRAS = 400
 # Número de perguntas por questão
 NUMERO_PERGUNTAS = 2
 
-# Extensão de padrão de resposta (palavras)
-PADRAO_RESPOSTA_MIN_PALAVRAS = 1500
-PADRAO_RESPOSTA_MAX_PALAVRAS = 2500
+# Extensão de cada pergunta (palavras) — question_crew/config/tasks.yaml:178
+PERGUNTA_MIN_PALAVRAS = 30
+PERGUNTA_MAX_PALAVRAS = 100
+
+# Extensão do padrão de resposta de UMA pergunta (palavras)
+PADRAO_RESPOSTA_POR_PERGUNTA_MIN_PALAVRAS = 350
+PADRAO_RESPOSTA_POR_PERGUNTA_MAX_PALAVRAS = 600
+
+# Extensão do padrão de resposta COMPLETO (as duas respostas somadas)
+PADRAO_RESPOSTA_MIN_PALAVRAS = PADRAO_RESPOSTA_POR_PERGUNTA_MIN_PALAVRAS * NUMERO_PERGUNTAS
+PADRAO_RESPOSTA_MAX_PALAVRAS = PADRAO_RESPOSTA_POR_PERGUNTA_MAX_PALAVRAS * NUMERO_PERGUNTAS
+
+# Piso de rejeição absoluta do validador Pydantic (`models/crew_outputs.py`).
+# Abaixo disso não há padrão de resposta nenhum; entre este piso e
+# PADRAO_RESPOSTA_MIN_PALAVRAS há um padrão curto, que o scorer penaliza
+# proporcionalmente em vez de reprovar.
+PADRAO_RESPOSTA_PISO_ABSOLUTO_PALAVRAS = 200
 
 # ===================================================================================================== #
 #                                    TIPOS DE TEXTO DE APOIO                                            #

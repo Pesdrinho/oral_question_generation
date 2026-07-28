@@ -304,10 +304,16 @@ if CREWAI_AVAILABLE and SUPABASE_AVAILABLE:
             return self._openai_client
 
         def _generate_embedding(self, text: str) -> list[float]:
-            """Gera embedding usando text-embedding-3-small via OpenRouter."""
-            client = self._get_openai_client()
-            response = client.embeddings.create(model="text-embedding-3-small", input=text)
-            return response.data[0].embedding
+            """
+            Gera embedding pelo cliente único do sistema (ADR-5).
+
+            Delega a `utils/embeddings` para que a base vetorial, o corpus
+            histórico e o comparador vivam no mesmo espaço vetorial — comparar
+            vetores de modelos distintos produz similaridade sem significado.
+            """
+            from ..utils.embeddings import gerar_embedding
+
+            return gerar_embedding(text)
 
         def _run(
             self,

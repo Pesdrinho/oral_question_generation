@@ -1,0 +1,20 @@
+{
+  "score_version": "0.1.0-shadow",
+  "descricao": "Pesos iniciais de §6.1 do plano. Escolhidos no papel, ainda NÃO calibrados contra o corpus A-vs-C (ADR-4). Enquanto SCORE_MODE=shadow, o score é registrado mas não decide publicacao.",
+  "calibrado": false,
+  "score_mode_padrao": "shadow",
+  "weights": {
+    "fundamentacao_fidelidade": 0.25,
+    "coerencia_respondibilidade": 0.20,
+    "qualidade_perguntas": 0.20,
+    "qualidade_enunciado": 0.15,
+    "padrao_resposta_quesitos": 0.10,
+    "comparacao_historica": 0.10
+  },
+  "confidence": {
+    "peso_confianca_media": 0.50,
+    "peso_cobertura": 0.30,
+    "peso_concordancia": 0.20,
+    "dispersao_maxima": 35.0
+  }
+}

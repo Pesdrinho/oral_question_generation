@@ -12,3 +12,7 @@ debug_logs/
 .ruff_cache/
 *.log
 .cache/
+
+# Corpus histórico: material bruto e intermediário não vão para o git
+data/corpus/bruto/
+data/corpus/intermediario/
