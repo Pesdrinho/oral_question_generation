@@ -249,6 +249,57 @@ def cmd_down(client, quantidade: int, dry_run: bool) -> int:
     return 0
 
 
+def cmd_sql(saida: Path | None) -> int:
+    """
+    Emite as migrations pendentes como um único script.
+
+    Serve para aplicar pelo SQL Editor do console, sem depender da RPC
+    `exec_sql`. A RPC é conveniente para automação, mas exigi-la para o setup
+    inicial cria uma dependência circular: sem ela não há tabelas, e criá-la já
+    é um passo manual. O script inclui o registro em `schema_migrations`, de
+    modo que `status` e `down` continuem funcionando depois.
+    """
+    migrations = carregar_migrations()
+    if not migrations:
+        print("nenhuma migration em db/migrations/")
+        return 0
+
+    partes = [
+        "-- Migrations consolidadas — aplicar no SQL Editor do Supabase.",
+        "-- Gerado por db/migrate.py sql. Inclui o registro em schema_migrations,",
+        "-- então `python db/migrate.py status` reconhecerá o que foi aplicado.",
+        "",
+        SQL_TABELA_CONTROLE.strip(),
+        "",
+    ]
+
+    for mig in migrations:
+        partes += [
+            "",
+            "-- " + "=" * 68,
+            f"-- {mig.version}_{mig.name}",
+            "-- " + "=" * 68,
+            "",
+            mig.sql.strip(),
+            "",
+            "INSERT INTO schema_migrations (version, name, checksum)",
+            f"VALUES ('{mig.version}', '{mig.name}', '{mig.checksum}')",
+            "ON CONFLICT (version) DO NOTHING;",
+        ]
+
+    script = "\n".join(partes) + "\n"
+
+    if saida:
+        saida.parent.mkdir(parents=True, exist_ok=True)
+        saida.write_text(script, encoding="utf-8")
+        print(f"gravado em {saida} ({len(script.splitlines())} linhas)")
+        print("Cole o conteúdo no SQL Editor do Supabase e execute.")
+    else:
+        print(script)
+
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -256,6 +307,11 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="comando", required=True)
 
     sub.add_parser("status", help="mostra o que está aplicado e o que falta")
+
+    p_sql = sub.add_parser(
+        "sql", help="emite o SQL consolidado para colar no console (dispensa a RPC)"
+    )
+    p_sql.add_argument("--out", type=Path, help="grava em arquivo em vez de imprimir")
 
     p_up = sub.add_parser("up", help="aplica as migrations pendentes")
     p_up.add_argument("--dry-run", action="store_true", help="mostra o SQL sem executar")
@@ -266,8 +322,10 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
 
-    # `status` e o dry-run de `up` não precisam tocar o banco quando só se quer
-    # validar os arquivos; ainda assim o cliente é barato de criar.
+    # `sql` só lê arquivos: não deve exigir credenciais.
+    if args.comando == "sql":
+        return cmd_sql(args.out)
+
     client = _cliente()
 
     if args.comando == "status":
