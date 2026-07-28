@@ -1,5 +1,9 @@
-# Espelho de pyproject.toml para o build Docker.
+# Dependências de PRODUÇÃO — espelho de [project.dependencies] do pyproject.toml.
+# É este arquivo que o Dockerfile instala na imagem.
 # Fonte da verdade: pyproject.toml. Manter os dois em sincronia.
+#
+# Ferramentas de teste e lint NÃO entram aqui: ficam no extra `dev` do
+# pyproject e são instaladas com `pip install -e ".[dev]"`.
 
 # Dependências principais
 crewai[tools]>=0.118.0,<1.0.0
@@ -33,10 +37,3 @@ numpy>=1.26.0
 pypdf>=3.0.0
 python-docx>=0.8.11
 beautifulsoup4>=4.9.0,<5.0.0
-
-# Desenvolvimento e teste — instalar com: pip install -e ".[dev]"
-pytest>=8.0.0
-pytest-mock>=3.10.0,<4.0.0
-pytest-asyncio>=0.23.0
-respx>=0.21.0
-ruff>=0.6.0

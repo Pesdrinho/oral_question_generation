@@ -28,5 +28,13 @@ ENV PYTHONUNBUFFERED=1
 # 7. Expor porta
 EXPOSE 8000
 
-# 8. Comando para iniciar a aplicação
+# 8. Healthcheck
+# /health responde HTTP 200 mesmo quando reporta falha, então o código de
+# status sozinho não serve: é preciso inspecionar o corpo. O padrão abaixo
+# exige "healthy" logo após os dois pontos, de modo que "unhealthy" não casa.
+# start-period cobre a importação do CrewAI, que é lenta no primeiro boot.
+HEALTHCHECK --interval=30s --timeout=10s --start-period=90s --retries=3 \
+    CMD curl -fsS http://localhost:8000/health | grep -q '"status": *"healthy"' || exit 1
+
+# 9. Comando para iniciar a aplicação
 CMD ["python", "-m", "uvicorn", "oral_question_generation.api:app", "--host", "0.0.0.0", "--port", "8000"]
