@@ -39,8 +39,8 @@ class FlowManager:
             # Criar input estruturado
             flow_input = FlowInput(disciplina=disciplina, id_materia=MATERIAS.get(disciplina, ""))
 
-            # Executar o fluxo principal
-            questao = self._executar_questao_flow(flow_input, metadata)
+            # Executar o fluxo principal, com regeneração limitada
+            questao, regeneracoes = self._executar_com_regeneracao(flow_input, metadata)
 
             # Finalizar metadados
             metadata.end_time = datetime.now()
@@ -57,6 +57,7 @@ class FlowManager:
                     "disciplina": disciplina,
                     "questao_gerada": questao is not None,
                     "tempo_execucao": metadata.execution_time_seconds,
+                    "regeneracoes": regeneracoes,
                 },
                 flow_metadata=metadata,
             )
@@ -81,6 +82,67 @@ class FlowManager:
                 },
                 flow_metadata=metadata,
             )
+
+    # Limite de §12.1 do plano. Cada tentativa custa uma geração inteira.
+    MAX_REGENERACOES = 2
+
+    def _executar_com_regeneracao(
+        self, flow_input: FlowInput, metadata: FlowMetadata
+    ) -> tuple[QuestaoJuridica | None, int]:
+        """
+        Executa o flow e regenera quando a questão sai bloqueada.
+
+        Desligado por padrão (`USE_REGENERATION=true` liga): cada tentativa é
+        uma geração completa, então habilitar triplica custo e tempo por
+        questão. Só faz sentido quando o score estiver calibrado — antes disso
+        estaríamos pagando para reagir a um número em que ainda não confiamos.
+
+        A regeneração é feita do zero, e não como correção do texto anterior:
+        o gerador não recebe a questão reprovada de volta, porque pedir para
+        "consertar" tende a produzir variações do mesmo defeito.
+        """
+        questao = self._executar_questao_flow(flow_input, metadata)
+
+        if not self._regeneracao_habilitada():
+            return questao, 0
+
+        for tentativa in range(1, self.MAX_REGENERACOES + 1):
+            motivos = self._motivos_de_bloqueio(questao)
+            if not motivos:
+                return questao, tentativa - 1
+
+            self.logger.warning(
+                f"Questão bloqueada ({'; '.join(motivos[:3])}). "
+                f"Regenerando — tentativa {tentativa}/{self.MAX_REGENERACOES}"
+            )
+            questao = self._executar_questao_flow(flow_input, metadata)
+
+        restantes = self._motivos_de_bloqueio(questao)
+        if restantes:
+            self.logger.error(
+                f"Questão segue bloqueada após {self.MAX_REGENERACOES} regeneração(ões): "
+                f"{'; '.join(restantes[:3])}"
+            )
+        return questao, self.MAX_REGENERACOES
+
+    @staticmethod
+    def _regeneracao_habilitada() -> bool:
+        return os.getenv("USE_REGENERATION", "false").lower() in ("true", "1", "yes")
+
+    @staticmethod
+    def _motivos_de_bloqueio(questao: QuestaoJuridica | None) -> list[str]:
+        """
+        Por que esta questão não serve?
+
+        Lê o veredicto vigente, não o score: em shadow mode o score ainda não
+        decide, e regenerar por causa dele seria agir sobre um número não
+        calibrado.
+        """
+        if questao is None:
+            return ["nenhuma questão produzida"]
+        if questao.veredicto != "inaceitavel":
+            return []
+        return questao.motivos_veredicto or ["veredicto inaceitável sem motivo registrado"]
 
     def _validar_disciplina(self, disciplina: str) -> str:
         """

@@ -40,6 +40,8 @@ from ..utils.document_classifier import (
 from ..utils.document_scope_validator import validar_escopo_documental
 from ..utils.enunciado_validator import EnunciadoValidator
 from ..utils.step_debugger import StepDebugger
+from ..validation import avaliar_gates, avaliar_questao, resumo_gates
+from ..validation.base import ContextoAvaliacao
 from .exceptions import EssentialStepFailedError
 
 
@@ -107,6 +109,56 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
     _MIN_PADRAO_RESPOSTA_WORDS = 200
 
     @listen(inicializar_fluxo)
+    def pesquisar_e_verificar_fontes(self, disciplina: str) -> str:
+        """
+        Pesquisa fontes oficiais e congela o `EvidenceBundle` antes da geração.
+
+        Desligado por padrão. Ligar com `USE_EVIDENCE_PIPELINE=true`.
+
+        A razão de não ser o default ainda: este passo muda o que as crews
+        recebem e acrescenta chamadas de rede ao STJ a cada geração. Ligá-lo
+        junto com o scoring misturaria duas mudanças de natureza diferente —
+        uma que observa e outra que altera o resultado — e um A/B não
+        distinguiria qual causou o quê.
+
+        Falha de pesquisa **não** interrompe: sem bundle, a geração segue pelo
+        caminho atual, com a busca vetorial. O que não pode acontecer é a falha
+        virar silêncio, então ela fica registrada nas flags.
+        """
+        if not self._evidence_pipeline_habilitado():
+            return disciplina
+
+        flags = self.execution_context.get_flags()
+
+        try:
+            bundle, relatorio = self._pesquisar_fontes_oficiais(disciplina)
+            self.state.evidence_bundle = bundle
+
+            self.logger.info(relatorio.resumo())
+            self.logger.info(bundle.resumo_auditoria())
+
+            # A âncora passa a vir do bundle, decidida antes da geração e sobre
+            # material verificado — não mais do top-1 de similaridade do que o
+            # agente por acaso buscou.
+            ancora = bundle.anchor
+            self.state.documento_ancora_titulo = ancora.title or ancora.evidence_id
+            self.state.documento_ancora_id = ancora.evidence_id
+            self.state.documento_ancora_fonte = ancora.official_url
+            self.state.documento_ancora_referencia = ancora.process_number
+            self.state.tipo_documento_alvo = (
+                "jurisprudencia" if ancora.source_type == "judgment" else None
+            )
+
+            for fonte, motivo in relatorio.fontes_com_falha.items():
+                flags.add_warning(f"Fonte '{fonte}' indisponível: {motivo}")
+
+        except Exception as e:
+            self.logger.warning(f"Pesquisa de fontes oficiais falhou: {e}")
+            flags.add_warning(f"Pesquisa de fontes oficiais falhou: {str(e)}")
+
+        return disciplina
+
+    @listen(pesquisar_e_verificar_fontes)
     def gerar_questao_base(self, disciplina: str):
         """Executa a Question Crew para gerar elementos base da questão."""
         flags = self.execution_context.get_flags()
@@ -467,6 +519,76 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         return quesitos_especificos
 
     @listen(gerar_quesitos_especificos)
+    def executar_quality_scoring(self, quesitos_especificos: list):
+        """
+        Pontua a questão e roda os gates de publicação.
+
+        Roda antes da formatação porque tudo de que precisa já está no state, e
+        porque o relatório precisa existir para ser projetado em
+        `auditoria_qualidade`.
+
+        Em `shadow` (padrão), o resultado é **registrado e não decide nada**: o
+        veredicto que vale continua sendo o das inaceitabilidades. É o que
+        permite comparar o score novo com o julgamento atual antes de confiar
+        nele. Ver ADR-4.
+
+        Falha de scoring não derruba a geração: sem relatório, a questão segue
+        com o veredicto de sempre.
+        """
+        flags = self.execution_context.get_flags()
+
+        if not self._scoring_habilitado():
+            return quesitos_especificos
+
+        try:
+            referencias_rag = self._coletar_referencias_rag()
+            contexto = ContextoAvaliacao.de_crew_outputs(
+                self.state.question_output,
+                self.state.answer_output,
+                quesitos_especificos=self.state.quesitos_especificos,
+                referencias_rag=referencias_rag,
+                evidence_bundle=self.state.evidence_bundle,
+                documento_ancora_titulo=self.state.documento_ancora_titulo,
+                resultados_web=[
+                    resultado
+                    for entrada in get_web_results()
+                    for resultado in entrada.get("results", [])
+                ],
+            )
+
+            gates = avaliar_gates(contexto)
+            relatorio = avaliar_questao(contexto, gates=gates, usar_embedding=False)
+            self.state.quality_report = relatorio
+
+            resumo = resumo_gates(gates)
+            self.logger.info(
+                f"📊 Score {relatorio.quality_score}/100 ({relatorio.verdict}) | "
+                f"confiança {relatorio.confidence_score:.0%} | "
+                f"gates {resumo['aprovados']}/{resumo['total']}"
+            )
+            if resumo["ids_bloqueantes"]:
+                self.logger.warning(
+                    f"🚫 Gates bloqueantes reprovados: {', '.join(resumo['ids_bloqueantes'])}"
+                )
+
+        except Exception as e:
+            self.logger.warning(f"Quality scoring falhou: {e}")
+            flags.add_warning(f"Quality scoring falhou: {str(e)}")
+
+        self.step_debugger.log_step(
+            "5_quality_scoring",
+            inputs={"disciplina": self.state.disciplina},
+            outputs=(
+                self.state.quality_report.model_dump(mode="json")
+                if self.state.quality_report
+                else None
+            ),
+            metadata={"flags": flags.get_error_summary()},
+        )
+
+        return quesitos_especificos
+
+    @listen(executar_quality_scoring)
     def formatar_questao_final(self, quesitos_especificos: list):
         """Formata a questão final usando formatação determinística."""
         flags = self.execution_context.get_flags()
@@ -748,6 +870,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             "documento_ancora_fonte": getattr(self.state, "documento_ancora_fonte", None),
             "tipo_documento_alvo": getattr(self.state, "tipo_documento_alvo", None),
             "fontes_web": self._resumir_fontes_web(),
+            "quality_report": self._projetar_quality_report(),
         }
 
         # Computar veredicto agora que tudo está preenchido
@@ -756,6 +879,109 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             questao_final.auditoria_qualidade["motivos_veredicto"] = questao_final.motivos_veredicto
         except Exception:
             pass
+
+    @staticmethod
+    def _evidence_pipeline_habilitado() -> bool:
+        """Pesquisa em fontes oficiais antes da geração. Desligada por padrão."""
+        return os.getenv("USE_EVIDENCE_PIPELINE", "false").lower() in ("true", "1", "yes")
+
+    def _pesquisar_fontes_oficiais(self, disciplina: str):
+        """
+        Roda o orquestrador assíncrono a partir de um passo síncrono do flow.
+
+        `asyncio.run` falha se já houver loop rodando — o que acontece quando a
+        API chama a geração de dentro de um endpoint async. Nesse caso a corrotina
+        vai para uma thread com loop próprio.
+        """
+        import asyncio
+
+        from ..research import ResearchOrchestrator
+
+        consulta = self._montar_consulta_de_pesquisa(disciplina)
+
+        async def _executar():
+            async with ResearchOrchestrator() as orq:
+                return await orq.montar_bundle(
+                    consulta,
+                    discipline=disciplina,
+                    research_model="stj-dados-abertos",
+                )
+
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            return asyncio.run(_executar())
+
+        from concurrent.futures import ThreadPoolExecutor
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            return pool.submit(asyncio.run, _executar()).result()
+
+    def _montar_consulta_de_pesquisa(self, disciplina: str) -> str:
+        """
+        Monta a consulta às fontes oficiais.
+
+        Sem contexto extraído — que só existe depois da Question Crew — a
+        disciplina é o único sinal disponível nesta altura do fluxo.
+        """
+        return disciplina
+
+    @staticmethod
+    def _scoring_habilitado() -> bool:
+        """
+        O scoring roda por padrão: é observação, não altera a questão gerada.
+
+        `USE_QUALITY_SCORING=false` desliga em rollback ou teste A/B.
+        """
+        return os.getenv("USE_QUALITY_SCORING", "true").lower() in ("true", "1", "yes")
+
+    def _projetar_quality_report(self) -> dict | None:
+        """
+        Projeta o relatório de qualidade dentro de `auditoria_qualidade`.
+
+        ADR-2: o relatório é a fonte da verdade do score, mas o contrato JSON de
+        saída não pode ganhar campo de topo. `auditoria_qualidade` é dict livre
+        cujas chaves já variam entre versões, então é onde o novo bloco cabe sem
+        quebrar consumidor nenhum.
+
+        Em `shadow`, `veredicto_score` fica ao lado do `veredicto` de sempre em
+        vez de substituí-lo: é o que permite comparar os dois antes de trocar.
+        """
+        relatorio = self.state.quality_report
+        if relatorio is None:
+            return None
+
+        return {
+            "score_version": relatorio.score_version,
+            "score_mode": relatorio.score_mode,
+            "quality_score": relatorio.quality_score,
+            "confidence_score": round(relatorio.confidence_score, 3),
+            # Deliberadamente NÃO chamado de "veredicto": em shadow mode ele não
+            # decide, e usar o mesmo nome faria um consumidor distraído tratá-lo
+            # como se decidisse.
+            "veredicto_score": relatorio.verdict,
+            "publicavel": relatorio.publicavel,
+            "dimensoes": [
+                {
+                    "dimensao": d.dimension,
+                    "score": round(d.score, 1),
+                    "peso": round(d.weight, 3),
+                    "confianca": round(d.confidence, 2),
+                    "achados": d.findings[:5],
+                }
+                for d in relatorio.dimensions
+            ],
+            "gates": {
+                "bloqueantes_reprovados": [
+                    g.gate_id for g in relatorio.gates_bloqueantes_reprovados
+                ],
+                "avisos": [g.gate_id for g in relatorio.gates if not g.passed and not g.blocking],
+                "motivos": [
+                    f"{g.gate_id}: {g.reason}" for g in relatorio.gates if not g.passed and g.reason
+                ][:10],
+            },
+            "recomendacoes": relatorio.recommendations[:10],
+        }
 
     def _resumir_fontes_web(self) -> dict:
         """
