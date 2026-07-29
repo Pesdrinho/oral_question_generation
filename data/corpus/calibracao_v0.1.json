@@ -1,0 +1,1257 @@
+[
+  {
+    "conjunto": "calibracao",
+    "total": 112,
+    "auc": 0.2782,
+    "gap_medio": -8.66,
+    "acerto_pareado": 0.2667,
+    "aprovado": false,
+    "diagnostico": "o score praticamente não distingue prova real de saída reprovada",
+    "questoes": [
+      {
+        "reference_id": "AGU-2022-1-0",
+        "nivel": "A",
+        "disciplina": "Direito Administrativo",
+        "fonte": "AGU 2022",
+        "score": 53,
+        "confianca": 0.633,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-9-3",
+        "nivel": "A",
+        "disciplina": "Direito Processual Civil",
+        "fonte": "AGU 2022",
+        "score": 49,
+        "confianca": 0.626,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-12-4",
+        "nivel": "A",
+        "disciplina": "Direito do Trabalho",
+        "fonte": "AGU 2022",
+        "score": 42,
+        "confianca": 0.664,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-16-5",
+        "nivel": "A",
+        "disciplina": "Direito Administrativo",
+        "fonte": "AGU 2022",
+        "score": 48,
+        "confianca": 0.638,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "AGU-2022-24-8",
+        "nivel": "A",
+        "disciplina": "Direito Processual Civil",
+        "fonte": "AGU 2022",
+        "score": 48,
+        "confianca": 0.639,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "AGU-2022-29-10",
+        "nivel": "A",
+        "disciplina": "Direito Administrativo",
+        "fonte": "AGU 2022",
+        "score": 49,
+        "confianca": 0.643,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-37-13",
+        "nivel": "A",
+        "disciplina": "Direito Processual Civil",
+        "fonte": "AGU 2022",
+        "score": 36,
+        "confianca": 0.682,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-43-15",
+        "nivel": "A",
+        "disciplina": "Direito Administrativo",
+        "fonte": "AGU 2022",
+        "score": 52,
+        "confianca": 0.635,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-51-18",
+        "nivel": "A",
+        "disciplina": "Direito Processual Civil",
+        "fonte": "AGU 2022",
+        "score": 44,
+        "confianca": 0.648,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-66-23",
+        "nivel": "A",
+        "disciplina": "Direito Processual Civil",
+        "fonte": "AGU 2022",
+        "score": 47,
+        "confianca": 0.637,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-82-28",
+        "nivel": "A",
+        "disciplina": "Direito Processual Civil",
+        "fonte": "AGU 2022",
+        "score": 40,
+        "confianca": 0.664,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-242-74",
+        "nivel": "A",
+        "disciplina": "Direito Tributário",
+        "fonte": "AGU 2022",
+        "score": 36,
+        "confianca": 0.681,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-245-75",
+        "nivel": "A",
+        "disciplina": "Direito Constitucional",
+        "fonte": "AGU 2022",
+        "score": 40,
+        "confianca": 0.643,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "question_out_of_scope"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-248-76",
+        "nivel": "A",
+        "disciplina": "Direito Administrativo",
+        "fonte": "AGU 2022",
+        "score": 44,
+        "confianca": 0.64,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-251-77",
+        "nivel": "A",
+        "disciplina": "Direito Civil",
+        "fonte": "AGU 2022",
+        "score": 43,
+        "confianca": 0.609,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "AGU-2022-254-78",
+        "nivel": "A",
+        "disciplina": "Direito Tributário",
+        "fonte": "AGU 2022",
+        "score": 44,
+        "confianca": 0.649,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-257-79",
+        "nivel": "A",
+        "disciplina": "Direito Constitucional",
+        "fonte": "AGU 2022",
+        "score": 45,
+        "confianca": 0.646,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-260-80",
+        "nivel": "A",
+        "disciplina": "Direito Administrativo",
+        "fonte": "AGU 2022",
+        "score": 52,
+        "confianca": 0.619,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-263-81",
+        "nivel": "A",
+        "disciplina": "Direito Processual Civil",
+        "fonte": "AGU 2022",
+        "score": 29,
+        "confianca": 0.687,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "question_out_of_scope",
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-266-82",
+        "nivel": "A",
+        "disciplina": "Direito Tributário",
+        "fonte": "AGU 2022",
+        "score": 46,
+        "confianca": 0.632,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-269-83",
+        "nivel": "A",
+        "disciplina": "Direito Constitucional",
+        "fonte": "AGU 2022",
+        "score": 41,
+        "confianca": 0.667,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-272-84",
+        "nivel": "A",
+        "disciplina": "Direito Administrativo",
+        "fonte": "AGU 2022",
+        "score": 45,
+        "confianca": 0.641,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-275-85",
+        "nivel": "A",
+        "disciplina": "Direito Processual Civil",
+        "fonte": "AGU 2022",
+        "score": 54,
+        "confianca": 0.629,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "AGU-2022-279-86",
+        "nivel": "A",
+        "disciplina": "Direito Tributário",
+        "fonte": "AGU 2022",
+        "score": 52,
+        "confianca": 0.619,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-282-87",
+        "nivel": "A",
+        "disciplina": "Direito Constitucional",
+        "fonte": "AGU 2022",
+        "score": 34,
+        "confianca": 0.683,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "question_out_of_scope",
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-285-88",
+        "nivel": "A",
+        "disciplina": "Direito Administrativo",
+        "fonte": "AGU 2022",
+        "score": 57,
+        "confianca": 0.601,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "AGU-2022-287-89",
+        "nivel": "A",
+        "disciplina": "Direito Empresarial",
+        "fonte": "AGU 2022",
+        "score": 40,
+        "confianca": 0.629,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "question_out_of_scope",
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-292-91",
+        "nivel": "A",
+        "disciplina": "Direito Constitucional",
+        "fonte": "AGU 2022",
+        "score": 38,
+        "confianca": 0.675,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "question_out_of_scope",
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-296-92",
+        "nivel": "A",
+        "disciplina": "Direito Administrativo",
+        "fonte": "AGU 2022",
+        "score": 48,
+        "confianca": 0.62,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-299-93",
+        "nivel": "A",
+        "disciplina": "Direito Empresarial",
+        "fonte": "AGU 2022",
+        "score": 50,
+        "confianca": 0.623,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-301-94",
+        "nivel": "A",
+        "disciplina": "Direito Financeiro",
+        "fonte": "AGU 2022",
+        "score": 48,
+        "confianca": 0.634,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-304-95",
+        "nivel": "A",
+        "disciplina": "Direito Constitucional",
+        "fonte": "AGU 2022",
+        "score": 53,
+        "confianca": 0.624,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-308-96",
+        "nivel": "A",
+        "disciplina": "Direito Administrativo",
+        "fonte": "AGU 2022",
+        "score": 44,
+        "confianca": 0.61,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "AGU-2022-311-97",
+        "nivel": "A",
+        "disciplina": "Direito Empresarial",
+        "fonte": "AGU 2022",
+        "score": 51,
+        "confianca": 0.607,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "AGU-2022-313-98",
+        "nivel": "A",
+        "disciplina": "Direito Constitucional",
+        "fonte": "AGU 2022",
+        "score": 50,
+        "confianca": 0.63,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-316-99",
+        "nivel": "A",
+        "disciplina": "Direito Administrativo",
+        "fonte": "AGU 2022",
+        "score": 38,
+        "confianca": 0.67,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-319-100",
+        "nivel": "A",
+        "disciplina": "Direito Tributário",
+        "fonte": "AGU 2022",
+        "score": 53,
+        "confianca": 0.618,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-322-101",
+        "nivel": "A",
+        "disciplina": "Direito Processual Civil",
+        "fonte": "AGU 2022",
+        "score": 49,
+        "confianca": 0.638,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-325-102",
+        "nivel": "A",
+        "disciplina": "Direito Previdenciário",
+        "fonte": "AGU 2022",
+        "score": 52,
+        "confianca": 0.62,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "AGU-2022-327-103",
+        "nivel": "A",
+        "disciplina": "Direito Constitucional",
+        "fonte": "AGU 2022",
+        "score": 47,
+        "confianca": 0.645,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-330-104",
+        "nivel": "A",
+        "disciplina": "Direito Administrativo",
+        "fonte": "AGU 2022",
+        "score": 48,
+        "confianca": 0.641,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "AGU-2022-336-105",
+        "nivel": "A",
+        "disciplina": "Direito Tributário",
+        "fonte": "AGU 2022",
+        "score": 50,
+        "confianca": 0.619,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-339-106",
+        "nivel": "A",
+        "disciplina": "Direito Processual Civil",
+        "fonte": "AGU 2022",
+        "score": 44,
+        "confianca": 0.656,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-342-107",
+        "nivel": "A",
+        "disciplina": "Direito Previdenciário",
+        "fonte": "AGU 2022",
+        "score": 42,
+        "confianca": 0.601,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "AGU-2022-345-108",
+        "nivel": "A",
+        "disciplina": "Direito Constitucional",
+        "fonte": "AGU 2022",
+        "score": 49,
+        "confianca": 0.63,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-348-109",
+        "nivel": "A",
+        "disciplina": "Direito Administrativo",
+        "fonte": "AGU 2022",
+        "score": 44,
+        "confianca": 0.653,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "AGU-2022-351-110",
+        "nivel": "A",
+        "disciplina": "Direito Tributário",
+        "fonte": "AGU 2022",
+        "score": 57,
+        "confianca": 0.613,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-355-111",
+        "nivel": "A",
+        "disciplina": "Direito Processual Civil",
+        "fonte": "AGU 2022",
+        "score": 51,
+        "confianca": 0.628,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-358-112",
+        "nivel": "A",
+        "disciplina": "Direito Previdenciário",
+        "fonte": "AGU 2022",
+        "score": 39,
+        "confianca": 0.637,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "AGU-2022-364-114",
+        "nivel": "A",
+        "disciplina": "Direito Administrativo",
+        "fonte": "AGU 2022",
+        "score": 45,
+        "confianca": 0.626,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-370-115",
+        "nivel": "A",
+        "disciplina": "Direito Tributário",
+        "fonte": "AGU 2022",
+        "score": 43,
+        "confianca": 0.659,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-374-116",
+        "nivel": "A",
+        "disciplina": "Direito Processual Civil",
+        "fonte": "AGU 2022",
+        "score": 47,
+        "confianca": 0.635,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "AGU-2022-377-117",
+        "nivel": "A",
+        "disciplina": "Direito Previdenciário",
+        "fonte": "AGU 2022",
+        "score": 50,
+        "confianca": 0.611,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "AGU-2022-383-119",
+        "nivel": "A",
+        "disciplina": "Direito Administrativo",
+        "fonte": "AGU 2022",
+        "score": 51,
+        "confianca": 0.627,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-390-121",
+        "nivel": "A",
+        "disciplina": "Direito Processual Civil",
+        "fonte": "AGU 2022",
+        "score": 47,
+        "confianca": 0.643,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-393-122",
+        "nivel": "A",
+        "disciplina": "Direito Previdenciário",
+        "fonte": "AGU 2022",
+        "score": 53,
+        "confianca": 0.618,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "AGU-2022-398-124",
+        "nivel": "A",
+        "disciplina": "Direito Administrativo",
+        "fonte": "AGU 2022",
+        "score": 37,
+        "confianca": 0.675,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "question_out_of_scope",
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-401-125",
+        "nivel": "A",
+        "disciplina": "Direito Tributário",
+        "fonte": "AGU 2022",
+        "score": 42,
+        "confianca": 0.633,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "AGU-2022-404-126",
+        "nivel": "A",
+        "disciplina": "Direito Processual Civil",
+        "fonte": "AGU 2022",
+        "score": 48,
+        "confianca": 0.63,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "question_out_of_scope"
+        ]
+      },
+      {
+        "reference_id": "AGU-2022-407-127",
+        "nivel": "A",
+        "disciplina": "Direito Previdenciário",
+        "fonte": "AGU 2022",
+        "score": 52,
+        "confianca": 0.625,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-TEST123-ORAL-2025",
+        "nivel": "C",
+        "disciplina": "Direito Constitucional",
+        "fonte": "pipeline 1.0.0",
+        "score": 40,
+        "confianca": 0.657,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-25D02E37-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Administrativo",
+        "fonte": "pipeline 1.0.0",
+        "score": 60,
+        "confianca": 0.601,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-B001B8B2-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Administrativo",
+        "fonte": "pipeline 1.0.0",
+        "score": 47,
+        "confianca": 0.601,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-TEST123-ORAL-2025",
+        "nivel": "C",
+        "disciplina": "Direito Constitucional",
+        "fonte": "pipeline 1.0.0",
+        "score": 40,
+        "confianca": 0.657,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-TEST123-ORAL-2025",
+        "nivel": "C",
+        "disciplina": "Direito Constitucional",
+        "fonte": "pipeline 1.0.0",
+        "score": 40,
+        "confianca": 0.657,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-TEST123-ORAL-2025",
+        "nivel": "C",
+        "disciplina": "Direito Constitucional",
+        "fonte": "pipeline 1.0.0",
+        "score": 40,
+        "confianca": 0.657,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-TEST123-ORAL-2025",
+        "nivel": "C",
+        "disciplina": "Direito Constitucional",
+        "fonte": "pipeline 1.0.0",
+        "score": 40,
+        "confianca": 0.657,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-TEST123-ORAL-2025",
+        "nivel": "C",
+        "disciplina": "Direito Constitucional",
+        "fonte": "pipeline 1.0.0",
+        "score": 40,
+        "confianca": 0.657,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-E1008F9A-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Civil",
+        "fonte": "pipeline 1.0.0",
+        "score": 59,
+        "confianca": 0.607,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "gerada-Q-A3C8D86F-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Civil",
+        "fonte": "pipeline 1.0.0",
+        "score": 55,
+        "confianca": 0.61,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "gerada-Q-TEST123-ORAL-2025",
+        "nivel": "C",
+        "disciplina": "Direito Constitucional",
+        "fonte": "pipeline 1.0.0",
+        "score": 40,
+        "confianca": 0.657,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-TEST123-ORAL-2025",
+        "nivel": "C",
+        "disciplina": "Direito Constitucional",
+        "fonte": "pipeline 1.0.0",
+        "score": 40,
+        "confianca": 0.657,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-TEST123-ORAL-2025",
+        "nivel": "C",
+        "disciplina": "Direito Constitucional",
+        "fonte": "pipeline 1.0.0",
+        "score": 40,
+        "confianca": 0.657,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-TEST123-ORAL-2025",
+        "nivel": "C",
+        "disciplina": "Direito Constitucional",
+        "fonte": "pipeline 1.0.0",
+        "score": 40,
+        "confianca": 0.657,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-F0CC4DD3-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Constitucional",
+        "fonte": "pipeline 1.0.0",
+        "score": 65,
+        "confianca": 0.601,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-34BF16B1-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Constitucional",
+        "fonte": "pipeline 1.0.0",
+        "score": 66,
+        "confianca": 0.601,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-VALIDATE-ORAL-2025",
+        "nivel": "C",
+        "disciplina": "Direito Constitucional",
+        "fonte": "pipeline 1.0.0",
+        "score": 49,
+        "confianca": 0.611,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-1ED82507-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Constitucional",
+        "fonte": "pipeline 1.0.0",
+        "score": 64,
+        "confianca": 0.601,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-A4B1A0DE-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Constitucional",
+        "fonte": "pipeline 1.0.0",
+        "score": 66,
+        "confianca": 0.601,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-4F912BB6-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Constitucional",
+        "fonte": "pipeline 1.0.0",
+        "score": 55,
+        "confianca": 0.616,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "gerada-Q-599EB92B-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Constitucional",
+        "fonte": "pipeline 1.0.0",
+        "score": 68,
+        "confianca": 0.601,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-VALIDATE-ORAL-2025",
+        "nivel": "C",
+        "disciplina": "Direito Constitucional",
+        "fonte": "pipeline 1.0.0",
+        "score": 49,
+        "confianca": 0.611,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-VALIDATE-ORAL-2025",
+        "nivel": "C",
+        "disciplina": "Direito Constitucional",
+        "fonte": "pipeline 1.0.0",
+        "score": 49,
+        "confianca": 0.611,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-VALIDATE-ORAL-2025",
+        "nivel": "C",
+        "disciplina": "Direito Constitucional",
+        "fonte": "pipeline 1.0.0",
+        "score": 49,
+        "confianca": 0.611,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-VALIDATE-ORAL-2025",
+        "nivel": "C",
+        "disciplina": "Direito Constitucional",
+        "fonte": "pipeline 1.0.0",
+        "score": 49,
+        "confianca": 0.611,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-1FB610A7-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Constitucional",
+        "fonte": "pipeline 1.0.0",
+        "score": 61,
+        "confianca": 0.601,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "gerada-Q-DABFA7B3-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Financeiro",
+        "fonte": "pipeline 1.0.0",
+        "score": 64,
+        "confianca": 0.601,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "gerada-Q-FFD005B3-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Financeiro",
+        "fonte": "pipeline 1.0.0",
+        "score": 62,
+        "confianca": 0.601,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "gerada-Q-1E2A2BC0-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Financeiro",
+        "fonte": "pipeline 1.0.0",
+        "score": 65,
+        "confianca": 0.601,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-7E4C82D1-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Financeiro",
+        "fonte": "pipeline 1.0.0",
+        "score": 66,
+        "confianca": 0.601,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "gerada-Q-37FC38C9-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Financeiro",
+        "fonte": "pipeline 1.0.0",
+        "score": 66,
+        "confianca": 0.601,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-F182CC50-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Financeiro",
+        "fonte": "pipeline 1.0.0",
+        "score": 51,
+        "confianca": 0.638,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "gerada-Q-FA03EDEB-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Financeiro",
+        "fonte": "pipeline 1.0.0",
+        "score": 64,
+        "confianca": 0.601,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "gerada-Q-A94F6CEE-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Financeiro",
+        "fonte": "pipeline 1.0.0",
+        "score": 54,
+        "confianca": 0.609,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-2F17052D-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Financeiro",
+        "fonte": "pipeline 1.0.0",
+        "score": 54,
+        "confianca": 0.609,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-0D691C2F-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Financeiro",
+        "fonte": "pipeline 1.0.0",
+        "score": 61,
+        "confianca": 0.605,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "gerada-Q-6C890EC2-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Financeiro",
+        "fonte": "pipeline 1.0.0",
+        "score": 67,
+        "confianca": 0.601,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "gerada-Q-51372DAD-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Financeiro",
+        "fonte": "pipeline 1.0.0",
+        "score": 67,
+        "confianca": 0.601,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-268F62BB-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Financeiro",
+        "fonte": "pipeline 1.0.0",
+        "score": 68,
+        "confianca": 0.601,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-63852E76-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Financeiro",
+        "fonte": "pipeline 1.0.0",
+        "score": 69,
+        "confianca": 0.601,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-AAC2F811-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Penal",
+        "fonte": "pipeline 1.0.0",
+        "score": 54,
+        "confianca": 0.62,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "question_out_of_scope",
+          "second_question_scope_drift"
+        ]
+      },
+      {
+        "reference_id": "gerada-Q-1BE70DB1-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Penal",
+        "fonte": "pipeline 1.0.0",
+        "score": 62,
+        "confianca": 0.601,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "gerada-Q-83E298D7-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Penal",
+        "fonte": "pipeline 1.0.0",
+        "score": 63,
+        "confianca": 0.601,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-C93F003F-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Processual Civil",
+        "fonte": "pipeline 1.0.0",
+        "score": 66,
+        "confianca": 0.601,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "gerada-Q-312E79C7-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Tributário",
+        "fonte": "pipeline 1.0.0",
+        "score": 64,
+        "confianca": 0.601,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "gerada-Q-D0F63188-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Tributário",
+        "fonte": "pipeline 1.0.0",
+        "score": 61,
+        "confianca": 0.601,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": [
+          "spoiler_in_statement"
+        ]
+      },
+      {
+        "reference_id": "gerada-Q-TEST123-ORAL-2025",
+        "nivel": "C",
+        "disciplina": "Direito Constitucional",
+        "fonte": "pipeline 1.0.0",
+        "score": 40,
+        "confianca": 0.657,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-TEST123-ORAL-2025",
+        "nivel": "C",
+        "disciplina": "Direito Constitucional",
+        "fonte": "pipeline 1.0.0",
+        "score": 40,
+        "confianca": 0.657,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-TEST123-ORAL-2025",
+        "nivel": "C",
+        "disciplina": "Direito Constitucional",
+        "fonte": "pipeline 1.0.0",
+        "score": 40,
+        "confianca": 0.657,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-TEST123-ORAL-2025",
+        "nivel": "C",
+        "disciplina": "Direito Constitucional",
+        "fonte": "pipeline 1.0.0",
+        "score": 40,
+        "confianca": 0.657,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-519A4D23-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Agrário",
+        "fonte": "pipeline 1.0.0",
+        "score": 65,
+        "confianca": 0.601,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      },
+      {
+        "reference_id": "gerada-Q-D8B5866C-ORAL-2026",
+        "nivel": "C",
+        "disciplina": "Direito Constitucional",
+        "fonte": "pipeline 1.0.0",
+        "score": 67,
+        "confianca": 0.601,
+        "veredicto": "inaceitavel",
+        "gates_bloqueantes": []
+      }
+    ]
+  }
+]
