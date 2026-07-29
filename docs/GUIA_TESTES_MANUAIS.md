@@ -380,7 +380,7 @@ Vinte fichas dessas resolvem a calibração da Parte 5.
 |---|---|---|
 | `OPENROUTER_API_KEY não encontrada` | `.env` sem a chave | Confira o `.env` |
 | Geração trava mais de 3 min | Modelo lento ou rede | Cancele e repita |
-| `PGRST205` em algum comando | Tabela invisível à API | Rode `db/conceder_acesso.sql` |
+| `PGRST205` em algum comando | Tabela invisível ao papel da chave | `python scripts/diagnosticar_supabase.py` |
 | Score sempre `inaceitavel` | Nenhuma consulta ao RAG | Veja `total_consultas_rag` no JSON |
 | `/health` retorna `unhealthy` | Falha de import | `docker logs` ou rode a API local |
 | Build Docker falha | Dependência nova | Confira se `requirements.txt` mudou |

@@ -1,13 +1,69 @@
 -- Torna as tabelas visíveis à API do Supabase.
 --
--- O `information_schema` confirma que as tabelas existem, mas a API continua
--- devolvendo PGRST205. Isso acontece porque o PostgREST só expõe tabela sobre
--- a qual o papel da requisição tem privilégio: sem GRANT, a tabela é invisível
--- e o erro é o mesmo de "não existe".
+-- CAUSA CONFIRMADA
 --
--- Cole no SQL Editor e execute.
+-- A chave configurada em `SUPABASE_SERVICE_KEY` não é uma service key: o JWT
+-- traz `"role": "anon"`. O PostgREST só expõe tabela sobre a qual o papel da
+-- requisição tem privilégio — sem GRANT a tabela é invisível, e o erro
+-- (PGRST205) é idêntico ao de "não existe".
+--
+-- As tabelas antigas (`documents`, `legal_documents`) respondem porque foram
+-- criadas com acesso ao papel `anon`. As dez novas não, e a primeira versão
+-- deste script concedeu apenas ao `service_role`, de propósito.
+--
+-- Há dois caminhos. O primeiro é o correto.
 
--- 1) Conceder acesso ao papel que a service key usa.
+-- ============================================================================
+-- CAMINHO 1 (recomendado) — usar a chave certa
+-- ============================================================================
+--
+-- Nenhum SQL é necessário: os GRANTs ao `service_role` já foram aplicados.
+-- Basta trocar o valor de `SUPABASE_SERVICE_KEY` no `.env` pela service key
+-- real da instância.
+--
+-- Numa instância auto-hospedada, ela é o JWT assinado com o mesmo segredo e
+-- `"role": "service_role"` — normalmente na variável SERVICE_ROLE_KEY do
+-- docker-compose ou do .env do próprio Supabase.
+--
+-- Por que este é o caminho certo: hoje o pipeline inteiro roda com a chave
+-- pública. Isso significa que quem tiver essa chave lê a base vetorial. As
+-- tabelas novas guardam material probatório, anotação humana e resultado de
+-- avaliação — dados que não deveriam estar ao alcance de uma chave pública.
+--
+-- Confira depois com:
+--     .venv/bin/python db/migrate.py status
+
+-- ============================================================================
+-- CAMINHO 2 — conceder ao papel anon
+-- ============================================================================
+--
+-- Use só se a instância for privada (atrás do seu domínio, sem exposição
+-- externa) e você aceitar que a chave pública leia estas tabelas. É o mesmo
+-- nível de acesso que `documents` já tem hoje.
+--
+-- Descomente o bloco abaixo para aplicar.
+
+-- GRANT USAGE ON SCHEMA public TO anon;
+--
+-- GRANT SELECT, INSERT, UPDATE, DELETE ON
+--     oqg_schema_migrations,
+--     evidence_items,
+--     evidence_bundles,
+--     reference_questions,
+--     reference_question_embeddings,
+--     human_quality_annotations,
+--     quality_evaluation_runs,
+--     quality_dimension_scores,
+--     quality_gate_results,
+--     benchmark_versions
+-- TO anon;
+--
+-- NOTIFY pgrst, 'reload schema';
+
+-- ============================================================================
+-- Já aplicado: privilégios do service_role
+-- ============================================================================
+
 GRANT USAGE ON SCHEMA public TO service_role;
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON
@@ -23,24 +79,15 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON
     benchmark_versions
 TO service_role;
 
--- 2) Garantir o mesmo para tabelas futuras deste schema.
 ALTER DEFAULT PRIVILEGES IN SCHEMA public
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO service_role;
 
--- 3) `anon` e `authenticated` NÃO recebem acesso.
---    Estas tabelas guardam material probatório e resultados de avaliação; não
---    há razão para uma chave pública lê-las. Se o RLS estiver ativo no projeto,
---    o silêncio aqui é proposital.
-
--- 4) Recarregar o cache de schema do PostgREST.
 NOTIFY pgrst, 'reload schema';
 
--- 5) Conferir que o privilégio ficou aplicado.
-SELECT table_name, privilege_type
+-- Conferência: qual papel enxerga a tabela?
+SELECT grantee, privilege_type
 FROM information_schema.role_table_grants
-WHERE grantee = 'service_role'
-  AND table_schema = 'public'
+WHERE table_schema = 'public'
   AND table_name = 'reference_questions'
-ORDER BY privilege_type;
-
--- Esperado: quatro linhas (DELETE, INSERT, SELECT, UPDATE).
+  AND grantee IN ('anon', 'authenticated', 'service_role')
+ORDER BY grantee, privilege_type;
