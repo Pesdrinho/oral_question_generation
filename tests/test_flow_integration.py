@@ -200,10 +200,12 @@ class TestRegeneracao:
         manager = self._manager()
         bloqueada = questao(auditoria_qualidade={"total_consultas_rag": 0})
 
-        with patch.dict(os.environ, {}, clear=False):
+        with (
+            patch.dict(os.environ, {}, clear=False),
+            patch.object(manager, "_executar_questao_flow", return_value=bloqueada) as exec_,
+        ):
             os.environ.pop("USE_REGENERATION", None)
-            with patch.object(manager, "_executar_questao_flow", return_value=bloqueada) as exec_:
-                _q, n = manager._executar_com_regeneracao(Mock(), Mock())
+            _q, n = manager._executar_com_regeneracao(Mock(), Mock())
 
         assert n == 0
         assert exec_.call_count == 1
@@ -214,9 +216,11 @@ class TestRegeneracao:
             auditoria_qualidade={"total_consultas_rag": 2, "citacoes": {"nao_verificadas": 0}}
         )
 
-        with patch.dict(os.environ, {"USE_REGENERATION": "true"}):
-            with patch.object(manager, "_executar_questao_flow", return_value=boa) as exec_:
-                _q, n = manager._executar_com_regeneracao(Mock(), Mock())
+        with (
+            patch.dict(os.environ, {"USE_REGENERATION": "true"}),
+            patch.object(manager, "_executar_questao_flow", return_value=boa) as exec_,
+        ):
+            _q, n = manager._executar_com_regeneracao(Mock(), Mock())
 
         assert n == 0
         assert exec_.call_count == 1
@@ -225,9 +229,11 @@ class TestRegeneracao:
         manager = self._manager()
         bloqueada = questao(auditoria_qualidade={"total_consultas_rag": 0})
 
-        with patch.dict(os.environ, {"USE_REGENERATION": "true"}):
-            with patch.object(manager, "_executar_questao_flow", return_value=bloqueada) as exec_:
-                _q, n = manager._executar_com_regeneracao(Mock(), Mock())
+        with (
+            patch.dict(os.environ, {"USE_REGENERATION": "true"}),
+            patch.object(manager, "_executar_questao_flow", return_value=bloqueada) as exec_,
+        ):
+            _q, n = manager._executar_com_regeneracao(Mock(), Mock())
 
         assert n == FlowManager.MAX_REGENERACOES
         assert exec_.call_count == FlowManager.MAX_REGENERACOES + 1
@@ -239,9 +245,11 @@ class TestRegeneracao:
             auditoria_qualidade={"total_consultas_rag": 2, "citacoes": {"nao_verificadas": 0}}
         )
 
-        with patch.dict(os.environ, {"USE_REGENERATION": "true"}):
-            with patch.object(manager, "_executar_questao_flow", side_effect=[ruim, boa]) as exec_:
-                q, n = manager._executar_com_regeneracao(Mock(), Mock())
+        with (
+            patch.dict(os.environ, {"USE_REGENERATION": "true"}),
+            patch.object(manager, "_executar_questao_flow", side_effect=[ruim, boa]) as exec_,
+        ):
+            q, n = manager._executar_com_regeneracao(Mock(), Mock())
 
         assert n == 1
         assert q is boa

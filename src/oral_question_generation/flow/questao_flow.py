@@ -21,6 +21,7 @@ from ..models.inaceitabilidade import (
     Severidade,
 )
 from ..models.rag_references import ReferenciasRAGCollection
+from ..observability import ExecutionTrace
 from ..tools import (
     clear_rag_results,
     clear_tool_context,
@@ -70,6 +71,10 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
 
         # Debugger para salvar inputs/outputs
         self.step_debugger = StepDebugger()
+
+        # Rastro correlacionado da execução: liga request, questão, bundle e
+        # versão do score num registro só.
+        self.trace = ExecutionTrace()
 
         # Limpar contexto das ferramentas e resultados RAG anteriores
         clear_tool_context()
@@ -561,6 +566,11 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             self.state.quality_report = relatorio
 
             resumo = resumo_gates(gates)
+            self.trace.registrar_relatorio(relatorio)
+            self.trace.consultas_rag = referencias_rag.total_consultas_realizadas
+            self.trace.documentos_rag = referencias_rag.total_documentos_recuperados
+            self.trace.consultas_web = len(get_web_results())
+
             self.logger.info(
                 f"📊 Score {relatorio.quality_score}/100 ({relatorio.verdict}) | "
                 f"confiança {relatorio.confidence_score:.0%} | "
@@ -639,6 +649,20 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         # Limpar contexto das ferramentas e resultados RAG ao final
         clear_tool_context()
         clear_rag_results()
+
+        # Fechar o rastro: o veredicto vigente só existe depois da auditoria.
+        if questao_final is not None:
+            self.trace.question_id = questao_final.id_questao
+            self.trace.disciplina = questao_final.disciplina
+            self.trace.veredicto = questao_final.veredicto
+            if self.state.evidence_bundle is not None:
+                self.trace.bundle_id = self.state.evidence_bundle.bundle_id
+
+        self.logger.info(self.trace.resumo())
+        if divergencia := self.trace.divergencia_de_veredicto():
+            # Enquanto o score roda em shadow, a discordância é o dado que a
+            # calibração precisa — não um erro a corrigir.
+            self.logger.info(f"⚖️ Divergência para calibração: {divergencia}")
 
         # Log do status final
         if flags.has_errors:

@@ -16,3 +16,4 @@ debug_logs/
 # Corpus histórico: material bruto e intermediário não vão para o git
 data/corpus/bruto/
 data/corpus/intermediario/
+.jobs/

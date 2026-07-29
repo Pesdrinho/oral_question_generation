@@ -10,6 +10,7 @@ VERSÃO MODERNIZADA: Interface unificada com run.py para questões orais
 
 import asyncio
 import logging
+import os
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
@@ -447,3 +448,209 @@ if __name__ == "__main__":
 
     print("\n🚀 Iniciando API...")
     iniciar_api()
+
+
+# ===================================================================================================== #
+#                          ENDPOINTS DE PESQUISA, QUALIDADE E JOBS (Fase 8)                             #
+# ===================================================================================================== #
+#
+# Aditivos. Os endpoints antigos (`/gerar-questao`, `/gerar-questao-async`,
+# `/status/{task_id}`) seguem com o mesmo contrato, porque há cliente em
+# produção dependendo deles.
+
+
+class PayloadPesquisa(BaseModel):
+    """Entrada da pesquisa em fontes oficiais."""
+
+    consulta: str = Field(description="Termos de busca")
+    disciplina: str = Field(description="Disciplina jurídica")
+    orgao_stj: str = Field(default="CORTE ESPECIAL", description="Órgão julgador do STJ")
+
+
+class PayloadValidacao(BaseModel):
+    """Entrada da validação de uma questão já gerada."""
+
+    questao: dict[str, Any] = Field(description="QuestaoJuridica serializada")
+
+
+@app.post("/research")
+async def pesquisar_fontes(payload: PayloadPesquisa):
+    """
+    Pesquisa fontes oficiais e devolve o bundle de evidências.
+
+    Útil para inspecionar o material antes de gerar: mostra o que cada fonte
+    respondeu, e o que falhou, sem gastar uma geração.
+    """
+    from .research import ResearchOrchestrator
+    from .research.evidence_builder import EvidenceBuilderError
+
+    try:
+        async with ResearchOrchestrator() as orq:
+            bundle, relatorio = await orq.montar_bundle(
+                payload.consulta,
+                discipline=payload.disciplina,
+                orgao_stj=payload.orgao_stj,
+            )
+    except EvidenceBuilderError as e:
+        # Nenhuma fonte produziu material: é resposta legítima, não erro do
+        # servidor. 422 diz "o pedido é válido, mas não deu para atendê-lo".
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    except Exception as e:
+        api_logger.error(f"Erro na pesquisa: {e}")
+        raise HTTPException(status_code=502, detail=f"falha ao consultar as fontes: {e}") from e
+
+    return {
+        "bundle_id": bundle.bundle_id,
+        "disciplina": bundle.discipline,
+        "politica": bundle.policy,
+        "ancora": {
+            "evidence_id": bundle.anchor.evidence_id,
+            "titulo": bundle.anchor.title,
+            "tribunal": bundle.anchor.tribunal,
+            "processo": bundle.anchor.process_number,
+            "relator": bundle.anchor.rapporteur,
+            "data_decisao": (
+                bundle.anchor.decision_date.isoformat() if bundle.anchor.decision_date else None
+            ),
+            "autoridade": bundle.anchor.authority_level,
+            "verificacao": bundle.anchor.verification_status,
+            "palavras": bundle.anchor.palavras,
+            "url_oficial": bundle.anchor.official_url,
+        },
+        "total_itens": len(bundle.items),
+        "palavras_totais": bundle.palavras_totais,
+        "tem_fonte_primaria": bundle.tem_fonte_primaria_oficial,
+        "fontes_consultadas": relatorio.fontes_consultadas,
+        "fontes_vazias": relatorio.fontes_vazias,
+        "fontes_com_falha": relatorio.fontes_com_falha,
+    }
+
+
+@app.post("/questions/validate")
+async def validar_questao(payload: PayloadValidacao):
+    """
+    Pontua e roda os gates sobre uma questão já gerada.
+
+    Idempotente para a mesma entrada e a mesma versão de score: não gera nada,
+    apenas avalia. É como se compara o score com o julgamento humano sem pagar
+    por uma nova geração.
+    """
+    from .models.final_output import QuestaoJuridica
+    from .validation import avaliar_gates, avaliar_questao, resumo_gates
+    from .validation.base import ContextoAvaliacao
+
+    try:
+        questao = QuestaoJuridica.model_validate(payload.questao)
+    except Exception as e:
+        raise HTTPException(status_code=422, detail=f"questão inválida: {e}") from e
+
+    contexto = ContextoAvaliacao(
+        disciplina=questao.disciplina,
+        texto_apoio=questao.texto_apoio,
+        perguntas=list(questao.perguntas or []),
+        padrao_resposta=questao.padrao_resposta or "",
+        quesitos_especificos=list(questao.quesitos_especificos or []),
+        referencias_rag=questao.referencias_rag,
+        documento_ancora_titulo=(questao.auditoria_qualidade or {}).get("documento_ancora"),
+    )
+
+    gates = avaliar_gates(contexto)
+    relatorio = avaliar_questao(contexto, gates=gates, usar_embedding=False)
+
+    return {
+        "id_questao": questao.id_questao,
+        "score_version": relatorio.score_version,
+        "score_mode": relatorio.score_mode,
+        "quality_score": relatorio.quality_score,
+        "confidence_score": round(relatorio.confidence_score, 3),
+        "veredicto_score": relatorio.verdict,
+        "veredicto_vigente": questao.veredicto,
+        "publicavel": relatorio.publicavel,
+        "dimensoes": [
+            {
+                "dimensao": d.dimension,
+                "score": round(d.score, 1),
+                "peso": round(d.weight, 3),
+                "confianca": round(d.confidence, 2),
+                "achados": d.findings[:5],
+                "recomendacoes": d.recommendations[:5],
+            }
+            for d in relatorio.dimensions
+        ],
+        "gates": resumo_gates(gates),
+        "motivos": relatorio.motivos(),
+    }
+
+
+@app.get("/jobs/{job_id}")
+async def consultar_job(job_id: str):
+    """
+    Consulta um job assíncrono.
+
+    Diferente de `/status/{task_id}`, sobrevive a restart do contêiner: o
+    estado fica em disco, não num dicionário de memória.
+    """
+    from .api_jobs import job_store
+
+    job = job_store.buscar(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail=f"job '{job_id}' não encontrado")
+    return job.para_dict()
+
+
+@app.get("/jobs")
+async def listar_jobs(limite: int = 20):
+    """Jobs recentes, do mais novo para o mais antigo."""
+    from .api_jobs import job_store
+
+    jobs = job_store.listar(limite=min(limite, 100))
+    return {
+        "total": len(jobs),
+        "jobs": [
+            {
+                "job_id": j.job_id,
+                "status": j.status,
+                "disciplina": j.disciplina,
+                "criado_em": j.criado_em,
+                "atualizado_em": j.atualizado_em,
+                "erro": j.erro,
+            }
+            for j in jobs
+        ],
+    }
+
+
+@app.get("/quality/policy")
+async def politica_de_qualidade():
+    """
+    Régua vigente: pesos, limiares e modo de operação.
+
+    Sem isto, um score de 82 não significa nada — é preciso saber com que peso
+    cada dimensão entrou e se o modo é shadow.
+    """
+    from .models.evidence import politica_vigente
+    from .models.quality_score import (
+        CONFIANCA_MINIMA,
+        SCORE_MINIMO_APTA,
+        SCORE_MINIMO_REVISAR,
+    )
+    from .validation.score_aggregator import POLITICA_PADRAO, carregar_politica
+
+    config = carregar_politica(POLITICA_PADRAO)
+    return {
+        "score_version": config.get("version", POLITICA_PADRAO),
+        "calibrado": config.get("calibrado", False),
+        "pesos": config.get("weights", {}),
+        "limiares": {
+            "apta": SCORE_MINIMO_APTA,
+            "revisar": SCORE_MINIMO_REVISAR,
+            "confianca_minima": CONFIANCA_MINIMA,
+        },
+        "evidence_policy": politica_vigente(),
+        "flags": {
+            "USE_QUALITY_SCORING": os.getenv("USE_QUALITY_SCORING", "true"),
+            "USE_EVIDENCE_PIPELINE": os.getenv("USE_EVIDENCE_PIPELINE", "false"),
+            "USE_REGENERATION": os.getenv("USE_REGENERATION", "false"),
+            "ANCHOR_SCOPE": os.getenv("ANCHOR_SCOPE", "documento"),
+        },
+    }
