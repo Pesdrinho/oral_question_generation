@@ -20,7 +20,9 @@ import pytest
 from src.oral_question_generation.flow.flow_manager import FlowManager
 from src.oral_question_generation.flow.questao_flow import QuestaoFlow
 from src.oral_question_generation.log_utils import FlowLogger
+from src.oral_question_generation.log_utils.research_logger import ResearchLog
 from src.oral_question_generation.models.final_output import QuestaoJuridica
+from src.oral_question_generation.observability import ExecutionTrace
 from src.oral_question_generation.quesitos_constantes import obter_quesitos_fixos
 
 from .conftest import PERGUNTAS_VALIDAS, padrao_resposta_valido, texto_apoio_valido
@@ -85,15 +87,21 @@ class TestFeatureFlags:
         with patch.dict(os.environ, {"USE_QUALITY_SCORING": "false"}):
             assert QuestaoFlow._scoring_habilitado() is False
 
-    def test_pesquisa_desligada_por_padrao(self):
-        """Muda o que as crews recebem e adiciona rede: entra desligada."""
+    def test_pesquisa_ligada_por_padrao(self):
+        """
+        Entrou ligada quando as fontes ficaram utilizáveis.
+
+        Ficou desligada enquanto a única fonte de legislação era o LexML, fora
+        do ar por anti-bot. Com Senado e jurisprudencias.ai no lugar, mantê-la
+        desligada só garantia que fonte oficial nenhuma fosse consultada.
+        """
         with patch.dict(os.environ, {}, clear=False):
             os.environ.pop("USE_EVIDENCE_PIPELINE", None)
-            assert QuestaoFlow._evidence_pipeline_habilitado() is False
-
-    def test_pesquisa_pode_ser_ligada(self):
-        with patch.dict(os.environ, {"USE_EVIDENCE_PIPELINE": "true"}):
             assert QuestaoFlow._evidence_pipeline_habilitado() is True
+
+    def test_pesquisa_pode_ser_desligada(self):
+        with patch.dict(os.environ, {"USE_EVIDENCE_PIPELINE": "false"}):
+            assert QuestaoFlow._evidence_pipeline_habilitado() is False
 
     def test_regeneracao_desligada_por_padrao(self):
         """Cada tentativa é uma geração inteira: triplicaria o custo."""
@@ -278,12 +286,17 @@ class TestPesquisaNaoDerrubaAGeracao:
         flow = QuestaoFlow.__new__(QuestaoFlow)
         flow.logger = Mock(spec=FlowLogger)
         flow.execution_context = Mock()
+        # O passo mede a etapa e correlaciona o log; ambos vêm do __init__,
+        # que este teste ignora de propósito para isolar a degradação.
+        flow.trace = ExecutionTrace()
+        flow.research_log = ResearchLog()
         flags = Mock()
         flow.execution_context.get_flags.return_value = flags
 
         with (
             patch.dict(os.environ, {"USE_EVIDENCE_PIPELINE": "true"}),
             patch.object(QuestaoFlow, "state", new_callable=PropertyMock) as estado,
+            patch.object(QuestaoFlow, "_formular_consulta_jurisprudencia", return_value="x"),
             patch.object(
                 QuestaoFlow, "_pesquisar_fontes_oficiais", side_effect=RuntimeError("STJ fora")
             ),

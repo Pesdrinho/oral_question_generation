@@ -88,6 +88,13 @@ class FonteOficial:
         self.usar_cache = usar_cache
         self.breaker = CircuitBreaker()
 
+        # Quantas vezes esta instância realmente foi à rede. Quem loga compara
+        # o contador antes e depois de uma operação para dizer se o resultado
+        # veio da rede ou do disco — sem isso o log chama de "rede" um acerto
+        # de cache de 0,5 ms, e um log que mente sobre a origem é pior que
+        # nenhum log.
+        self.chamadas_rede = 0
+
     async def __aenter__(self) -> FonteOficial:
         return self
 
@@ -165,6 +172,7 @@ class FonteOficial:
         ultimo: Exception | None = None
         for tentativa in range(self.tentativas):
             try:
+                self.chamadas_rede += 1
                 resposta = await self.client.request(metodo, url, **kwargs)
                 resposta.raise_for_status()
                 self.breaker.registrar_sucesso()

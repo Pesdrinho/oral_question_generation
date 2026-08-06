@@ -10,6 +10,7 @@ from crewai import Agent, Crew, Process, Task
 from ...config import get_llm
 from ...models.crew_outputs import AnswerCrewOutput
 from ...tools import RESILIENT_TOOLS_AVAILABLE, get_resilient_tools
+from ...tools.legal_sources_tools import criar_ferramentas_juridicas
 
 
 class AnswerCrew:
@@ -50,10 +51,19 @@ class AnswerCrew:
         LIMITE de chamadas para otimização:
         - Máximo 3 chamadas RAG
         - Máximo 3 chamadas Web
+
+        O padrão de resposta é onde a citação legal se concentra, então é aqui
+        que `BuscarLegislacao` mais importa: cada dispositivo invocado como
+        fundamento pode ter a redação conferida e a vigência checada antes de
+        entrar no texto.
         """
         if RESILIENT_TOOLS_AVAILABLE:
             # Configurar limites de chamadas para otimização
             tools = get_resilient_tools(max_rag_calls=3, max_web_calls=3)
+            try:
+                tools = list(tools) + criar_ferramentas_juridicas()
+            except Exception as e:
+                print(f"Aviso: ferramentas jurídicas não disponíveis: {e}")
             if tools:
                 return tools
 

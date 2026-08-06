@@ -151,6 +151,67 @@ class QuestaoFlowState(BaseModel):
         description="Tipo derivado do documento-âncora: jurisprudencia | lei | doutrina",
     )
 
+    # ============================================================
+    # JURISPRUDÊNCIA E LEGISLAÇÃO RECUPERADAS
+    # ============================================================
+    # A jurisprudência é buscada no início do fluxo, com query formulada pelo
+    # agente, e permanece aqui até o fim: o texto de apoio, as perguntas e o
+    # padrão de resposta derivam do mesmo julgado. Guardá-la só no bundle não
+    # bastaria — o bundle mistura julgados com normas e trechos de corpus, e
+    # cada etapa precisa da fatia certa.
+    consulta_jurisprudencia: str = Field(
+        default="",
+        description="Query de jurisprudência formulada pelo agente no início do fluxo",
+    )
+    jurisprudencia_recuperada: list[Any] = Field(
+        default_factory=list,
+        description="EvidenceItem dos julgados recuperados, mantidos em contexto até o fim",
+    )
+    legislacao_consultada: list[dict[str, Any]] = Field(
+        default_factory=list,
+        description="Consultas de legislação feitas na geração, com vigência e texto apurados",
+    )
+
+    @property
+    def dispositivos_revogados(self) -> list[str]:
+        """
+        Dispositivos citados que o Senado aponta como revogados.
+
+        É o dado que faltava a `gate_revoked_law_use`, que até agora aprovava
+        tudo por não ter como saber.
+        """
+        return [
+            f"{d.get('norma')} art. {d.get('artigo')}"
+            for d in self.legislacao_consultada
+            if d.get("revogado")
+        ]
+
+    def get_jurisprudencia_para_prompt(self, limite: int = 3, max_chars: int = 1200) -> str:
+        """
+        Renderiza a jurisprudência para interpolação em prompt.
+
+        Truncada por item porque o padrão de resposta já tem 600–800 palavras
+        de orçamento e um acórdão inteiro do STJ passa de 2.000.
+        """
+        if not self.jurisprudencia_recuperada:
+            return "Nenhuma jurisprudência recuperada para esta geração."
+
+        partes = []
+        for i, item in enumerate(self.jurisprudencia_recuperada[:limite], 1):
+            identificacao = " | ".join(
+                p
+                for p in (
+                    getattr(item, "title", ""),
+                    getattr(item, "tribunal", "") or "",
+                    getattr(item, "judging_body", "") or "",
+                    str(getattr(item, "decision_date", "") or ""),
+                )
+                if p
+            )
+            texto = (getattr(item, "full_text", "") or "")[:max_chars]
+            partes.append(f"[{i}] {identificacao}\n{texto}")
+        return "\n\n".join(partes)
+
     def get_question_output_dict(self) -> dict[str, Any]:
         """
         Retorna question_output como dict para interpolação em prompts.

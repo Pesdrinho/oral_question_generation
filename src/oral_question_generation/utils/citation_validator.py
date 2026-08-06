@@ -232,14 +232,103 @@ def extrair_citacoes(texto: str) -> list[CitacaoEncontrada]:
     return encontradas
 
 
+# Tipos de citação que uma consulta à legislação oficial pode lastrear. Os
+# demais (súmula, REsp, tema repetitivo) são jurisprudência ou instrumentos que
+# nem o Senado nem o Planalto indexam — para eles, só o RAG lastreia.
+_TIPOS_LASTREAVEIS_POR_LEI = {
+    "artigo",
+    "lei_numerada",
+    "decreto_numerado",
+    "emenda_constitucional",
+    "codigo",
+}
+
+# "Lei nº 9.868/1999" → (9868, 1999). Aceita as formas que `_PADROES_CITACAO`
+# captura, inclusive sem o ano.
+_RE_NUM_ANO = re.compile(r"(\d+(?:\.\d+)*)(?:\s*/\s*(\d{2,4}))?")
+
+_RE_NUM_ARTIGO = re.compile(r"\bart\.?\s*0*(\d+)", re.IGNORECASE)
+
+
+def _ano_completo(bruto: str) -> int:
+    ano = int(bruto)
+    if ano >= 100:
+        return ano
+    return 2000 + ano if ano < 40 else 1900 + ano
+
+
+def _lastreada_por_lei_oficial(
+    citacao: CitacaoEncontrada,
+    legislacao: list[dict],
+) -> str | None:
+    """
+    A citação corresponde a uma norma conferida em fonte oficial?
+
+    Casamento **estrutural**, não por substring: o texto consolidado do art. 27
+    da Lei 9.868/1999 começa em "Ao declarar a inconstitucionalidade" e nunca
+    conteria a string "art. 27 da Lei 9.868/1999". Procurar a citação dentro do
+    texto da própria norma jamais casaria.
+
+    Limite conhecido: uma citação de artigo solta ("art. 27") é casada pelo
+    número com qualquer norma verificada que tenha esse artigo. Se a resposta
+    citar o art. 27 de duas leis e só uma tiver sido conferida, ambas passam.
+    O erro é benigno para o que este gate mede — o artigo existe e foi lido de
+    fonte oficial —, e a fonte que lastreou fica registrada na auditoria.
+
+    Returns:
+        O nome da norma que lastreia, ou None.
+    """
+    if citacao.tipo not in _TIPOS_LASTREAVEIS_POR_LEI:
+        return None
+
+    if citacao.tipo == "artigo":
+        achado = _RE_NUM_ARTIGO.search(citacao.texto_original)
+        if achado is None:
+            return None
+        numero_artigo = achado.group(1)
+        for norma in legislacao:
+            # Exigir `texto`: sem o dispositivo em mãos, sabemos que a norma
+            # existe, mas não que o artigo citado existe dentro dela.
+            if not norma.get("texto"):
+                continue
+            if str(norma.get("artigo") or "").lstrip("0") == numero_artigo:
+                return str(norma.get("norma") or "")
+        return None
+
+    achado = _RE_NUM_ANO.search(citacao.texto_original)
+    if achado is None:
+        return None
+
+    numero = int(achado.group(1).replace(".", ""))
+    ano = _ano_completo(achado.group(2)) if achado.group(2) else None
+
+    for norma in legislacao:
+        if norma.get("numero") != numero:
+            continue
+        if ano is not None and norma.get("ano") != ano:
+            continue
+        return str(norma.get("norma") or "")
+    return None
+
+
 def verificar_citacoes(
     padrao_resposta: str,
     referencias_rag: ReferenciasRAGCollection,
+    legislacao_verificada: list[dict] | None = None,
 ) -> ResultadoVerificacao:
     """
     Para cada citação no padrão de resposta, verifica se aparece em
     algum `conteudo_recuperado` das referências RAG. Marca a fonte
     (titulo_caso) onde foi encontrada.
+
+    `legislacao_verificada` é a segunda via de lastro: normas conferidas nos
+    Dados Abertos do Senado e no texto consolidado do Planalto. Uma lei lida na
+    fonte oficial está tão lastreada quanto uma que apareceu num chunk do
+    corpus — mais, na verdade —, e antes disso o pipeline buscava o texto da
+    norma e depois reprovava a citação por "falta de lastro".
+
+    O RAG é consultado primeiro: quando os dois lastreiam, o registro aponta o
+    documento do corpus, que é o material de onde a questão de fato derivou.
     """
     resultado = ResultadoVerificacao()
     citacoes = extrair_citacoes(padrao_resposta or "")
@@ -274,6 +363,17 @@ def verificar_citacoes(
                 if tipo_doc == "jurisprudencia":
                     resultado.fontes_jurisprudenciais_usadas.add(titulo)
                 break
+
+        if not citacao.verificada and legislacao_verificada:
+            norma = _lastreada_por_lei_oficial(citacao, legislacao_verificada)
+            if norma:
+                citacao.verificada = True
+                citacao.fonte_verificadora = norma
+                resultado.fontes_distintas_usadas.add(norma)
+                # Registrada como "lei", nunca como jurisprudência: contá-la
+                # entre as fontes jurisprudenciais faria `mixed_judgments`
+                # acusar mistura de julgados por causa de uma lei.
+                resultado.tipos_fontes_usadas[norma] = "lei"
 
         if citacao.verificada:
             resultado.verificadas += 1
@@ -354,6 +454,7 @@ def validar_citacoes(
     referencias_rag: ReferenciasRAGCollection,
     colecao_inaceitabilidade: InaceitabilidadeColecao | None = None,
     documento_ancora_titulo: str | None = None,
+    legislacao_verificada: list[dict] | None = None,
 ) -> tuple[ResultadoVerificacao, InaceitabilidadeColecao]:
     """
     Função de conveniência: roda verificação e já popula flags.
@@ -363,11 +464,13 @@ def validar_citacoes(
         referencias_rag: coleção de referências RAG capturadas.
         colecao_inaceitabilidade: coleção a popular (nova se None).
         documento_ancora_titulo: titulo_caso do documento-âncora (S1).
+        legislacao_verificada: normas conferidas no Senado e no Planalto,
+            usadas como segunda via de lastro para citação de lei.
 
     Returns:
         (resultado, coleção_de_flags). A coleção é a passada ou uma nova.
     """
-    resultado = verificar_citacoes(padrao_resposta, referencias_rag)
+    resultado = verificar_citacoes(padrao_resposta, referencias_rag, legislacao_verificada)
     if colecao_inaceitabilidade is None:
         colecao_inaceitabilidade = InaceitabilidadeColecao()
     aplicar_flags_inaceitabilidade(

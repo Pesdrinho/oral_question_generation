@@ -87,6 +87,11 @@ class FlowLogger:
         # Limpar handlers existentes para evitar duplicação
         self.logger.handlers.clear()
 
+        # Não propagar para o root. Limpar os handlers daqui só resolve metade
+        # do problema: sem isto, qualquer `basicConfig` no root — e CrewAI e
+        # LiteLLM chamam — faz cada linha sair duas vezes, uma por handler.
+        self.logger.propagate = False
+
         # Configurar formatters
         self._setup_formatters()
 

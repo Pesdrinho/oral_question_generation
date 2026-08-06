@@ -264,6 +264,7 @@ class FonteFalsa:
         return self.resultado
 
     buscar_normas = buscar_acordaos
+    buscar_decisoes = buscar_acordaos
 
     async def buscar_processos(self, *_a, **_k):
         if self.erro:
@@ -276,10 +277,11 @@ class FonteFalsa:
 
 @pytest.mark.unit
 class TestOrquestrador:
-    def _orq(self, stj=None, lexml=None, datajud=None) -> ResearchOrchestrator:
+    def _orq(self, stj=None, senado=None, datajud=None, jurisprudencias=None):
         return ResearchOrchestrator(
             stj=stj or FonteFalsa(),
-            lexml=lexml or FonteFalsa(),
+            senado=senado or FonteFalsa(),
+            jurisprudencias=jurisprudencias or FonteFalsa(),
             datajud=datajud or FonteFalsa(),
             politica="corpus_anchored",
         )
@@ -295,23 +297,23 @@ class TestOrquestrador:
         """São situações diferentes: 'não há' contra 'não sabemos'."""
         orq = self._orq(
             stj=FonteFalsa(erro=SourceEmptyError("STJ", "x")),
-            lexml=FonteFalsa(erro=SourceUnavailableError("LexML", "x", "anti-bot")),
+            senado=FonteFalsa(erro=SourceUnavailableError("Senado Legis", "x", "anti-bot")),
         )
         rel = await orq.pesquisar("x", discipline="Direito Civil")
 
         assert "STJ Dados Abertos" in rel.fontes_vazias
-        assert "LexML" in rel.fontes_com_falha
-        assert rel.fontes_com_falha["LexML"] == "anti-bot"
+        assert "Senado Legis" in rel.fontes_com_falha
+        assert rel.fontes_com_falha["Senado Legis"] == "anti-bot"
 
     async def test_falha_de_uma_fonte_nao_derruba_a_pesquisa(self):
         orq = self._orq(
             stj=FonteFalsa(resultado=[oficial()]),
-            lexml=FonteFalsa(erro=SourceUnavailableError("LexML", "x", "fora do ar")),
+            senado=FonteFalsa(erro=SourceUnavailableError("Senado Legis", "x", "fora do ar")),
         )
         rel = await orq.pesquisar("x", discipline="Direito Civil")
 
         assert rel.tem_material is True
-        assert "LexML" in rel.fontes_com_falha
+        assert "Senado Legis" in rel.fontes_com_falha
 
     async def test_chunks_do_corpus_entram_no_material(self):
         orq = self._orq(stj=FonteFalsa(erro=SourceEmptyError("STJ", "x")))
@@ -343,7 +345,7 @@ class TestOrquestrador:
         """Não devolver bundle vazio é o ponto: falha não pode virar silêncio."""
         orq = self._orq(
             stj=FonteFalsa(erro=SourceEmptyError("STJ", "x")),
-            lexml=FonteFalsa(erro=SourceUnavailableError("LexML", "x", "anti-bot")),
+            senado=FonteFalsa(erro=SourceUnavailableError("Senado Legis", "x", "anti-bot")),
         )
         with pytest.raises(EvidenceBuilderError, match="nenhuma fonte produziu"):
             await orq.montar_bundle("x", discipline="Direito Civil")
@@ -358,7 +360,7 @@ class TestOrquestrador:
     def test_relatorio_resume_o_que_aconteceu(self):
         rel = RelatorioPesquisa(consulta="x", discipline="Direito Civil")
         rel.fontes_vazias.append("STJ")
-        rel.fontes_com_falha["LexML"] = "anti-bot"
+        rel.fontes_com_falha["Senado Legis"] = "anti-bot"
         resumo = rel.resumo()
 
         assert "STJ" in resumo

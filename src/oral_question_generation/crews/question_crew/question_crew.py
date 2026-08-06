@@ -14,6 +14,7 @@ from ...tools import (
     ContextAwareSupabaseVectorTool,
     ContextAwareWebSearchTool,
 )
+from ...tools.legal_sources_tools import criar_ferramentas_juridicas
 
 
 class QuestionCrew:
@@ -50,6 +51,8 @@ class QuestionCrew:
         A Question Crew usa:
         - SupabaseVectorTool (RAG) para buscar conteúdo jurídico relevante na base vetorial
         - WebSearchTool para buscar notícias e casos reais para contextualização
+        - BuscarLegislacao para o texto vigente de todo dispositivo citado
+        - BuscarJurisprudencia para aprofundar um ponto do julgado-âncora
 
         LIMITE: Máximo 2 chamadas RAG e 2 chamadas WebSearch.
         """
@@ -67,6 +70,15 @@ class QuestionCrew:
                 tools.append(ContextAwareWebSearchTool(max_calls=2))
             except Exception as e:
                 print(f"Aviso: ContextAwareWebSearchTool não disponível: {e}")
+
+            # Fontes jurídicas oficiais. A jurisprudência-âncora já vem do
+            # pipeline de evidência; estas ficam disponíveis para o agente
+            # aprofundar um ponto específico e, sobretudo, para conferir o
+            # texto vigente de qualquer lei que ele resolva citar.
+            try:
+                tools.extend(criar_ferramentas_juridicas())
+            except Exception as e:
+                print(f"Aviso: ferramentas jurídicas não disponíveis: {e}")
 
             if tools:
                 return tools

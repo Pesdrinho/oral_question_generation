@@ -71,6 +71,12 @@ class ContextoAvaliacao:
     referencia_mais_proxima: str | None = None
     fallback_utilizado: bool = False
 
+    # Vigência apurada nos Dados Abertos do Senado para cada dispositivo que a
+    # geração consultou. É o dado que `gate_revoked_law_use` declarava faltar:
+    # a base vetorial não expõe `status_vigencia`, e sem ele o gate aprovava
+    # tudo. Cada item traz `norma`, `artigo`, `situacao` e `revogado`.
+    legislacao_consultada: list[dict[str, Any]] = field(default_factory=list)
+
     @classmethod
     def de_crew_outputs(
         cls,
@@ -82,6 +88,7 @@ class ContextoAvaliacao:
         evidence_bundle: EvidenceBundle | None = None,
         documento_ancora_titulo: str | None = None,
         resultados_web: list[dict[str, Any]] | None = None,
+        legislacao_consultada: list[dict[str, Any]] | None = None,
     ) -> ContextoAvaliacao:
         """Monta o contexto a partir dos objetos que o flow já produz."""
         return cls(
@@ -94,6 +101,7 @@ class ContextoAvaliacao:
             evidence_bundle=evidence_bundle,
             documento_ancora_titulo=documento_ancora_titulo,
             resultados_web=list(resultados_web or []),
+            legislacao_consultada=list(legislacao_consultada or []),
         )
 
     @property

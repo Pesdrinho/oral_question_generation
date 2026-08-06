@@ -12,6 +12,7 @@ from ..crews.question_crew.question_crew import QuestionCrew
 from ..formatador_deterministico import formatar_questao_juridica_deterministicamente
 from ..gerador_quesitos_llm import gerar_quesitos_via_llm
 from ..log_utils.flow_logger import FlowLogger, global_logger
+from ..log_utils.research_logger import ResearchLog
 from ..models.crew_outputs import AnswerCrewOutput, QuestionCrewOutput
 from ..models.error_flags import ErrorSeverity, ErrorSource, FlowExecutionContext
 from ..models.flow_state import ContextoExtraidoModel, QuestaoFlowState
@@ -28,6 +29,13 @@ from ..tools import (
     get_rag_results,
     get_web_results,
     set_tool_context,
+)
+from ..tools.legal_sources_tools import (
+    clear_fontes_juridicas,
+    definir_log_de_pesquisa,
+    get_jurisprudencia_capturada,
+    get_legislacao_capturada,
+    verificar_citacoes_do_texto,
 )
 from ..utils.citation_validator import validar_citacoes
 from ..utils.context_extractor import (
@@ -76,9 +84,16 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         # versão do score num registro só.
         self.trace = ExecutionTrace()
 
+        # Log da pesquisa, correlacionado ao trace pelo mesmo request_id: a
+        # pré-busca determinística e as tools chamadas pelo agente caem na
+        # mesma trilha, que é o que permite auditar uma execução inteira.
+        self.research_log = ResearchLog(request_id=self.trace.request_id)
+        definir_log_de_pesquisa(self.research_log)
+
         # Limpar contexto das ferramentas e resultados RAG anteriores
         clear_tool_context()
         clear_rag_results()
+        clear_fontes_juridicas()
 
         self.logger.info("QuestaoFlow v2.0 inicializado com Structured State")
 
@@ -118,28 +133,44 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         """
         Pesquisa fontes oficiais e congela o `EvidenceBundle` antes da geração.
 
-        Desligado por padrão. Ligar com `USE_EVIDENCE_PIPELINE=true`.
+        Ligado por padrão; `USE_EVIDENCE_PIPELINE=false` desliga para rollback.
 
-        A razão de não ser o default ainda: este passo muda o que as crews
-        recebem e acrescenta chamadas de rede ao STJ a cada geração. Ligá-lo
-        junto com o scoring misturaria duas mudanças de natureza diferente —
-        uma que observa e outra que altera o resultado — e um A/B não
-        distinguiria qual causou o quê.
+        Passou a ser o default quando as fontes ficaram utilizáveis: o Senado
+        entrega vigência de norma e a jurisprudencias.ai indexa 16 tribunais
+        por texto livre. As ferramentas do agente dependem deste passo para ter
+        âncora, e mantê-lo desligado era o motivo de as buscas em fonte oficial
+        não aparecerem em log nenhum — elas simplesmente não ocorriam.
+
+        A query de jurisprudência é formulada pelo agente (ele conhece o
+        recorte pedido); a decisão de buscar é do fluxo. O que volta fica no
+        estado até o fim da geração.
 
         Falha de pesquisa **não** interrompe: sem bundle, a geração segue pelo
         caminho atual, com a busca vetorial. O que não pode acontecer é a falha
         virar silêncio, então ela fica registrada nas flags.
         """
         if not self._evidence_pipeline_habilitado():
+            self.logger.info("⏭️  Pesquisa em fontes oficiais desligada (USE_EVIDENCE_PIPELINE)")
             return disciplina
 
         flags = self.execution_context.get_flags()
 
         try:
-            bundle, relatorio = self._pesquisar_fontes_oficiais(disciplina)
+            with self.trace.etapa("pesquisa_fontes_oficiais"):
+                self.state.consulta_jurisprudencia = self._formular_consulta_jurisprudencia(
+                    disciplina
+                )
+                bundle, relatorio = self._pesquisar_fontes_oficiais(
+                    disciplina, self.state.consulta_jurisprudencia
+                )
             self.state.evidence_bundle = bundle
+            self.trace.bundle_id = bundle.bundle_id
 
-            self.logger.info(relatorio.resumo())
+            # A jurisprudência fica no estado, não só no bundle: cada etapa
+            # posterior consome a fatia que lhe cabe.
+            self.state.jurisprudencia_recuperada = relatorio.jurisprudencia
+            self.trace.fontes_com_falha.update(relatorio.fontes_com_falha)
+
             self.logger.info(bundle.resumo_auditoria())
 
             # A âncora passa a vir do bundle, decidida antes da geração e sobre
@@ -542,6 +573,16 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         """
         flags = self.execution_context.get_flags()
 
+        # Antes do interruptor do scoring, e não depois: conferir a vigência da
+        # lei citada e registrar as fontes usadas é obrigação da geração, não
+        # do score. Desligar o scoring não pode desligar a verificação — o
+        # `formatar_questao_final` conta com ela para validar as citações.
+        try:
+            self._recolher_fontes_juridicas()
+        except Exception as e:  # noqa: BLE001 - verificação não derruba a geração
+            self.logger.warning(f"Recolha de fontes jurídicas falhou: {e}")
+            flags.add_warning(f"Recolha de fontes jurídicas falhou: {e}")
+
         if not self._scoring_habilitado():
             return quesitos_especificos
 
@@ -559,6 +600,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                     for entrada in get_web_results()
                     for resultado in entrada.get("results", [])
                 ],
+                legislacao_consultada=self.state.legislacao_consultada,
             )
 
             gates = avaliar_gates(contexto)
@@ -657,6 +699,10 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             self.trace.veredicto = questao_final.veredicto
             if self.state.evidence_bundle is not None:
                 self.trace.bundle_id = self.state.evidence_bundle.bundle_id
+
+        # A trilha da pesquisa entra no trace: no console ela saiu em árvore,
+        # aqui fica em JSON, para auditar depois qual fonte respondeu o quê.
+        self.trace.pesquisa = self.research_log.para_dict()
 
         self.logger.info(self.trace.resumo())
         if divergencia := self.trace.divergencia_de_veredicto():
@@ -821,6 +867,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 referencias_rag=referencias_rag,
                 colecao_inaceitabilidade=colecao,
                 documento_ancora_titulo=self.state.documento_ancora_titulo,
+                legislacao_verificada=self.state.legislacao_consultada,
             )
             self.logger.info(
                 f"📋 Citation Validator: {resultado_citacoes.verificadas}/{resultado_citacoes.total_citacoes} "
@@ -894,6 +941,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             "documento_ancora_fonte": getattr(self.state, "documento_ancora_fonte", None),
             "tipo_documento_alvo": getattr(self.state, "tipo_documento_alvo", None),
             "fontes_web": self._resumir_fontes_web(),
+            "fontes_juridicas": self._resumir_fontes_juridicas(),
             "quality_report": self._projetar_quality_report(),
         }
 
@@ -906,10 +954,146 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
 
     @staticmethod
     def _evidence_pipeline_habilitado() -> bool:
-        """Pesquisa em fontes oficiais antes da geração. Desligada por padrão."""
-        return os.getenv("USE_EVIDENCE_PIPELINE", "false").lower() in ("true", "1", "yes")
+        """Pesquisa em fontes oficiais antes da geração. Ligada por padrão."""
+        return os.getenv("USE_EVIDENCE_PIPELINE", "true").lower() in ("true", "1", "yes")
 
-    def _pesquisar_fontes_oficiais(self, disciplina: str):
+    def _texto_gerado(self) -> str:
+        """
+        Tudo o que a geração produziu e que um leitor veria.
+
+        É a superfície onde uma citação legal pode aparecer — e, portanto, a
+        superfície que precisa ser varrida atrás de norma a conferir.
+        """
+        partes: list[str] = []
+        if self.state.question_output is not None:
+            partes.append(getattr(self.state.question_output, "texto_apoio", "") or "")
+            partes.extend(getattr(self.state.question_output, "perguntas", []) or [])
+        if self.state.answer_output is not None:
+            partes.append(getattr(self.state.answer_output, "padrao_resposta", "") or "")
+        for quesito in self.state.quesitos_especificos or []:
+            partes.append(str(getattr(quesito, "pergunta", "") or ""))
+        return "\n".join(p for p in partes if p)
+
+    def _resumir_fontes_juridicas(self) -> dict:
+        """
+        Projeta jurisprudência e legislação no JSON de auditoria.
+
+        Guarda a identificação verificável de cada julgado — processo, órgão,
+        relator, URL — e não o texto: o inteiro teor já está no bundle, e
+        duplicá-lo aqui inflaria o output sem acrescentar rastreabilidade.
+        """
+        return {
+            "consulta_jurisprudencia": self.state.consulta_jurisprudencia,
+            "jurisprudencia": [
+                {
+                    "id": getattr(item, "evidence_id", None),
+                    "titulo": getattr(item, "title", None),
+                    "tribunal": getattr(item, "tribunal", None),
+                    "orgao": getattr(item, "judging_body", None),
+                    "relator": getattr(item, "rapporteur", None),
+                    "processo": getattr(item, "process_number", None),
+                    "url": getattr(item, "official_url", None),
+                    "palavras": getattr(item, "palavras", 0),
+                }
+                for item in self.state.jurisprudencia_recuperada
+            ],
+            "legislacao": [
+                {
+                    "norma": d.get("norma"),
+                    "artigo": d.get("artigo"),
+                    "situacao": d.get("situacao"),
+                    "revogado": bool(d.get("revogado")),
+                    "urn": d.get("urn"),
+                    "url_texto": d.get("url_texto"),
+                    "texto_obtido": bool(d.get("texto")),
+                }
+                for d in self.state.legislacao_consultada
+            ],
+            "dispositivos_revogados": self.state.dispositivos_revogados,
+        }
+
+    def _recolher_fontes_juridicas(self) -> None:
+        """
+        Move para o estado o que as ferramentas jurídicas trouxeram.
+
+        As tools rodam dentro das crews e escrevem em stores de módulo — é o
+        padrão que o RAG já usa. Aqui esse material vira estado, para entrar no
+        JSON final e alimentar `gate_revoked_law_use`.
+
+        Os julgados são somados aos da pré-busca sem duplicar: o agente pode
+        muito bem aprofundar um acórdão que já estava no bundle.
+        """
+        # Verificação determinística antes de recolher: garante o requisito
+        # "toda lei citada é conferida" mesmo quando o agente não chamou a
+        # ferramenta — e ele não chama de forma confiável.
+        try:
+            verificar_citacoes_do_texto(self._texto_gerado())
+        except Exception as e:  # noqa: BLE001 - verificação não derruba a geração
+            self.logger.warning(f"Verificação de legislação citada falhou: {e}")
+
+        self.state.legislacao_consultada = get_legislacao_capturada()
+
+        conhecidos = {getattr(i, "evidence_id", None) for i in self.state.jurisprudencia_recuperada}
+        for item in get_jurisprudencia_capturada():
+            if getattr(item, "evidence_id", None) not in conhecidos:
+                self.state.jurisprudencia_recuperada.append(item)
+                conhecidos.add(getattr(item, "evidence_id", None))
+
+        revogados = self.state.dispositivos_revogados
+        if revogados:
+            self.logger.warning(f"🚫 Dispositivo revogado citado: {', '.join(revogados)}")
+
+        if self.state.legislacao_consultada or self.state.jurisprudencia_recuperada:
+            self.logger.info(
+                f"📚 Fontes jurídicas na geração: "
+                f"{len(self.state.jurisprudencia_recuperada)} julgado(s), "
+                f"{len(self.state.legislacao_consultada)} consulta(s) de legislação"
+            )
+
+    def _formular_consulta_jurisprudencia(self, disciplina: str) -> str:
+        """
+        Pede ao modelo a query de busca de jurisprudência.
+
+        A divisão de responsabilidade é deliberada: o agente formula a
+        **consulta**, porque conhece o recorte temático e produz termos mais
+        variados e adaptáveis que o nome cru da disciplina; o fluxo decide
+        **se e quando** buscar, porque deixar isso ao agente foi justamente o
+        que produziu execuções sem nenhuma consulta a fonte oficial.
+
+        Falha aqui não interrompe: cai para a disciplina, que é a consulta que
+        o pipeline já usava.
+        """
+        from ..config import get_llm
+
+        instrucao = (
+            "Você prepara a busca de jurisprudência para uma questão de prova oral de "
+            f"concurso público na disciplina: {disciplina}.\n\n"
+            "Escreva UMA consulta de busca para um acervo de acórdãos brasileiros.\n"
+            "Regras:\n"
+            "- 3 a 7 palavras, na linguagem do acórdão (termos do instituto jurídico);\n"
+            "- escolha um ponto controvertido concreto e atual da disciplina;\n"
+            "- sem nomes de tribunal, sem datas, sem operadores, sem aspas;\n"
+            "- responda APENAS com a consulta, sem explicação.\n\n"
+            "Consulta:"
+        )
+
+        try:
+            resposta = get_llm("gemini_flash").call([{"role": "user", "content": instrucao}])
+            consulta = " ".join(str(resposta).strip().splitlines()[0].split())
+            consulta = consulta.strip().strip('"').strip("'").strip(".")
+            # Um modelo que devolve um parágrafo não formulou uma consulta.
+            if 3 <= len(consulta.split()) <= 14:
+                self.logger.info(f"🧠 Consulta de jurisprudência formulada: '{consulta}'")
+                return consulta
+            self.logger.warning(
+                f"⚠️ Consulta de jurisprudência descartada (fora do formato): '{consulta[:80]}'"
+            )
+        except Exception as e:
+            self.logger.warning(f"⚠️ Não foi possível formular consulta de jurisprudência: {e}")
+
+        return disciplina
+
+    def _pesquisar_fontes_oficiais(self, disciplina: str, consulta_jurisprudencia: str = ""):
         """
         Roda o orquestrador assíncrono a partir de um passo síncrono do flow.
 
@@ -917,37 +1101,34 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         API chama a geração de dentro de um endpoint async. Nesse caso a corrotina
         vai para uma thread com loop próprio.
         """
-        import asyncio
-
         from ..research import ResearchOrchestrator
+        from ..tools.legal_sources_tools import executar_async
 
         consulta = self._montar_consulta_de_pesquisa(disciplina)
 
         async def _executar():
-            async with ResearchOrchestrator() as orq:
+            async with ResearchOrchestrator(log=self.research_log) as orq:
                 return await orq.montar_bundle(
                     consulta,
                     discipline=disciplina,
-                    research_model="stj-dados-abertos",
+                    consulta_jurisprudencia=consulta_jurisprudencia,
+                    research_model="senado+jurisprudencias.ai+stj",
                 )
 
-        try:
-            asyncio.get_running_loop()
-        except RuntimeError:
-            return asyncio.run(_executar())
-
-        from concurrent.futures import ThreadPoolExecutor
-
-        with ThreadPoolExecutor(max_workers=1) as pool:
-            return pool.submit(asyncio.run, _executar()).result()
+        return executar_async(_executar())
 
     def _montar_consulta_de_pesquisa(self, disciplina: str) -> str:
         """
         Monta a consulta às fontes oficiais.
 
-        Sem contexto extraído — que só existe depois da Question Crew — a
-        disciplina é o único sinal disponível nesta altura do fluxo.
+        O contexto extraído só existe depois da Question Crew, mas a consulta
+        formulada pelo modelo já está disponível aqui — e combiná-la com a
+        disciplina dá ao STJ termos muito melhores que o nome da matéria
+        sozinho, que casa com quase todo acórdão do acervo.
         """
+        consulta = self.state.consulta_jurisprudencia.strip()
+        if consulta and consulta.lower() != disciplina.lower():
+            return f"{disciplina} {consulta}"
         return disciplina
 
     @staticmethod

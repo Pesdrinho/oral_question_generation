@@ -104,6 +104,11 @@ class ExecutionTrace:
     consultas_web: int = 0
     fontes_com_falha: dict[str, str] = field(default_factory=dict)
 
+    # Trilha da pesquisa em fontes oficiais: uma entrada por fonte consultada,
+    # com status, contagem, latência e origem (rede ou cache). Alimentado pelo
+    # `ResearchLog`, que renderiza a mesma informação em árvore no console.
+    pesquisa: dict[str, Any] = field(default_factory=dict)
+
     @contextmanager
     def etapa(self, nome: str, modelo: str = ""):
         """
@@ -175,6 +180,7 @@ class ExecutionTrace:
             "documentos_rag": self.documentos_rag,
             "consultas_web": self.consultas_web,
             "fontes_com_falha": self.fontes_com_falha,
+            "pesquisa": self.pesquisa,
             "etapas": [e.para_dict() for e in self.etapas],
         }
 

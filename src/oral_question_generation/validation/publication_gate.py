@@ -63,8 +63,12 @@ MARCAS_META = (
 )
 
 
-def _passou(gate_id: str, blocking: bool = True) -> GateResult:
-    return GateResult(gate_id=gate_id, passed=True, blocking=blocking)
+def _passou(gate_id: str, motivo: str = "", blocking: bool = True) -> GateResult:
+    """
+    Gate aprovado. O motivo é opcional e serve a um caso específico: distinguir
+    "aprovado porque está correto" de "aprovado porque não havia o que apurar".
+    """
+    return GateResult(gate_id=gate_id, passed=True, blocking=blocking, reason=motivo)
 
 
 def _reprovou(
@@ -195,6 +199,7 @@ def gate_unsupported_legal_citation(ctx: ContextoAvaliacao, politica: EvidencePo
         padrao_resposta=ctx.texto_auditavel(),
         referencias_rag=ctx.referencias_rag,
         documento_ancora_titulo=ctx.documento_ancora_titulo,
+        legislacao_verificada=ctx.legislacao_consultada,
     )
 
     if not resultado.citacoes_nao_verificadas:
@@ -219,6 +224,7 @@ def gate_mixed_judgments(ctx: ContextoAvaliacao, politica: EvidencePolicy) -> Ga
         padrao_resposta=ctx.texto_auditavel(),
         referencias_rag=ctx.referencias_rag,
         documento_ancora_titulo=ctx.documento_ancora_titulo,
+        legislacao_verificada=ctx.legislacao_consultada,
     )
 
     if not resultado.mistura_fontes:
@@ -509,11 +515,41 @@ def gate_revoked_law_use(ctx: ContextoAvaliacao, politica: EvidencePolicy) -> Ga
     """
     Norma revogada usada como fundamento.
 
-    Não bloqueante e sempre aprovado por ora: a base vetorial não expõe
-    `status_vigencia`, e sem esse dado qualquer decisão seria chute. Declarado
-    aqui para que a lacuna fique visível em vez de esquecida.
+    Ativo desde que os Dados Abertos do Senado passaram a fornecer a vigência
+    por dispositivo — o `status_vigencia` que a base vetorial não expõe e cuja
+    ausência mantinha este gate aprovando tudo.
+
+    Segue **não bloqueante** de propósito. É a mesma disciplina do score em
+    shadow: primeiro se observa a taxa real de citação de dispositivo revogado
+    sobre execuções reais, depois se decide barrar. Bloquear no primeiro dia,
+    sem série histórica, arrisca reprovar em massa por um erro de apuração e
+    ensinar a ignorar o gate.
+
+    Só a revogação **total** do artigo reprova. Revogação de inciso ou
+    parágrafo não invalida o caput, e tratar as duas como a mesma coisa
+    reprovaria, por exemplo, toda questão sobre o art. 8º da Lei 8.112/1990,
+    cujo caput vige com dois incisos revogados.
     """
-    return _passou("revoked_law_use", blocking=False)
+    gid = "revoked_law_use"
+
+    if not ctx.legislacao_consultada:
+        # Sem consulta de legislação não há o que apurar. Não é aprovação por
+        # mérito, e o motivo fica registrado para não parecer que foi.
+        return _passou(gid, "nenhuma consulta de vigência nesta geração", blocking=False)
+
+    revogados = [
+        f"{d.get('norma')} art. {d.get('artigo')}"
+        for d in ctx.legislacao_consultada
+        if d.get("revogado")
+    ]
+    if revogados:
+        return _reprovou(
+            gid,
+            f"dispositivo revogado usado como fundamento: {'; '.join(revogados)}",
+            blocking=False,
+        )
+
+    return _passou(gid, f"{len(ctx.legislacao_consultada)} dispositivo(s) vigentes", blocking=False)
 
 
 def gate_off_topic_discipline(ctx: ContextoAvaliacao, politica: EvidencePolicy) -> GateResult:
