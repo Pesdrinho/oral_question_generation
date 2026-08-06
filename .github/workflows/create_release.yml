@@ -2,7 +2,10 @@ name: Release Workflow
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+  workflow_dispatch: 
+
 
 permissions:
   contents: write  # Para criar release/tag (via workflow chamado)
