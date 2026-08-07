@@ -620,6 +620,23 @@ async def listar_jobs(limite: int = 20):
     }
 
 
+@app.get("/config")
+async def configuracao():
+    """
+    O que está configurado neste container e de onde cada valor veio.
+
+    Serve para responder, em um `curl`, a pergunta que sobra depois de todo
+    deploy: as variáveis sobreviveram? Um redeploy de stack descarta qualquer
+    variável editada fora do compose, e até aqui isso só era perceptível
+    quando a geração já falhava.
+
+    Nenhum valor secreto é exposto — apenas presença e origem.
+    """
+    from .config.secrets import estado_da_configuracao
+
+    return estado_da_configuracao()
+
+
 @app.get("/quality/policy")
 async def politica_de_qualidade():
     """
@@ -649,7 +666,10 @@ async def politica_de_qualidade():
         "evidence_policy": politica_vigente(),
         "flags": {
             "USE_QUALITY_SCORING": os.getenv("USE_QUALITY_SCORING", "true"),
-            "USE_EVIDENCE_PIPELINE": os.getenv("USE_EVIDENCE_PIPELINE", "false"),
+            # O default precisa espelhar o de `questao_flow._evidencia_habilitada`.
+            # Quando divergiam, este endpoint relatava a pesquisa em fontes
+            # oficiais como desligada enquanto o fluxo a executava ligada.
+            "USE_EVIDENCE_PIPELINE": os.getenv("USE_EVIDENCE_PIPELINE", "true"),
             "USE_REGENERATION": os.getenv("USE_REGENERATION", "false"),
             "ANCHOR_SCOPE": os.getenv("ANCHOR_SCOPE", "documento"),
         },
