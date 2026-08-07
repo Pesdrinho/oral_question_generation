@@ -47,6 +47,28 @@ SUFIXO_ARQUIVO = "_FILE"
 # diagnóstico.
 _ORIGENS: dict[str, str] = {}
 
+# Nomes alternativos aceitos para cada variável canônica, em ordem de
+# preferência. O canônico vem primeiro.
+#
+# `OPENROUTER_API_KEY_ORAIS` existe porque as chaves de LLM são separadas por
+# serviço no Portainer, e este é o serviço de questões orais. A chave de
+# subjetivas é deliberadamente ignorada: se as duas estiverem montadas, pegar a
+# errada geraria com o orçamento do outro serviço, em silêncio.
+#
+# As quatro grafias de jurisprudencias.ai espelham `JurisprudenciasAIClient`.
+ALIASES: dict[str, tuple[str, ...]] = {
+    "OPENROUTER_API_KEY": (
+        "OPENROUTER_API_KEY",
+        "OPENROUTER_API_KEY_ORAIS",
+    ),
+    "JURISPRUDENCIA_AI_API_KEY": (
+        "JURISPRUDENCIA_AI_API_KEY",
+        "JURISPRUDENCIAS_AI_API_KEY",
+        "JURISPRUDENCIAS_AI_TOKEN",
+        "JURISPRUDENCIA_AI_TOKEN",
+    ),
+}
+
 
 def _definida(nome: str) -> bool:
     """Uma variável em branco conta como ausente — ver docstring do módulo."""
@@ -145,6 +167,21 @@ def carregar_secrets(*, diretorio: Path | None = None) -> dict[str, str]:
             _ORIGENS[nome] = "arquivo"
             injetadas[nome] = "arquivo"
 
+    # Por último, promover aliases ao nome canônico. Roda depois da hidratação
+    # para que um secret chamado `openrouter_api_key_orais` — já injetado como
+    # OPENROUTER_API_KEY_ORAIS — também satisfaça quem lê OPENROUTER_API_KEY.
+    # Assim funciona tanto com `target:` no compose quanto sem ele.
+    for canonico, nomes in ALIASES.items():
+        if _definida(canonico):
+            continue
+        for alias in nomes:
+            if alias != canonico and _definida(alias):
+                os.environ[canonico] = os.environ[alias].strip()
+                origem = _ORIGENS.get(alias, "ambiente")
+                _ORIGENS[canonico] = origem
+                injetadas[canonico] = origem
+                break
+
     return injetadas
 
 
@@ -163,17 +200,6 @@ VARIAVEIS_SECRETAS: tuple[str, ...] = (
     "QDRANT_API_KEY",
     "CHROMA_OPENAI_API_KEY",
 )
-
-# `JurisprudenciasAIClient` aceita quatro grafias. O inventário precisa saber
-# disso, senão reporta "ausente" enquanto a fonte funciona por um dos aliases.
-ALIASES: dict[str, tuple[str, ...]] = {
-    "JURISPRUDENCIA_AI_API_KEY": (
-        "JURISPRUDENCIA_AI_API_KEY",
-        "JURISPRUDENCIAS_AI_API_KEY",
-        "JURISPRUDENCIAS_AI_TOKEN",
-        "JURISPRUDENCIA_AI_TOKEN",
-    ),
-}
 
 # Configuração não sensível: o valor efetivo pode e deve ser exposto, porque é
 # ele que explica o comportamento observado.

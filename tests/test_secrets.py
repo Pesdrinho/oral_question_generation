@@ -18,7 +18,15 @@ def secretos(tmp_path, monkeypatch):
     """Diretório de secrets isolado, com o ambiente limpo das chaves usadas."""
     monkeypatch.setattr(mod, "DIRETORIO_SECRETS", tmp_path)
     monkeypatch.setattr(mod, "_ORIGENS", {})
-    for nome in ("MINHA_CHAVE", "MINHA_CHAVE_FILE", "JURISPRUDENCIA_AI_API_KEY"):
+
+    # `carregar_secrets` escreve direto em os.environ, então o que um teste
+    # injeta vaza para o seguinte. Limpar os canônicos e todos os seus aliases
+    # mantém cada caso independente.
+    nomes = {"MINHA_CHAVE", "MINHA_CHAVE_FILE", "OPENROUTER_API_KEY_SUBJETIVAS"}
+    for canonico, aliases in mod.ALIASES.items():
+        nomes.add(canonico)
+        nomes.update(aliases)
+    for nome in nomes:
         monkeypatch.delenv(nome, raising=False)
     return tmp_path
 
@@ -80,6 +88,38 @@ class TestResolucao:
         mod.carregar_secrets()
         # A segunda passada não sobrescreve o que já está definido.
         assert mod.os.environ["MINHA_CHAVE"] == "primeiro"
+
+    def test_chave_por_servico_satisfaz_o_nome_canonico(self, secretos, monkeypatch):
+        """
+        As chaves de LLM são separadas por serviço no Portainer
+        (`openrouter_api_key_orais`). Sem promover o alias, o secret é montado
+        e mesmo assim a geração falha com "OPENROUTER_API_KEY não encontrada".
+        """
+        monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+        (secretos / "openrouter_api_key_orais").write_text("sk-or-das-orais")
+
+        mod.carregar_secrets()
+
+        assert mod.os.environ["OPENROUTER_API_KEY"] == "sk-or-das-orais"
+        assert mod.resolver("OPENROUTER_API_KEY") == ("sk-or-das-orais", "secret")
+
+    def test_chave_de_subjetivas_nao_e_adotada(self, secretos, monkeypatch):
+        """Pegar a chave do outro serviço gastaria o orçamento errado, calado."""
+        monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+        (secretos / "openrouter_api_key_subjetivas").write_text("sk-or-das-subjetivas")
+
+        mod.carregar_secrets()
+
+        assert "OPENROUTER_API_KEY" not in mod.os.environ
+
+    def test_nome_canonico_vence_o_alias(self, secretos, monkeypatch):
+        monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+        (secretos / "OPENROUTER_API_KEY").write_text("canonico")
+        (secretos / "openrouter_api_key_orais").write_text("alias")
+
+        mod.carregar_secrets()
+
+        assert mod.os.environ["OPENROUTER_API_KEY"] == "canonico"
 
     def test_origem_continua_secret_apos_hidratar(self, secretos):
         """
