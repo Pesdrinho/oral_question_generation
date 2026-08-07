@@ -54,25 +54,38 @@ compose com `${NOME}`. O Portainer guarda o valor junto da stack e faz a
 substituição em todo redeploy, inclusive nos disparados por webhook. É a
 correção pragmática e resolve o caso do jurisprudencias.ai.
 
-### 3. Segredos, forma robusta → Docker Swarm secrets
+### 3. Segredos, forma robusta → Portainer Secrets (Swarm secrets) ✅
 
-```bash
-printf 'jur_seu_token' | docker secret create jurisprudencia_ai_api_key -
-```
+**É o caminho recomendado, e a aplicação já o suporta.**
 
-```yaml
-    secrets:
-      - jurisprudencia_ai_api_key
-secrets:
-  jurisprudencia_ai_api_key:
-    external: true
-```
+Secrets do Swarm chegam como **arquivo** em `/run/secrets/<nome>`, não como
+variável de ambiente — e a aplicação lê configuração por `os.getenv` em cerca
+de trinta pontos. A ponte é feita no arranque por
+`config/secrets.py`: ele varre `/run/secrets`, injeta cada segredo em
+`os.environ` e todos os `os.getenv` existentes passam a enxergá-lo. Nada mais
+precisa mudar no código.
 
-Imune por construção: o valor nunca aparece no compose nem na UI. A pegadinha é
-que secrets do Swarm chegam como **arquivo** em `/run/secrets/<nome>`, não como
-variável — e a aplicação hoje lê tudo por `os.getenv`. Adotar isso exige
-suportar a convenção `NOME_FILE` no carregamento de config (é uma mudança
-pequena; peça se quiser).
+Detalhes que importam na prática:
+
+- **Nome do secret** — pode ser `JURISPRUDENCIA_AI_API_KEY` ou
+  `jurisprudencia_ai_api_key`. Minúsculas são promovidas automaticamente.
+- **Quebra de linha** — a caixa de texto do Portainer costuma acrescentar `\n`
+  ao final. O valor é `strip`ado na leitura, então um token com newline não
+  falha mais na autenticação.
+- **Precedência** — variável de ambiente **não-vazia** vence o secret. Vazio
+  não vence: quando o compose referencia `${VAR}` e a stack não define `VAR`, o
+  Docker injeta string vazia, e se isso contasse como definido o branco
+  venceria o secret.
+- **É preciso declarar o secret no serviço.** Criar na aba Secrets não basta —
+  ele só aparece em `/run/secrets` se a stack o referenciar.
+
+Fluxo completo:
+
+1. Portainer → **Secrets** → *Add secret*, um por credencial.
+2. Referenciar no compose, no serviço e no bloco `secrets:` de topo (ver a
+   stack de exemplo adiante).
+3. Conferir com `curl .../config` — cada chave reporta a origem, e
+   `origem: "secret"` é a que sobrevive a redeploy.
 
 ---
 
@@ -177,16 +190,18 @@ services:
       - oqg_jobs:/app/.jobs
       - oqg_research_cache:/app/.cache/research
 
-    environment:
-      # --- segredos: valores vêm das Environment variables da stack ---
-      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
-      - SUPABASE_URL=${SUPABASE_URL}
-      - SUPABASE_SERVICE_KEY=${SUPABASE_SERVICE_KEY}
-      - DATABASE_URL=${DATABASE_URL}
-      - SERPER_API_KEY=${SERPER_API_KEY}
-      - JURISPRUDENCIA_AI_API_KEY=${JURISPRUDENCIA_AI_API_KEY}
+    # Credenciais entram por secret, não por `environment`. A aplicação lê
+    # /run/secrets no arranque e injeta cada uma no ambiente.
+    secrets:
+      - OPENROUTER_API_KEY
+      - SUPABASE_SERVICE_KEY
+      - DATABASE_URL
+      - SERPER_API_KEY
+      - JURISPRUDENCIA_AI_API_KEY
 
+    environment:
       # --- configuração: literal, versionada junto da stack ---
+      - SUPABASE_URL=https://supabase.joaomarcelooliveira.com.br
       - MIGRATIONS_AUTO=true
       - MIGRATIONS_AGUARDAR=120
       - USE_EVIDENCE_PIPELINE=true
@@ -219,6 +234,20 @@ volumes:
   oqg_jobs:
   oqg_research_cache:
 
+# `external: true` = já criados na aba Secrets do Portainer. O nome aqui tem de
+# ser idêntico ao de lá.
+secrets:
+  OPENROUTER_API_KEY:
+    external: true
+  SUPABASE_SERVICE_KEY:
+    external: true
+  DATABASE_URL:
+    external: true
+  SERPER_API_KEY:
+    external: true
+  JURISPRUDENCIA_AI_API_KEY:
+    external: true
+
 networks:
   JoaoMarceloNet:
     external: true
@@ -230,15 +259,22 @@ networks:
 ## Como verificar depois de cada deploy
 
 ```bash
-curl -s https://oral-question-generation.joaomarcelooliveira.com.br/quality/policy \
+curl -s https://oral-question-generation.joaomarcelooliveira.com.br/config \
   | python3 -m json.tool
 ```
 
-Se as flags voltarem aos defaults do código, alguma coisa não está declarada na
-stack. Hoje esse endpoint só expõe quatro variáveis — não dá para conferir se
-`JURISPRUDENCIA_AI_API_KEY` sobreviveu. Um endpoint que reporte **quais** chaves
-estão configuradas (booleanos, nunca valores) resolveria isso em um curl; peça
-se quiser que eu adicione.
+O endpoint `/config` reporta, para cada variável, **se está configurada e de
+onde veio** — nunca o valor de um segredo. A leitura é direta:
+
+| `origem` | Significado |
+|---|---|
+| `secret` | veio de `/run/secrets`. **Sobrevive a redeploy.** |
+| `ambiente` | veio de variável do serviço. **Some no próximo redeploy de stack.** |
+| `arquivo` | veio de `<NOME>_FILE` |
+| `default` | ninguém definiu; vale o default do código |
+
+O campo `segredos_ausentes` lista de uma vez o que não chegou. Se algo que
+deveria ser secret aparecer como `ambiente`, está no lugar errado e vai sumir.
 
 ## Aplica-se também à stack do Supabase
 

@@ -21,8 +21,14 @@ import os
 from crewai import LLM
 from dotenv import load_dotenv
 
-# Carregar variáveis de ambiente
+from .secrets import carregar_secrets
+
+# Carregar variáveis de ambiente. O `.env` vem primeiro porque é o mecanismo de
+# desenvolvimento local; os secrets montados em disco preenchem o que faltar,
+# que é o caminho de produção (Swarm/Portainer). Nenhum dos dois sobrescreve
+# uma variável já definida no ambiente.
 load_dotenv()
+carregar_secrets()
 
 # ===================================================================================================== #
 #                                    CONFIGURAÇÃO DE LLMs                                               #

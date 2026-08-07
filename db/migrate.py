@@ -131,9 +131,34 @@ class BancoIndisponivel(RuntimeError):
 
 
 def _carregar_env() -> None:
+    """
+    Carrega `.env` e, em seguida, os secrets montados em disco.
+
+    O módulo de secrets é carregado pelo caminho, e não por `import
+    oral_question_generation.config.secrets`: o `__init__` do pacote arrasta
+    CrewAI junto, e este runner roda no arranque do container, antes do
+    uvicorn. Pagar segundos de import de LLM para ler um arquivo de segredo
+    seria desproporcional — e acrescentaria um modo de falha a um passo que
+    precisa ser o mais simples possível.
+    """
     from dotenv import load_dotenv
 
     load_dotenv(Path(__file__).parent.parent / ".env")
+
+    caminho = (
+        Path(__file__).parent.parent / "src" / "oral_question_generation" / "config" / "secrets.py"
+    )
+    if not caminho.is_file():
+        return
+
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("_oqg_secrets", caminho)
+    if spec is None or spec.loader is None:
+        return
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    modulo.carregar_secrets()
 
 
 class BackendPostgres:
