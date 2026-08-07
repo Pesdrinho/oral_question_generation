@@ -254,6 +254,34 @@ networks:
     name: JoaoMarceloNet
 ```
 
+### Conteúdo do secret `DATABASE_URL`
+
+```
+postgresql://postgres:SENHA@supabase_db:5432/postgres
+```
+
+O host é o nome **completo** do serviço no Swarm — `<stack>_<serviço>`. A API
+vive numa stack diferente da do Supabase, e só o nome curto (`db`) funciona de
+forma garantida entre serviços da mesma stack. Confirme o nome real com:
+
+```bash
+docker service ls --format '{{.Name}}' | grep -i db
+```
+
+### Rotação: secrets do Swarm são imutáveis
+
+Não dá para editar um secret em uso. O padrão é versionar o nome e manter
+constante o nome do **arquivo** montado, com `source`/`target`:
+
+```yaml
+    secrets:
+      - source: DATABASE_URL_v2   # o secret criado no Portainer
+        target: DATABASE_URL      # o nome em /run/secrets, que o código lê
+```
+
+Assim a rotação é: criar `DATABASE_URL_v2`, trocar o `source`, redeployar. O
+código não muda, porque ele lê pelo nome do arquivo.
+
 ---
 
 ## Como verificar depois de cada deploy
