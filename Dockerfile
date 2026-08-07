@@ -1,5 +1,12 @@
 # 1. Imagem base
-FROM python:3.11-slim
+#
+# Espelho da AWS para a imagem oficial `python:3.11-slim`, e não o Docker Hub
+# direto. O Hub limita pulls por IP, e o IP dos runners do GitHub é
+# compartilhado entre muitos projetos: o build passou a falhar com
+# `429 Too Many Requests` ao resolver a imagem base, sem relação com o commit.
+# O ECR Public serve as mesmas Docker Official Images sem esse limite.
+# Para voltar ao Hub, basta `FROM python:3.11-slim`.
+FROM public.ecr.aws/docker/library/python:3.11-slim
 
 # Instalar dependências de sistema
 RUN apt-get update && apt-get install -y \
