@@ -17,10 +17,16 @@ Uso:
     python db/migrate.py status          # o que está aplicado e o que falta
     python db/migrate.py up --dry-run    # mostra o SQL sem executar
     python db/migrate.py up              # aplica as pendentes, em ordem
+    python db/migrate.py up --aguardar 120   # espera o banco subir antes
     python db/migrate.py down 1          # reverte as N últimas aplicadas
 
-A execução usa a RPC `exec_sql` do Supabase. Se ela não existir no projeto, o
-runner explica como criá-la em vez de falhar de forma obscura.
+Há dois caminhos de execução, nesta ordem de preferência:
+
+1. `DATABASE_URL` — conexão direta ao Postgres. Não depende do PostgREST nem da
+   RPC `exec_sql`, e por isso funciona num schema virgem. É o caminho usado no
+   arranque do container.
+2. `SUPABASE_URL` + `SUPABASE_SERVICE_KEY` — via RPC `exec_sql`. Fallback para
+   quando não há acesso direto ao Postgres; exige que a RPC já exista.
 """
 
 from __future__ import annotations
@@ -30,6 +36,7 @@ import hashlib
 import os
 import re
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -119,40 +126,184 @@ def carregar_migrations() -> list[Migration]:
     return encontradas
 
 
-def _cliente():
+class BancoIndisponivel(RuntimeError):
+    """O banco não respondeu. Distinto de 'schema vazio' — ver `Backend.aplicadas`."""
+
+
+def _carregar_env() -> None:
     from dotenv import load_dotenv
-    from supabase import create_client
 
     load_dotenv(Path(__file__).parent.parent / ".env")
+
+
+class BackendPostgres:
+    """
+    Aplica migrations por conexão direta ao Postgres (`DATABASE_URL`).
+
+    É o caminho preferido porque não depende do PostgREST: DDL não passa por
+    cache de schema, não exige a RPC `exec_sql` e não sofre com o bootstrap
+    circular de precisar de uma função no banco para poder criar coisas no
+    banco. Cada migration roda numa transação — falhou no meio, não deixa
+    schema pela metade.
+    """
+
+    nome = "conexão direta (DATABASE_URL)"
+
+    def __init__(self, dsn: str) -> None:
+        import psycopg  # import tardio: só é dependência de quem usa este backend
+
+        self._psycopg = psycopg
+        self._dsn = dsn
+
+    def verificar(self) -> None:
+        try:
+            with self._psycopg.connect(self._dsn, connect_timeout=10) as con:
+                con.execute("SELECT 1")
+        except Exception as e:
+            raise BancoIndisponivel(str(e)[:200]) from e
+
+    def executar(self, sql: str) -> None:
+        with self._psycopg.connect(self._dsn, connect_timeout=10) as con:
+            con.execute(sql)
+
+    def aplicadas(self) -> dict[str, dict]:
+        sql = f"SELECT version, name, checksum FROM {TABELA_CONTROLE}"
+        try:
+            with self._psycopg.connect(self._dsn, connect_timeout=10) as con:
+                linhas = con.execute(sql).fetchall()
+        except self._psycopg.errors.UndefinedTable:
+            # Tabela de controle ainda não existe: schema virgem, nada aplicado.
+            return {}
+        except Exception as e:
+            raise BancoIndisponivel(str(e)[:200]) from e
+        return {v: {"version": v, "name": n, "checksum": c} for v, n, c in linhas}
+
+    def registrar(self, versao: str, nome: str, checksum: str) -> None:
+        self.executar(
+            f"INSERT INTO {TABELA_CONTROLE} (version, name, checksum) "
+            f"VALUES ('{versao}', '{nome}', '{checksum}') ON CONFLICT (version) DO NOTHING"
+        )
+
+    def desregistrar(self, versao: str) -> None:
+        self.executar(f"DELETE FROM {TABELA_CONTROLE} WHERE version = '{versao}'")
+
+
+class BackendPostgREST:
+    """
+    Aplica migrations pela RPC `exec_sql` do Supabase.
+
+    Fallback para quando não há `DATABASE_URL`. Depende da RPC existir e do
+    cache de schema do PostgREST estar quente — por isso os erros de
+    indisponibilidade são traduzidos, e não engolidos.
+    """
+
+    nome = "RPC exec_sql (PostgREST)"
+
+    # PGRST002/PGRST001: o PostgREST não conseguiu falar com o Postgres.
+    # PGRST205/42P01: falou, e a tabela não existe. Só o segundo caso é "vazio".
+    _CODIGOS_INDISPONIVEL = ("PGRST002", "PGRST001", "PGRST000")
+    _CODIGOS_TABELA_AUSENTE = ("PGRST205", "42P01")
+
+    def __init__(self, client) -> None:
+        self._client = client
+
+    def verificar(self) -> None:
+        try:
+            self._client.rpc("exec_sql", {"query": "SELECT 1"}).execute()
+        except Exception as e:
+            msg = str(e)
+            if any(c in msg for c in self._CODIGOS_INDISPONIVEL):
+                raise BancoIndisponivel(msg[:200]) from e
+            if "PGRST202" in msg or "schema cache" in msg:
+                raise SystemExit(AJUDA_EXEC_SQL) from e
+            raise
+
+    def executar(self, sql: str) -> None:
+        try:
+            self._client.rpc("exec_sql", {"query": sql}).execute()
+        except Exception as e:
+            msg = str(e)
+            if any(c in msg for c in self._CODIGOS_INDISPONIVEL):
+                raise BancoIndisponivel(msg[:200]) from e
+            if "exec_sql" in msg and ("not find" in msg or "does not exist" in msg):
+                raise SystemExit(AJUDA_EXEC_SQL) from e
+            raise
+
+    def aplicadas(self) -> dict[str, dict]:
+        try:
+            r = self._client.table(TABELA_CONTROLE).select("*").execute()
+        except Exception as e:
+            msg = str(e)
+            if any(c in msg for c in self._CODIGOS_TABELA_AUSENTE) or "does not exist" in msg:
+                # Schema virgem: nada aplicado.
+                return {}
+            # Qualquer outra falha é indisponibilidade. Tratá-la como "vazio"
+            # faria o runner anunciar que tudo está pendente durante uma queda
+            # do banco — leitura falsa que convida a reaplicar o schema inteiro.
+            raise BancoIndisponivel(msg[:200]) from e
+        return {linha["version"]: linha for linha in r.data}
+
+    def registrar(self, versao: str, nome: str, checksum: str) -> None:
+        self._client.table(TABELA_CONTROLE).insert(
+            {"version": versao, "name": nome, "checksum": checksum}
+        ).execute()
+
+    def desregistrar(self, versao: str) -> None:
+        self._client.table(TABELA_CONTROLE).delete().eq("version", versao).execute()
+
+
+def criar_backend():
+    """Prefere a conexão direta; cai para a RPC quando não há `DATABASE_URL`."""
+    _carregar_env()
+
+    dsn = os.getenv("DATABASE_URL")
+    if dsn:
+        try:
+            return BackendPostgres(dsn)
+        except ImportError:
+            print("AVISO: DATABASE_URL definida mas psycopg não instalado — usando a RPC")
+
+    from supabase import create_client
+
     url = os.getenv("SUPABASE_URL")
     key = os.getenv("SUPABASE_SERVICE_KEY")
     if not url or not key:
-        raise SystemExit("SUPABASE_URL e SUPABASE_SERVICE_KEY são obrigatórias no .env")
-    return create_client(url, key)
+        raise SystemExit(
+            "Defina DATABASE_URL (preferido) ou SUPABASE_URL + SUPABASE_SERVICE_KEY no .env"
+        )
+    return BackendPostgREST(create_client(url, key))
 
 
-def executar_sql(client, sql: str) -> None:
-    """Executa SQL via RPC, traduzindo a ausência da RPC em instrução acionável."""
-    try:
-        client.rpc("exec_sql", {"query": sql}).execute()
-    except Exception as e:
-        if "exec_sql" in str(e) and ("not find" in str(e) or "does not exist" in str(e)):
-            raise SystemExit(AJUDA_EXEC_SQL) from e
-        raise
+def aguardar_banco(backend, limite_segundos: int) -> None:
+    """
+    Espera o banco responder, até `limite_segundos`.
+
+    Existe para o arranque do container: numa recriação de stack a API sobe
+    antes do Postgres estar pronto, e abortar na primeira tentativa deixaria o
+    schema desatualizado até alguém perceber.
+    """
+    inicio = time.monotonic()
+    tentativa = 0
+    while True:
+        tentativa += 1
+        try:
+            backend.verificar()
+            if tentativa > 1:
+                print(f"banco respondeu na tentativa {tentativa}")
+            return
+        except BancoIndisponivel as e:
+            decorrido = time.monotonic() - inicio
+            if decorrido >= limite_segundos:
+                raise BancoIndisponivel(
+                    f"banco indisponível após {int(decorrido)}s ({tentativa} tentativas): {e}"
+                ) from e
+            if tentativa == 1:
+                print(f"banco indisponível ({e}) — aguardando até {limite_segundos}s", flush=True)
+            time.sleep(min(5, max(1, limite_segundos // 12)))
 
 
-def aplicadas(client) -> dict[str, dict]:
-    """Migrations já registradas, por versão."""
-    try:
-        r = client.table(TABELA_CONTROLE).select("*").execute()
-        return {linha["version"]: linha for linha in r.data}
-    except Exception:
-        # A tabela ainda não existe: nada foi aplicado.
-        return {}
-
-
-def cmd_status(client) -> int:
-    registradas = aplicadas(client)
+def cmd_status(backend) -> int:
+    registradas = backend.aplicadas()
     migrations = carregar_migrations()
 
     if not migrations:
@@ -188,11 +339,11 @@ def cmd_status(client) -> int:
     return 0
 
 
-def cmd_up(client, dry_run: bool) -> int:
+def cmd_up(backend, dry_run: bool) -> int:
     if not dry_run:
-        executar_sql(client, SQL_TABELA_CONTROLE)
+        backend.executar(SQL_TABELA_CONTROLE)
 
-    registradas = aplicadas(client)
+    registradas = backend.aplicadas()
     pendentes = [m for m in carregar_migrations() if m.version not in registradas]
 
     if not pendentes:
@@ -205,14 +356,8 @@ def cmd_up(client, dry_run: bool) -> int:
             print(mig.sql)
             continue
 
-        executar_sql(client, mig.sql)
-        client.table(TABELA_CONTROLE).insert(
-            {
-                "version": mig.version,
-                "name": mig.name,
-                "checksum": mig.checksum,
-            }
-        ).execute()
+        backend.executar(mig.sql)
+        backend.registrar(mig.version, mig.name, mig.checksum)
         print(f"  aplicada ({len(mig.sql.splitlines())} linhas de SQL)")
 
     verbo = "seriam aplicadas" if dry_run else "aplicadas"
@@ -220,8 +365,8 @@ def cmd_up(client, dry_run: bool) -> int:
     return 0
 
 
-def cmd_down(client, quantidade: int, dry_run: bool) -> int:
-    registradas = aplicadas(client)
+def cmd_down(backend, quantidade: int, dry_run: bool) -> int:
+    registradas = backend.aplicadas()
     if not registradas:
         print("nada aplicado — nada a reverter")
         return 0
@@ -246,8 +391,8 @@ def cmd_down(client, quantidade: int, dry_run: bool) -> int:
             print(sql)
             continue
 
-        executar_sql(client, sql)
-        client.table(TABELA_CONTROLE).delete().eq("version", versao).execute()
+        backend.executar(sql)
+        backend.desregistrar(versao)
         print("  revertida")
 
     verbo = "seriam revertidas" if dry_run else "revertidas"
@@ -321,6 +466,13 @@ def main(argv: list[str] | None = None) -> int:
 
     p_up = sub.add_parser("up", help="aplica as migrations pendentes")
     p_up.add_argument("--dry-run", action="store_true", help="mostra o SQL sem executar")
+    p_up.add_argument(
+        "--aguardar",
+        type=int,
+        default=0,
+        metavar="SEGUNDOS",
+        help="espera o banco responder por até N segundos antes de desistir",
+    )
 
     p_down = sub.add_parser("down", help="reverte as N últimas migrations")
     p_down.add_argument("quantidade", type=int, nargs="?", default=1)
@@ -332,14 +484,24 @@ def main(argv: list[str] | None = None) -> int:
     if args.comando == "sql":
         return cmd_sql(args.out)
 
-    client = _cliente()
+    backend = criar_backend()
+    print(f"backend: {backend.nome}")
 
-    if args.comando == "status":
-        return cmd_status(client)
-    if args.comando == "up":
-        return cmd_up(client, args.dry_run)
-    if args.comando == "down":
-        return cmd_down(client, args.quantidade, args.dry_run)
+    try:
+        if args.comando == "up" and not args.dry_run:
+            aguardar_banco(backend, getattr(args, "aguardar", 0))
+
+        if args.comando == "status":
+            return cmd_status(backend)
+        if args.comando == "up":
+            return cmd_up(backend, args.dry_run)
+        if args.comando == "down":
+            return cmd_down(backend, args.quantidade, args.dry_run)
+    except BancoIndisponivel as e:
+        # Código 2 distingue "banco fora do ar" de "migration quebrada" (1).
+        # O entrypoint usa essa diferença para decidir se sobe a API mesmo assim.
+        print(f"\nERRO: {e}", file=sys.stderr)
+        return 2
     return 1
 
 

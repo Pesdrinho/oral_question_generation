@@ -293,6 +293,33 @@ class TestMigrationRunner:
             faltando = [t for t in criadas if f"drop table if exists {t}" not in down]
             assert faltando == [], f"{mig.version}_{mig.name} não reverte: {faltando}"
 
+    def test_banco_fora_do_ar_nao_e_lido_como_schema_vazio(self):
+        """
+        Regressão: o runner engolia qualquer exceção ao ler a tabela de controle
+        e devolvia {}, anunciando todas as migrations como PENDENTE durante uma
+        queda do banco. A leitura falsa convida a reaplicar o schema inteiro.
+        """
+        import db.migrate as migrate
+
+        client = Mock()
+        client.table.return_value.select.return_value.execute.side_effect = Exception(
+            "{'message': 'Could not query the database for the schema cache.', 'code': 'PGRST002'}"
+        )
+
+        with pytest.raises(migrate.BancoIndisponivel):
+            migrate.BackendPostgREST(client).aplicadas()
+
+    def test_tabela_de_controle_ausente_e_schema_virgem(self):
+        """O caso legítimo de {}: o banco respondeu, a tabela é que não existe."""
+        import db.migrate as migrate
+
+        client = Mock()
+        client.table.return_value.select.return_value.execute.side_effect = Exception(
+            "{'message': 'Could not find the table oqg_schema_migrations', 'code': 'PGRST205'}"
+        )
+
+        assert migrate.BackendPostgREST(client).aplicadas() == {}
+
     def test_nome_fora_do_padrao_e_rejeitado(self, tmp_path, monkeypatch):
         import db.migrate as migrate
 
