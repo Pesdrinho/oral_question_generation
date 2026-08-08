@@ -57,6 +57,109 @@ TTL_CACHE_SEGUNDOS = 12 * 3600
 
 TRIBUNAL_PADRAO = "stj"
 
+# Tribunais varridos pela pesquisa, em ordem de autoridade. A varredura para no
+# primeiro que devolver resultado: a questão é construída sobre **uma** decisão,
+# e cada tribunal a mais custa uma requisição de uma cota diária de cinco.
+#
+# O STF vem primeiro porque a fonte anterior da cadeia (STJ Dados Abertos) já
+# cobre o STJ; consultar o STF é o que esta fonte acrescenta de fato.
+TRIBUNAIS_PADRAO = ("stf", "stj")
+
+# Quantos termos de conteúdo sobrevivem à normalização da consulta.
+#
+# A API trata termos justapostos como **conjunção**, e o agente formula em
+# linguagem natural. Medido contra a API real:
+#
+#     'liberdade de expressão discurso de ódio limites' → 0 resultados
+#     'liberdade de expressão'                          → 3 resultados
+#
+# Três termos é o ponto em que a busca ainda discrimina o tema sem exigir que
+# todos apareçam no mesmo acórdão.
+MAX_TERMOS_CONSULTA = 3
+
+# Palavras que não discriminam acórdão nenhum e só apertam a conjunção.
+_TERMOS_VAZIOS = frozenset(
+    {
+        "a",
+        "ao",
+        "aos",
+        "as",
+        "à",
+        "às",
+        "com",
+        "como",
+        "da",
+        "das",
+        "de",
+        "do",
+        "dos",
+        "e",
+        "em",
+        "entre",
+        "na",
+        "nas",
+        "no",
+        "nos",
+        "o",
+        "os",
+        "ou",
+        "para",
+        "pela",
+        "pelo",
+        "por",
+        "que",
+        "se",
+        "sob",
+        "sobre",
+        "um",
+        "uma",
+        "acerca",
+        "análise",
+        "analise",
+        "aspectos",
+        "caso",
+        "conceito",
+        "limites",
+        "natureza",
+        "questão",
+        "questao",
+        "regime",
+        "sentido",
+        "tema",
+        "teoria",
+    }
+)
+
+
+def _tribunais_configurados() -> tuple[str, ...]:
+    """
+    Tribunais a varrer, de `JURISPRUDENCIA_AI_TRIBUNAIS` ('stf,stj,tst').
+
+    Configurável porque a ordem útil depende da disciplina: constitucional
+    pende para o STF, infraconstitucional para o STJ.
+    """
+    bruto = (os.getenv("JURISPRUDENCIA_AI_TRIBUNAIS") or "").strip()
+    if not bruto:
+        return TRIBUNAIS_PADRAO
+    escolhidos = tuple(t.strip().lower() for t in bruto.split(",") if t.strip())
+    return escolhidos or TRIBUNAIS_PADRAO
+
+
+def normalizar_consulta(consulta: str, *, max_termos: int = MAX_TERMOS_CONSULTA) -> str:
+    """
+    Encurta a consulta para o que a busca conjuntiva desta API consegue casar.
+
+    Preserva a ordem original: o agente escreve o tema primeiro e as
+    qualificações depois, então os termos iniciais são os que importam.
+
+    Devolve a consulta original quando não sobra nada — é melhor mandar algo
+    que talvez não case do que uma string vazia, que a API rejeita.
+    """
+    termos = [t for t in re.split(r"\s+", (consulta or "").strip()) if t]
+    conteudo = [t for t in termos if len(t) > 2 and t.lower() not in _TERMOS_VAZIOS]
+    escolhidos = (conteudo or termos)[:max_termos]
+    return " ".join(escolhidos) or (consulta or "").strip()
+
 
 def _token() -> str:
     for nome in VARIAVEIS_TOKEN:
@@ -149,9 +252,16 @@ class JurisprudenciasAIClient(FonteOficial):
     nome = "jurisprudencias.ai"
     timeout = 40.0
 
-    def __init__(self, *args: Any, token: str | None = None, **kwargs: Any) -> None:
+    def __init__(
+        self,
+        *args: Any,
+        token: str | None = None,
+        tribunais: tuple[str, ...] | None = None,
+        **kwargs: Any,
+    ) -> None:
         super().__init__(*args, **kwargs)
         self.token = token if token is not None else _token()
+        self.tribunais = tribunais or _tribunais_configurados()
         self.cota = CotaAPI()
 
     @property
@@ -237,6 +347,11 @@ class JurisprudenciasAIClient(FonteOficial):
         consulta = (consulta or "").strip()
         if not consulta:
             raise ValueError("consulta vazia para jurisprudencias.ai")
+
+        # Encurtar antes de montar a chave do cache: consultas longas que
+        # colapsam nos mesmos termos passam a compartilhar entrada, o que
+        # estica a cota diária de cinco buscas.
+        consulta = normalizar_consulta(consulta)
 
         params: dict[str, Any] = {"q": consulta}
         if pub_desde:

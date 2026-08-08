@@ -253,10 +253,14 @@ class TestChunkParaEvidencia:
 class FonteFalsa:
     """Fonte controlável para testar a degradação do orquestrador."""
 
-    def __init__(self, resultado=None, erro=None):
+    def __init__(self, resultado=None, erro=None, tribunais=("stf", "stj")):
         self.resultado = resultado or []
         self.erro = erro
         self.configurado = True
+        # O orquestrador varre os tribunais do cliente de jurisprudência; um
+        # só basta para estas asserções, que são sobre degradação, não sobre a
+        # varredura (essa tem testes próprios em test_fontes_juridicas_fix).
+        self.tribunais = tribunais
 
     async def buscar_acordaos(self, *_a, **_k):
         if self.erro:
