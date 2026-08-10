@@ -14,7 +14,9 @@ Fontes, em ordem de autoridade decrescente:
 - **corpus vetorial** — já recuperado, não custa rede;
 - **STJ Dados Abertos** — inteiro teor oficial (`official_primary`);
 - **jurisprudencias.ai** — busca por texto livre em 16 tribunais, o índice que
-  falta ao STJ, que só publica dumps mensais;
+  falta ao STJ, que só publica dumps mensais. Varre STF e depois STJ, parando
+  no primeiro acórdão: a questão é construída sobre uma decisão só, e a cota
+  gratuita são cinco buscas por dia;
 - **Senado Legis** — identidade e vigência das normas citadas;
 - **DataJud** — só identidade processual; pulado sem chave.
 
@@ -186,16 +188,8 @@ class ResearchOrchestrator:
 
         consulta_juris = consulta_jurisprudencia.strip() or consulta
         if self.jurisprudencias.configurado:
-            await self._consultar(
-                relatorio,
-                bloco,
-                "jurisprudencias.ai",
-                consulta_juris,
-                self.jurisprudencias.buscar_decisoes(
-                    consulta_juris, limite=limite_por_fonte, discipline=discipline
-                ),
-                cliente=self.jurisprudencias,
-                unidade="acórdãos",
+            await self._consultar_jurisprudencias(
+                relatorio, bloco, consulta_juris, discipline=discipline
             )
         else:
             self._pular(relatorio, bloco, "jurisprudencias.ai", "sem token, pulado")
@@ -227,6 +221,50 @@ class ResearchOrchestrator:
         bloco.resumo = f"{len(relatorio.itens)} item(ns) · {relatorio.palavras} palavras"
 
         return relatorio
+
+    async def _consultar_jurisprudencias(
+        self,
+        relatorio: RelatorioPesquisa,
+        bloco: BlocoPesquisa,
+        consulta: str,
+        *,
+        discipline: str,
+    ) -> None:
+        """
+        Varre os tribunais e para no primeiro acórdão encontrado.
+
+        Duas decisões deliberadas aqui.
+
+        **Um acórdão por questão.** A questão é construída em cima dele; trazer
+        três convida o gerador a misturar fundamentos de casos distintos, que é
+        exatamente o que `mistura_fontes` sinaliza como defeito.
+
+        **Parar no primeiro tribunal que responde.** O `tribunal` nunca era
+        passado, então a fonte caía no padrão `stj` e duplicava o STJ Dados
+        Abertos — o STF, que é o que ela acrescenta, jamais era consultado.
+        Varrer em ordem e parar cedo cobre os dois tribunais sem gastar duas
+        requisições da cota diária de cinco quando a primeira já basta.
+        """
+        for tribunal in self.jurisprudencias.tribunais:
+            nome = f"jurisprudencias.ai[{tribunal}]"
+            antes = len(relatorio.itens)
+            await self._consultar(
+                relatorio,
+                bloco,
+                nome,
+                consulta,
+                self.jurisprudencias.buscar_decisoes(
+                    consulta, tribunal=tribunal, limite=1, discipline=discipline
+                ),
+                cliente=self.jurisprudencias,
+                unidade="acórdãos",
+            )
+            if len(relatorio.itens) > antes:
+                return
+            if nome in relatorio.fontes_com_falha:
+                # Cota estourada ou fonte fora: insistir nos demais tribunais
+                # só queima o que restou da cota.
+                return
 
     @staticmethod
     def _pular(relatorio: RelatorioPesquisa, bloco: BlocoPesquisa, nome: str, motivo: str) -> None:
