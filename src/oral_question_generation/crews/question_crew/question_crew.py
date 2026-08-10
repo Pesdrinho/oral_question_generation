@@ -7,7 +7,7 @@ import yaml
 from crewai import Agent, Crew, Process, Task
 
 # Imports locais
-from ...config import get_llm
+from ...config import get_llm, usa_system_prompt
 from ...models.crew_outputs import QuestionCrewOutput
 from ...tools import (
     RESILIENT_TOOLS_AVAILABLE,
@@ -108,16 +108,21 @@ class QuestionCrew:
         sugestivas da resposta.
         """
         config = self.agents_config["elaborador_questoes"]
+        llm = get_llm("DEFAULT_QUESTION_CREW_LLM")
         return Agent(
             role=config["role"],
             goal=config["goal"],
             backstory=config["backstory"],
-            llm=get_llm("gemini_flash"),
+            llm=llm,
             tools=self.tools,
             verbose=False,
             allow_delegation=False,
             # Habilitar memória do agente
             memory=True,
+            # Ver `config.usa_system_prompt`: a rota Anthropic do OpenRouter
+            # recusa a lista de mensagens que o CrewAI monta quando há prompt
+            # de sistema.
+            use_system_prompt=usa_system_prompt(llm),
         )
 
     def elaborar_questao_completa_task(self) -> Task:

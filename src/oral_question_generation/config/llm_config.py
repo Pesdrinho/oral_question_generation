@@ -48,13 +48,50 @@ _MODEL_SPECS: dict[str, tuple[str, dict]] = {
     "gemini_flash_thinking": ("openrouter/google/gemini-2.5-flash:thinking", {}),
     "gpt4_1_nano": ("openrouter/openai/gpt-4.1-nano", {}),
     "gpt4o_mini": ("openrouter/openai/gpt-4o-mini", {}),
+    # Os dois abaixo ficam registrados para a medição comparativa de qualidade,
+    # mas **não devem servir de agente CrewAI** enquanto o laço ReAct for o de
+    # hoje. O porquê está no bloco de aliases logo abaixo.
+    "gemini_3_pro": ("openrouter/google/gemini-3.1-pro-preview", {"temperature": 0.5}),
+    "claude_sonnet": ("openrouter/anthropic/claude-sonnet-5", {"temperature": 0.5}),
 }
 
 # Aliases resolvidos para o mesmo objeto do modelo subjacente.
+#
+# A repartição pretendida é a do §7 da projeção de custos: modelo forte onde há
+# raciocínio jurídico encadeado — elaborar a questão a partir da evidência,
+# redigir o padrão de resposta, escrever os critérios de avaliação — e modelo
+# rápido no que é mecânico.
+#
+# **A troca está bloqueada.** Não pelo custo (seriam ~US$ 30 no volume de testes
+# planejado) e não pela qualidade: o laço ReAct do CrewAI não sobrevive aos
+# modelos mais novos. Medido em execução real, com a pesquisa em fonte oficial
+# ligada e as ferramentas em uso:
+#
+#   claude-sonnet-5           0/1  400 na 2ª volta do laço — a Anthropic recusa
+#                                  o resultado da ferramenta devolvido como
+#                                  mensagem `assistant` ("assistant message
+#                                  prefill"), que é como o CrewAI o envia.
+#   gemini-3.1-pro-preview    1/3  respostas vazias intermitentes (200 OK com
+#                                  conteúdo em branco) no meio do laço.
+#   gemini-2.5-flash          ok   é o que está em produção.
+#
+# Como a Question Crew é etapa essencial e não admite fallback, uma resposta
+# vazia derruba a geração inteira. 33% de aproveitamento não vai para produção.
+#
+# O caminho para destravar não é trocar de modelo de novo: é sair do laço ReAct
+# do CrewAI, que monta a lista de mensagens de um jeito que os modelos mais
+# novos recusam. O registro completo da medição está em
+# `docs/DECISAO_MODELO_GERACAO.md`.
+#
+# O juiz semântico não entra nesta tabela de propósito. `llm_judge` exige
+# família diferente da do gerador — um modelo tende a premiar o próprio estilo,
+# e usar a mesma família mediria fluência, não qualidade.
 _ALIASES: dict[str, str] = {
     "DEFAULT_QUESTION_CREW_LLM": "gemini_flash",
     "DEFAULT_ANSWER_CREW_LLM": "gemini_flash",
     "DEFAULT_QUESITOS_LLM": "gemini_flash",
+    # Mecânico: formulação da consulta de jurisprudência (saída de ~20 tokens).
+    "DEFAULT_CONSULTA_LLM": "gemini_flash",
 }
 
 _cache: dict[str, LLM] = {}
@@ -104,6 +141,36 @@ def get_llm(nome: str) -> LLM:
 def reset_llm_cache() -> None:
     """Limpa os LLMs memoizados. Útil em testes que trocam a chave da API."""
     _cache.clear()
+
+
+def usa_system_prompt(llm: LLM) -> bool:
+    """
+    O agente pode mandar a instrução numa mensagem `system` separada?
+
+    Não, quando o modelo é da Anthropic pela rota do OpenRouter — e o motivo é
+    um conserto do CrewAI que, neste caminho, vira o defeito.
+
+    A API nativa da Anthropic recebe a instrução num parâmetro `system` próprio,
+    fora da lista de mensagens, e exige que a lista comece em `user`. Para
+    respeitar isso, `LLM._format_messages_for_provider` insere um `{"role":
+    "user", "content": "."}` antes de tudo quando a primeira mensagem é
+    `system`. Só que o OpenRouter expõe a Anthropic por uma interface compatível
+    com a da OpenAI, que aceita `system` na primeira posição e faz a conversão
+    sozinha. O resultado do conserto é `[user, system, ...]`, e aí a Anthropic
+    devolve 400:
+
+        messages.1: role 'system' must precede an 'assistant' message
+        or end the array
+
+    Sem a mensagem `system`, o CrewAI monta um único `user` com a instrução e o
+    conserto não dispara. É o comportamento padrão de `Prompts`, então não há
+    perda de recurso — só muda onde a mesma instrução viaja.
+
+    A detecção acompanha a do CrewAI (`ANTHROPIC_PREFIXES`): qualquer modelo com
+    "anthropic/", "claude-" ou "claude/" no identificador.
+    """
+    modelo = (getattr(llm, "model", "") or "").lower()
+    return not any(marca in modelo for marca in ("anthropic/", "claude-", "claude/"))
 
 
 def __getattr__(name: str) -> LLM:

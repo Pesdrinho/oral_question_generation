@@ -26,13 +26,21 @@ from typing import Any
 # Custo por milhão de tokens, em dólares. Aproximado e só para ordem de
 # grandeza: serve para comparar execuções entre si e detectar disparada, não
 # para faturamento.
+#
+# `EtapaTrace` conta um total de tokens, sem separar entrada de saída, então
+# cada valor aqui é o preço **misturado** na proporção medida do pipeline —
+# ~90% de entrada, ~10% de saída. A tabela anterior usava só o preço de entrada
+# e subestimava toda etapa em cerca de metade.
+#
+# Preços de tabela do OpenRouter conferidos em 10/08/2026.
 CUSTO_POR_MILHAO_TOKENS = {
-    "gemini_flash": 0.30,
-    "gemini_flash_thinking": 0.30,
-    "gemini_pro": 1.25,
-    "gpt4o_mini": 0.60,
-    "gpt4_1_nano": 0.10,
-    "deepseek_chat": 0.14,
+    "claude_sonnet": 2.80,  # $2,00 entrada / $10,00 saída
+    "gemini_flash": 0.52,  # $0,30 / $2,50
+    "gemini_flash_thinking": 0.52,
+    "gemini_pro": 2.13,  # $1,25 / $10,00
+    "gpt4o_mini": 0.20,  # $0,15 / $0,60
+    "gpt4_1_nano": 0.13,  # $0,10 / $0,40
+    "deepseek_chat": 0.36,  # $0,27 / $1,12
 }
 CUSTO_PADRAO_POR_MILHAO = 0.50
 

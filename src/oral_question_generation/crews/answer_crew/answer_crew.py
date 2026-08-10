@@ -7,7 +7,7 @@ import yaml
 from crewai import Agent, Crew, Process, Task
 
 # Imports locais
-from ...config import get_llm
+from ...config import get_llm, usa_system_prompt
 from ...models.crew_outputs import AnswerCrewOutput
 from ...tools import RESILIENT_TOOLS_AVAILABLE, get_resilient_tools
 from ...tools.legal_sources_tools import criar_ferramentas_juridicas
@@ -100,16 +100,19 @@ class AnswerCrew:
         com o tema do texto de apoio!
         """
         config = self.agents_config["redator_juridico"]
+        llm = get_llm("DEFAULT_ANSWER_CREW_LLM")
         return Agent(
             role=config["role"],
             goal=config["goal"],
             backstory=config["backstory"],
-            llm=get_llm("gemini_flash"),
+            llm=llm,
             tools=self.tools,
             verbose=False,
             allow_delegation=False,
             # Memória individual do agente
             memory=True,
+            # Ver `config.usa_system_prompt`.
+            use_system_prompt=usa_system_prompt(llm),
         )
 
     def elaborar_padrao_resposta_task(self) -> Task:

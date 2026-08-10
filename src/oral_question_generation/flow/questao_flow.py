@@ -1078,7 +1078,9 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         )
 
         try:
-            resposta = get_llm("gemini_flash").call([{"role": "user", "content": instrucao}])
+            resposta = get_llm("DEFAULT_CONSULTA_LLM").call(
+                [{"role": "user", "content": instrucao}]
+            )
             consulta = " ".join(str(resposta).strip().splitlines()[0].split())
             consulta = consulta.strip().strip('"').strip("'").strip(".")
             # Um modelo que devolve um parágrafo não formulou uma consulta.

@@ -15,7 +15,7 @@ from .constants import (
     MATERIAS,
     MATERIAS_OPCOES,
 )
-from .llm_config import get_llm, reset_llm_cache
+from .llm_config import get_llm, reset_llm_cache, usa_system_prompt
 
 _LAZY_LLMS = frozenset(
     {
@@ -25,9 +25,12 @@ _LAZY_LLMS = frozenset(
         "gemini_flash_thinking",
         "gpt4_1_nano",
         "gpt4o_mini",
+        "claude_sonnet",
+        "gemini_3_pro",
         "DEFAULT_QUESTION_CREW_LLM",
         "DEFAULT_ANSWER_CREW_LLM",
         "DEFAULT_QUESITOS_LLM",
+        "DEFAULT_CONSULTA_LLM",
     }
 )
 
@@ -51,8 +54,11 @@ __all__ = [
     "gemini_flash_thinking",
     "gpt4_1_nano",
     "gpt4o_mini",
+    "claude_sonnet",
+    "gemini_3_pro",
     "get_llm",
     "reset_llm_cache",
+    "usa_system_prompt",
     # Constantes
     "MATERIAS",
     "MATERIAS_OPCOES",
