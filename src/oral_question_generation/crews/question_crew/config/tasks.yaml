@@ -12,38 +12,70 @@ elaborar_questao_completa:
     - Disciplina: {disciplina}
     
     ═══════════════════════════════════════════════════════════════════════════════════
-    ██  ETAPA 0: BUSCA NA BASE VETORIAL OBRIGATÓRIA (PRIMEIRA AÇÃO!)  ██
+    ██  ETAPA 0: O DOCUMENTO-ÂNCORA JÁ ESTÁ DEFINIDO  ██
     ═══════════════════════════════════════════════════════════════════════════════════
-    
-    ⚠️⚠️⚠️ ESTA É A SUA PRIMEIRA AÇÃO — ANTES DE TUDO! ⚠️⚠️⚠️
-    
-    Use a ferramenta "Supabase Legal RAG Tool" para buscar conteúdo jurídico 
-    relevante na base vetorial de {disciplina}.
-    
-    EXEMPLOS DE QUERIES PARA A BUSCA:
-    - "temas relevantes e atuais em {disciplina}"
-    - "institutos jurídicos fundamentais de {disciplina}"
-    - "casos e situações práticas em {disciplina}"
-    
-    O conteúdo retornado será a BASE FACTUAL para a criação do texto de apoio.
-    Você DEVE usar os temas, institutos e situações encontrados na busca como inspiração
-    direta para construir a questão.
 
-    PRINCÍPIO DA FONTE ÚNICA: a questão deve ter UM documento principal como
-    referência (um julgado, uma lei, ou uma obra doutrinária — não uma mistura).
-    Se a primeira busca trouxer múltiplos documentos, ESCOLHA O MAIS RELEVANTE
-    e ancore toda a questão nele. NÃO misture temas de julgados distintos.
+    ⚠️⚠️⚠️ VOCÊ NÃO ESCOLHE O TEMA. O TEMA VEM DO MATERIAL ABAIXO. ⚠️⚠️⚠️
+
+    O sistema já pesquisou fontes oficiais e selecionou o documento que ancora
+    esta questão. É a partir DELE que a questão deve nascer:
+
+    ───────────────────────────────────────────────────────────────────────────────────
+    {material_ancora}
+    ───────────────────────────────────────────────────────────────────────────────────
+
+    PRINCÍPIO DA FONTE ÚNICA: a questão tem UM documento principal — o que está
+    acima. Identifique nele a controvérsia jurídica central e construa a questão
+    sobre essa controvérsia. NÃO misture fundamentos de julgados distintos.
 
     REGRA DE LASTRO DAS PERGUNTAS: formule perguntas que possam ser respondidas
-    diretamente com o documento principal escolhido. Não peça fundamentos,
-    exceções, distinções, efeitos ou debates que não apareçam no conteúdo
-    recuperado. Questões mais simples são aceitáveis e preferíveis quando o
-    material recuperado for estreito.
+    diretamente com o documento-âncora. Não peça fundamentos, exceções,
+    distinções, efeitos ou debates que não apareçam nele. Questões mais simples
+    são aceitáveis e preferíveis quando o material for estreito.
 
-    Se a primeira busca retornar poucos resultados, faça UMA segunda busca
-    com termos mais específicos ou diferentes — mas mantendo o foco no
-    documento principal já identificado.
-    
+    ⚠️ O QUE NÃO PODE ATRAVESSAR DO DOCUMENTO-ÂNCORA PARA O ENUNCIADO ⚠️
+
+    Você conhece o julgado; o candidato NÃO. O enunciado é o caso, não a
+    decisão. Nunca leve para o texto de apoio nem para as perguntas:
+
+    ❌ o nome do tribunal ("Superior Tribunal de Justiça", "STF", "STJ")
+    ❌ número do processo, do informativo, do tema ou da súmula
+    ❌ o nome do relator ou do órgão julgador
+    ❌ a tese fixada, a conclusão ou o resultado do julgamento
+    ❌ vocabulário processual do julgado: "repercussão geral", "leading case",
+       "tese firmada", "precedente vinculante", "modulação de efeitos"
+    ❌ expressões de referência: "conforme decidido", "segundo a jurisprudência",
+       "de acordo com o entendimento"
+
+    Do julgado você extrai a CONTROVÉRSIA e os FATOS. Reescreva os fatos como
+    situação hipotética, com nomes fictícios. A tese fica guardada para o
+    padrão de resposta — se ela aparecer no enunciado, a questão entrega a
+    resposta e é descartada por verificação automática.
+
+    TESTE ANTES DE ENTREGAR: leia o seu texto de apoio imaginando que você não
+    conhece o julgado. Se ainda assim der para deduzir a resposta, ou se
+    aparecer qualquer termo da lista acima, reescreva.
+
+    ─── BUSCA NA BASE VETORIAL: COMPLEMENTO, NÃO FONTE DO TEMA ───
+
+    Use a ferramenta "Supabase Legal RAG Tool" para buscar, na base de
+    {disciplina}, material que APROFUNDE a controvérsia do documento-âncora —
+    doutrina, conceitos e institutos relacionados.
+
+    Monte a query a partir do tema do documento-âncora, não do nome da
+    disciplina. Exemplo: se o julgado trata de reserva de iniciativa em matéria
+    ambiental, busque "reserva de iniciativa legislativa competência ambiental",
+    e não "temas relevantes em {disciplina}".
+
+    O que a busca trouxer serve para enriquecer o enunciado e as perguntas.
+    A controvérsia continua sendo a do documento-âncora.
+
+    ─── QUANDO NÃO HOUVER MATERIAL OFICIAL ───
+
+    Se o bloco acima disser que nenhum material oficial foi recuperado, aí sim
+    a base vetorial define o tema: busque em {disciplina}, escolha o documento
+    mais relevante e ancore toda a questão nele.
+
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  ETAPA 1: PESQUISA WEB - USE PARA COMPLEMENTAR  ██
     ═══════════════════════════════════════════════════════════════════════════════════
@@ -61,13 +93,13 @@ elaborar_questao_completa:
       ADPFs, REs, temas, informativos ou notícias de tribunais como fundamento
       da questão.
     - Criar o texto de apoio a partir de uma decisão judicial encontrada na web
-      se essa decisão não for o documento principal retornado pelo RAG.
+      se essa decisão não for o documento-âncora.
     - Introduzir número de processo, tribunal, relator, tese ou fundamento
-      jurídico que não esteja no documento principal recuperado na base vetorial.
+      jurídico que não esteja no documento-âncora nem no material recuperado.
 
     Se a pesquisa web trouxer decisão judicial ou notícia de tribunal, ignore-a
     como base jurídica. A base jurídica da pergunta continua sendo exclusivamente
-    o documento principal do RAG.
+    o documento-âncora.
     
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  ETAPA 2: CRIAÇÃO DO TEXTO DE APOIO (SEM RESPOSTAS!)  ██

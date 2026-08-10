@@ -151,6 +151,11 @@ modelo**, e o conserto é de ordem, não de tecnologia: a consulta precisa ser
 formulada depois de o tema estar decidido, ou o tema precisa ser derivado do
 material recuperado.
 
+> **Corrigido em 10/08/2026.** O documento-âncora passou a ser entregue à
+> Question Crew, que constrói a questão sobre ele em vez de escolher o tema na
+> base vetorial. Em cinco execuções de validação, a jurisprudência recuperada
+> foi usada em quatro — contra zero antes.
+
 ### Um falso positivo a corrigir
 
 A única citação reprovada como "sem lastro" foi `Informativo nº 1155`. O
@@ -158,3 +163,9 @@ documento recuperado que a sustenta registra a mesma referência como
 `Info 1155`. O validador compara por texto e não reconhece a variante — reprova
 citação legítima. Vale normalizar as formas antes de o gate deixar o modo de
 observação.
+
+> **Corrigido em 10/08/2026.** A normalização passou a expandir abreviações e a
+> ignorar acento e marcador de número, e a jurisprudência recuperada passou a
+> contar como lastro. Nas cinco execuções de validação, uma única citação ficou
+> sem lastro — e é caso legítimo: um artigo de código citado pelo nome, que o
+> cliente do Senado não resolve.

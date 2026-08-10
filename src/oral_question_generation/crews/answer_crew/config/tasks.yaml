@@ -39,11 +39,15 @@ elaborar_padrao_resposta:
     CONTEXTO DA ETAPA ANTERIOR (use como base adicional):
     {contexto_rag_anterior}
 
+    DOCUMENTO-ÂNCORA DESTA QUESTÃO (a mesma fonte que originou o enunciado):
+    {material_ancora}
+
     REGRA DE LASTRO MATERIAL:
-    O conteúdo da busca vetorial usado para criar o texto de apoio é o material
-    principal de fundamentação da resposta. Se houver DOCUMENTO-ÂNCORA no
-    contexto acima, a resposta deve derivar dele, citar essa fonte por escrito
-    e não substituir a fundamentação por teoria geral, inferências ou hipóteses.
+    O documento-âncora acima é o material principal de fundamentação da
+    resposta, complementado pela busca vetorial. A resposta deve derivar dele,
+    citar essa fonte por escrito — com número do processo, tribunal e relator
+    quando for julgado — e não substituir a fundamentação por teoria geral,
+    inferências ou hipóteses.
     Se algum ponto da pergunta não estiver sustentado pelo material fornecido,
     responda de forma mais simples e limitada ao que a fonte permite.
 

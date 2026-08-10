@@ -107,6 +107,12 @@ class ExecutionTrace:
     gates_bloqueantes: list[str] = field(default_factory=list)
     regeneracoes: int = 0
 
+    # Quantas vezes cada etapa essencial precisou ser repetida por falha
+    # transitória do provedor. Vazio é o normal; entrada aqui é sintoma de
+    # modelo ou rota instável, e é o dado que decide se um modelo serve para
+    # etapa que não admite substituto.
+    repeticoes: dict[str, int] = field(default_factory=dict)
+
     consultas_rag: int = 0
     documentos_rag: int = 0
     consultas_web: int = 0
@@ -184,6 +190,7 @@ class ExecutionTrace:
             "veredicto_score": self.veredicto_score,
             "gates_bloqueantes": self.gates_bloqueantes,
             "regeneracoes": self.regeneracoes,
+            "repeticoes": self.repeticoes,
             "consultas_rag": self.consultas_rag,
             "documentos_rag": self.documentos_rag,
             "consultas_web": self.consultas_web,

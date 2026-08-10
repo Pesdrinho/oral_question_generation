@@ -33,6 +33,7 @@ from ..tools import (
 from ..tools.legal_sources_tools import (
     clear_fontes_juridicas,
     definir_log_de_pesquisa,
+    formatar_julgados,
     get_jurisprudencia_capturada,
     get_legislacao_capturada,
     verificar_citacoes_do_texto,
@@ -52,6 +53,7 @@ from ..utils.step_debugger import StepDebugger
 from ..validation import avaliar_gates, avaliar_questao, resumo_gates
 from ..validation.base import ContextoAvaliacao
 from .exceptions import EssentialStepFailedError
+from .retry import executar_com_retry
 
 
 class QuestaoFlow(Flow[QuestaoFlowState]):
@@ -381,6 +383,9 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 "query_sugerida_web": contexto_dict.get("query_sugerida_web", ""),
                 # Contexto RAG da etapa anterior (Question Crew)
                 "contexto_rag_anterior": self._formatar_contexto_rag_anterior(),
+                # O mesmo julgado que ancorou a questão, para que pergunta e
+                # resposta citem a mesma decisão.
+                "material_ancora": self._material_ancora(),
             }
 
             # DEBUG: Log dos dados passados
@@ -402,24 +407,21 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             # Registrar quantidade de RAG results antes da Answer Crew
             rag_before_answer = len(get_rag_results())
 
-            result = answer_crew.crew().kickoff(inputs=crew_inputs)
+            # Output fora do formato é repetível: variação de amostragem do
+            # modelo, não erro de contrato. Vira erro de etapa essencial só
+            # depois de esgotadas as tentativas.
+            def _tentativa_answer() -> AnswerCrewOutput:
+                resultado = answer_crew.crew().kickoff(inputs=crew_inputs)
+                saida = extrair_resultado_crew(resultado, AnswerCrewOutput, self.logger)
+                if not saida or not validar_output_crew(saida, ["padrao_resposta"], self.logger):
+                    raise RuntimeError("output não estruturado ou padrão de resposta ausente")
+                return saida
 
-            # Processar resultado
-            answer_output = extrair_resultado_crew(result, AnswerCrewOutput, self.logger)
-
-            # Sem padrão de resposta não há questão: abortar em vez de inventar.
-            if not answer_output or not validar_output_crew(
-                answer_output, ["padrao_resposta"], self.logger
-            ):
-                self.logger.error("Answer Crew devolveu output inválido — abortando")
-                flags.add_error(
-                    source=ErrorSource.ANSWER_CREW,
-                    message="Answer Crew devolveu output não estruturado ou incompleto",
-                    severity=ErrorSeverity.CRITICAL,
-                )
-                raise EssentialStepFailedError(
-                    "Answer Crew", "output não estruturado ou padrão de resposta ausente"
-                )
+            answer_output = executar_com_retry(
+                "Answer Crew",
+                _tentativa_answer,
+                ao_repetir=self._registrar_repeticao("Answer Crew", flags),
+            )
 
             # Rede de segurança: o contrato Pydantic pode passar e ainda assim o
             # texto ser curto demais para servir de padrão de resposta.
@@ -527,14 +529,18 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 or self.state.documento_ancora_id
                 or None
             )
-            quesitos_especificos = gerar_quesitos_via_llm(
-                perguntas=perguntas,
-                disciplina=self.state.disciplina,
-                texto_apoio=texto_apoio,
-                padrao_resposta=(answer_output.padrao_resposta if answer_output else None),
-                documento_ancora=documento_ancora,
-                conteudo_ancora=conteudo_ancora or None,
-                logger=self.logger,
+            quesitos_especificos = executar_com_retry(
+                "Quesitos",
+                lambda: gerar_quesitos_via_llm(
+                    perguntas=perguntas,
+                    disciplina=self.state.disciplina,
+                    texto_apoio=texto_apoio,
+                    padrao_resposta=(answer_output.padrao_resposta if answer_output else None),
+                    documento_ancora=documento_ancora,
+                    conteudo_ancora=conteudo_ancora or None,
+                    logger=self.logger,
+                ),
+                ao_repetir=self._registrar_repeticao("Quesitos", flags),
             )
         except Exception as e:
             self.logger.error(f"Erro ao gerar quesitos: {e}")
@@ -601,6 +607,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                     for resultado in entrada.get("results", [])
                 ],
                 legislacao_consultada=self.state.legislacao_consultada,
+                jurisprudencia_recuperada=self.state.jurisprudencia_recuperada,
             )
 
             gates = avaliar_gates(contexto)
@@ -868,6 +875,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 colecao_inaceitabilidade=colecao,
                 documento_ancora_titulo=self.state.documento_ancora_titulo,
                 legislacao_verificada=self.state.legislacao_consultada,
+                jurisprudencia_verificada=self.state.jurisprudencia_recuperada,
             )
             self.logger.info(
                 f"📋 Citation Validator: {resultado_citacoes.verificadas}/{resultado_citacoes.total_citacoes} "
@@ -897,6 +905,8 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 ),
                 quesitos_especificos=(questao_final.quesitos_especificos if questao_final else []),
                 referencias_rag=referencias_rag,
+                jurisprudencia=self.state.jurisprudencia_recuperada,
+                legislacao=self.state.legislacao_consultada,
             )
             if not resultado_escopo.is_valid:
                 self.logger.warning(
@@ -1011,6 +1021,72 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             ],
             "dispositivos_revogados": self.state.dispositivos_revogados,
         }
+
+    # Aviso entregue às crews quando a pesquisa em fonte oficial não produziu
+    # âncora. Precisa ser instrução, não string vazia: vazio é lido pelo modelo
+    # como licença para completar de memória.
+    _SEM_ANCORA_OFICIAL = (
+        "⚠️ NENHUM MATERIAL OFICIAL FOI RECUPERADO NESTA EXECUÇÃO.\n"
+        "Use a base vetorial para escolher o tema e ancorar a questão, como de praxe.\n"
+        "NÃO cite acórdão, súmula ou informativo que não apareça no material recuperado — "
+        "não invente número de processo."
+    )
+
+    # Teto de palavras do inteiro teor da âncora dentro do prompt.
+    #
+    # O texto completo continua no bundle, que é o que os validadores conferem;
+    # aqui o que importa é o recorte que o agente precisa ler para identificar a
+    # controvérsia. O acórdão do STJ que ancorou a validação tem 2.102 palavras,
+    # e o laço do agente reenvia o prompt inteiro a cada volta: a geração passou
+    # de 48 s para 291 s. Mil palavras cobrem ementa e fundamentação sem pagar
+    # o inteiro teor cinco vezes.
+    _MAX_PALAVRAS_ANCORA = 1000
+
+    def _material_ancora(self) -> str:
+        """
+        O documento-âncora, renderizado para entrar no prompt das crews.
+
+        Esta é a peça que liga a pesquisa à questão. A âncora já era escolhida
+        antes da geração — `pesquisar_e_verificar_fontes` congela o bundle e
+        preenche `documento_ancora_*` —, mas o material nunca chegava ao agente:
+        a crew recebia só a disciplina e escolhia o tema por conta própria, na
+        base vetorial.
+
+        O efeito, medido em duas execuções reais de 10/08/2026, era a pesquisa
+        oficial trazer acórdão sobre um assunto e a questão sair sobre outro.
+        Numa delas a consulta foi sobre coisa julgada e a questão versou sobre
+        proteção animal; `fontes_jurisprudenciais_usadas` voltou vazio nas duas.
+
+        Reusa `formatar_julgados`, a mesma renderização que as ferramentas
+        entregam ao agente — identificação verificável em primeiro plano e
+        instrução de escopo explícita.
+        """
+        bundle = self.state.evidence_bundle
+        if bundle is None:
+            return self._SEM_ANCORA_OFICIAL
+
+        try:
+            ancora = bundle.anchor
+        except (StopIteration, AttributeError):
+            return self._SEM_ANCORA_OFICIAL
+
+        if not (ancora.full_text or "").strip():
+            return self._SEM_ANCORA_OFICIAL
+
+        palavras = ancora.full_text.split()
+        if len(palavras) > self._MAX_PALAVRAS_ANCORA:
+            recorte = " ".join(palavras[: self._MAX_PALAVRAS_ANCORA])
+            # Cópia efêmera, só para renderizar: o `sha256` dela não corresponde
+            # mais ao texto e por isso ela não pode voltar ao bundle. O item
+            # íntegro segue lá, e é ele que os validadores conferem.
+            ancora = ancora.model_copy(
+                update={
+                    "full_text": f"{recorte}\n[...] (texto truncado; "
+                    f"{len(palavras)} palavras no total)"
+                }
+            )
+
+        return formatar_julgados([ancora], bundle.research_query or self.state.disciplina)
 
     def _recolher_fontes_juridicas(self) -> None:
         """
@@ -1253,16 +1329,49 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
 
         return "\n\n".join(partes)
 
+    def _registrar_repeticao(self, etapa: str, flags):
+        """
+        Devolve o callback que anota uma nova tentativa de etapa essencial.
+
+        Retry silencioso esconde provedor degradando. A repetição precisa
+        aparecer no log, nas flags e no rastro — é o dado que diz se um modelo
+        serve para uma etapa que não admite substituto.
+        """
+
+        def anotar(tentativa: int, erro: BaseException) -> None:
+            motivo = f"{type(erro).__name__}: {str(erro)[:160]}"
+            self.logger.warning(
+                f"🔁 {etapa}: tentativa {tentativa} após falha transitória — {motivo}"
+            )
+            flags.add_warning(f"{etapa} repetida (tentativa {tentativa}): {motivo}")
+            self.trace.repeticoes[etapa] = self.trace.repeticoes.get(etapa, 0) + 1
+
+        return anotar
+
     def _executar_question_crew(self, flags) -> QuestionCrewOutput | None:
         """
         Executa a Question Crew e retorna o output validado.
 
+        Repete quando o erro é transitório (ver `flow/retry.py`). O output
+        inválido levanta `RuntimeError` em vez de `EssentialStepFailedError`
+        justamente para ser repetível: resposta fora do formato é variação de
+        amostragem do modelo, e a segunda tentativa costuma acertar. A conversão
+        para erro de etapa essencial acontece só depois de esgotadas.
+
         Returns:
-            QuestionCrewOutput validado ou fallback se falhar.
+            QuestionCrewOutput validado.
+
+        Raises:
+            EssentialStepFailedError: todas as tentativas falharam.
         """
-        try:
+
+        def _tentativa() -> QuestionCrewOutput:
             question_crew = QuestionCrew()
-            crew_inputs = {"disciplina": self.state.disciplina, "id_materia": self.state.id_materia}
+            crew_inputs = {
+                "disciplina": self.state.disciplina,
+                "id_materia": self.state.id_materia,
+                "material_ancora": self._material_ancora(),
+            }
 
             self.logger.info("Executando Question Crew...")
             result = question_crew.crew().kickoff(inputs=crew_inputs)
@@ -1272,17 +1381,16 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             if not question_output or not validar_output_crew(
                 question_output, ["disciplina", "texto_apoio", "perguntas"], self.logger
             ):
-                self.logger.error("Question Crew devolveu output inválido — abortando")
-                flags.add_error(
-                    source=ErrorSource.QUESTION_CREW,
-                    message="Question Crew devolveu output não estruturado ou incompleto",
-                    severity=ErrorSeverity.CRITICAL,
-                )
-                raise EssentialStepFailedError(
-                    "Question Crew", "output não estruturado ou campos obrigatórios ausentes"
-                )
+                raise RuntimeError("output não estruturado ou campos obrigatórios ausentes")
 
             return question_output
+
+        try:
+            return executar_com_retry(
+                "Question Crew",
+                _tentativa,
+                ao_repetir=self._registrar_repeticao("Question Crew", flags),
+            )
 
         except EssentialStepFailedError:
             raise
