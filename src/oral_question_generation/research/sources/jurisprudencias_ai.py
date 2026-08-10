@@ -28,10 +28,12 @@ from __future__ import annotations
 import os
 import re
 import time
+import unicodedata
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
 
+from ...config.constants import TERMOS_POR_MATERIA
 from ...models.evidence import EvidenceItem
 from ...tools.exceptions import (
     SourceEmptyError,
@@ -159,6 +161,40 @@ def normalizar_consulta(consulta: str, *, max_termos: int = MAX_TERMOS_CONSULTA)
     conteudo = [t for t in termos if len(t) > 2 and t.lower() not in _TERMOS_VAZIOS]
     escolhidos = (conteudo or termos)[:max_termos]
     return " ".join(escolhidos) or (consulta or "").strip()
+
+
+def termos_da_materia(disciplina: str | None) -> tuple[str, ...]:
+    """
+    Vocabulário da matéria, ou vazio quando não há entrada.
+
+    Vazio significa "não filtrar": uma matéria nova sem vocabulário cadastrado
+    deve continuar recebendo acórdãos, ainda que sem a trava. Barrar tudo
+    silenciosamente seria pior — a fonte pareceria fora do ar.
+    """
+    if not disciplina:
+        return ()
+    return TERMOS_POR_MATERIA.get(disciplina.strip(), ())
+
+
+def _sem_acento(texto: str) -> str:
+    decomposto = unicodedata.normalize("NFKD", texto or "")
+    return "".join(c for c in decomposto if not unicodedata.combining(c)).lower()
+
+
+def decisao_e_da_materia(decisao: dict[str, Any], termos: tuple[str, ...]) -> bool:
+    """
+    A decisão trata da matéria da questão?
+
+    Confere sobre tudo o que a busca devolve — ementa, trecho, classe processual
+    e órgão julgador —, porque o `excerpt` sozinho é curto e recortado em volta
+    do termo buscado, e barrar por causa disso descartaria acórdão pertinente.
+    """
+    if not termos:
+        return True
+
+    campos = ("summary", "excerpt", "process_type", "adjudicating_body", "process_number")
+    texto = _sem_acento(" ".join(str(decisao.get(c) or "") for c in campos))
+    return any(termo in texto for termo in termos)
 
 
 def _token() -> str:
@@ -371,9 +407,26 @@ class JurisprudenciasAIClient(FonteOficial):
         if not decisoes:
             raise SourceEmptyError(self.nome, consulta)
 
+        # Filtrar a página inteira **antes** de cortar em `limite`: a API não
+        # tem filtro de assunto, e cortar primeiro descartaria o acórdão da
+        # matéria certa que veio em terceiro lugar. Como a página já foi paga
+        # nesta requisição, filtrar aqui não custa nada da cota.
+        termos = termos_da_materia(discipline)
+        pertinentes = [d for d in decisoes if decisao_e_da_materia(d, termos)]
+
+        if not pertinentes:
+            # Nenhum resultado da matéria é ausência de material, não falha.
+            # Devolver o acórdão de outra matéria ancoraria a questão em
+            # fundamento alheio — pior do que não ter jurisprudência alguma.
+            raise SourceEmptyError(
+                self.nome,
+                consulta,
+                f"{len(decisoes)} decisão(ões) encontrada(s), nenhuma de {discipline}",
+            )
+
         return [
             decisao_para_evidencia(d, tribunal=tribunal, discipline=discipline)
-            for d in decisoes[:limite]
+            for d in pertinentes[:limite]
         ]
 
     async def consultar_decisao(

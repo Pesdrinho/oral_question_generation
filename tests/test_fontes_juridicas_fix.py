@@ -1,32 +1,38 @@
 """
 Testes das correções nas fontes jurídicas.
 
-Duas falhas apareceram numa geração real e nenhuma delas quebrava nada de forma
+Três falhas apareceram numa geração real e nenhuma delas quebrava nada de forma
 visível — a questão saía completa, só que sem o lastro que essas fontes existem
 para dar:
 
 - o jurisprudencias.ai nunca consultava o STF, porque o orquestrador não
   passava `tribunal` e a chamada caía no padrão `stj`, duplicando a fonte
   anterior da cadeia;
+- a busca não tinha trava de matéria, e a API não oferece uma: um acórdão de
+  outra matéria podia virar a âncora da questão;
 - a apuração de vigência nunca rodava, porque a citação da Constituição chegava
   sem artigo quando o texto a mencionava genericamente antes de invocar o
   dispositivo.
 
-A rede não é tocada: o cliente do jurisprudencias.ai é substituído por um fake.
+A rede não é tocada: o cliente do jurisprudencias.ai é substituído por um fake
+na varredura de tribunais, e tem `_obter` interceptado no filtro de matéria.
 """
 
 from __future__ import annotations
 
 import pytest
 
+from src.oral_question_generation.config.constants import MATERIAS_OPCOES
 from src.oral_question_generation.research.orchestrator import (
     RelatorioPesquisa,
     ResearchOrchestrator,
 )
 from src.oral_question_generation.research.sources.jurisprudencias_ai import (
     TRIBUNAIS_PADRAO,
+    JurisprudenciasAIClient,
     _tribunais_configurados,
     normalizar_consulta,
+    termos_da_materia,
 )
 from src.oral_question_generation.research.sources.senado_legis import extrair_citacoes
 from src.oral_question_generation.tools.exceptions import (
@@ -161,6 +167,102 @@ class TestVarreduraDeTribunais:
         assert [p[0] for p in fake.pedidos] == ["stf", "stj"]
         assert rel.itens == []
         assert len(rel.fontes_vazias) == 2
+
+
+class TestFiltroDeMateria:
+    """
+    A API não tem filtro de assunto — só `q`, `page` e faixas de data. Sem a
+    trava, uma busca de Direito Constitucional devolve acórdão penal e a
+    questão nasce ancorada na matéria errada.
+    """
+
+    @staticmethod
+    def _cliente(monkeypatch, pagina):
+        cliente = JurisprudenciasAIClient(token="tok")
+        monkeypatch.setattr(cliente, "_ler_cache_valido", lambda _c: None)
+        monkeypatch.setattr(cliente, "_gravar_cache_com_ttl", lambda _c, _d: None)
+
+        async def _obter(*_a, **_k):
+            return {"data": pagina}
+
+        monkeypatch.setattr(cliente, "_obter", _obter)
+        return cliente
+
+    @pytest.mark.asyncio
+    async def test_acordao_de_outra_materia_e_descartado(self, monkeypatch):
+        pagina = [{"excerpt": "dosimetria da pena e tipicidade do delito de furto"}]
+        cliente = self._cliente(monkeypatch, pagina)
+
+        with pytest.raises(SourceEmptyError) as erro:
+            await cliente.buscar_decisoes("x", tribunal="stf", discipline="Direito Constitucional")
+
+        assert "nenhuma de Direito Constitucional" in erro.value.detail
+
+    @pytest.mark.asyncio
+    async def test_filtra_antes_de_cortar_no_limite(self, monkeypatch):
+        """
+        Cortar primeiro descartaria o acórdão certo que veio em terceiro. A
+        página já foi paga nesta requisição — filtrá-la não custa cota.
+        """
+        pagina = [
+            {"excerpt": "dosimetria da pena", "process_number": "1"},
+            {"excerpt": "vínculo empregatício e verbas rescisórias", "process_number": "2"},
+            {"excerpt": "controle de constitucionalidade da norma", "process_number": "3"},
+        ]
+        cliente = self._cliente(monkeypatch, pagina)
+
+        itens = await cliente.buscar_decisoes(
+            "x", tribunal="stf", limite=1, discipline="Direito Constitucional"
+        )
+
+        assert len(itens) == 1
+        assert "3" in itens[0].evidence_id
+
+    @pytest.mark.asyncio
+    async def test_casa_sem_acento_e_em_maiuscula(self, monkeypatch):
+        pagina = [{"excerpt": "AÇÃO DIRETA DE INCONSTITUCIONALIDADE. CONSTITUIÇÃO FEDERAL."}]
+        cliente = self._cliente(monkeypatch, pagina)
+
+        itens = await cliente.buscar_decisoes(
+            "x", tribunal="stf", discipline="Direito Constitucional"
+        )
+        assert len(itens) == 1
+
+    @pytest.mark.asyncio
+    async def test_confere_tambem_orgao_e_classe(self, monkeypatch):
+        """O `excerpt` é curto e recortado; barrar só por ele perderia acórdão bom."""
+        pagina = [{"excerpt": "trecho neutro", "process_type": "RECLAMAÇÃO CONSTITUCIONAL"}]
+        cliente = self._cliente(monkeypatch, pagina)
+
+        itens = await cliente.buscar_decisoes(
+            "x", tribunal="stf", discipline="Direito Constitucional"
+        )
+        assert len(itens) == 1
+
+    @pytest.mark.asyncio
+    async def test_sem_disciplina_nao_filtra(self, monkeypatch):
+        pagina = [{"excerpt": "assunto qualquer"}]
+        cliente = self._cliente(monkeypatch, pagina)
+
+        itens = await cliente.buscar_decisoes("x", tribunal="stf")
+        assert len(itens) == 1
+
+    @pytest.mark.asyncio
+    async def test_materia_sem_vocabulario_nao_filtra(self, monkeypatch):
+        """Sem entrada cadastrada o filtro se abstém — barrar tudo pareceria fonte fora."""
+        pagina = [{"excerpt": "assunto qualquer"}]
+        cliente = self._cliente(monkeypatch, pagina)
+
+        itens = await cliente.buscar_decisoes("x", tribunal="stf", discipline="Direito Espacial")
+        assert len(itens) == 1
+
+    def test_toda_materia_suportada_tem_vocabulario(self):
+        """
+        Guarda: uma matéria nova em MATERIAS sem termos aqui passa a aceitar
+        acórdão de qualquer assunto, e o filtro some sem ninguém notar.
+        """
+        faltando = [m for m in MATERIAS_OPCOES if not termos_da_materia(m)]
+        assert faltando == []
 
 
 class TestArtigoDaCitacao:
