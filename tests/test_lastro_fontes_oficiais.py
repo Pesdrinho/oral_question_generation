@@ -277,3 +277,80 @@ class TestMaterialAncora:
         assert "texto truncado" in texto
         assert "3000 palavras no total" in texto
         assert texto.count("palavra ") <= QuestaoFlow._MAX_PALAVRAS_ANCORA
+
+
+class TestReferenciasDoContextoCongelado:
+    def test_fonte_legal_oficial_entra_no_lastro_da_auditoria(self, monkeypatch):
+        """A auditoria deve enxergar a mesma lei que o prompt recebeu."""
+        from types import SimpleNamespace
+
+        from src.oral_question_generation.flow.questao_flow import QuestaoFlow
+        from src.oral_question_generation.models.evidence import EvidenceBundle
+
+        norma = EvidenceItem(
+            evidence_id="PLANALTO:LEI:9868:1999:art-27",
+            source_type="statute",
+            authority_level="official_primary",
+            verification_status="content_verified",
+            title="Lei nº 9.868 de 10/11/1999 — art. 27",
+            full_text="Art. 27 da Lei nº 9.868/99 trata da modulação dos efeitos.",
+            official_url="https://www.planalto.gov.br/ccivil_03/leis/L9868.htm",
+            discipline="Direito Constitucional",
+            metadata={"ano": 1999, "artigo": 27},
+        )
+        bundle = EvidenceBundle(
+            bundle_id="bundle-teste",
+            discipline="Direito Constitucional",
+            research_query="modulação dos efeitos",
+            anchor_evidence_id=norma.evidence_id,
+            items=[norma],
+        )
+        flow = SimpleNamespace(
+            state=SimpleNamespace(evidence_bundle=bundle),
+            logger=SimpleNamespace(info=lambda *_: None),
+        )
+        monkeypatch.setattr(
+            "src.oral_question_generation.flow.questao_flow.get_rag_results",
+            lambda: [],
+        )
+
+        referencias = QuestaoFlow._coletar_referencias_rag(flow)
+
+        assert referencias.total_documentos_recuperados == 1
+        assert referencias.referencias[0].documento_nome == norma.title
+        assert "Lei nº 9.868/99" in referencias.referencias[0].conteudo_recuperado
+
+    def test_contexto_travado_nao_dispara_verificacao_tardia(self, monkeypatch):
+        """Depois que a geração começa, nenhuma fonte pode mudar o bundle."""
+        from types import SimpleNamespace
+
+        from src.oral_question_generation.flow.questao_flow import QuestaoFlow
+
+        state = SimpleNamespace(
+            generation_context=SimpleNamespace(readiness=SimpleNamespace(ready=True)),
+            evidence_bundle=None,
+            legislacao_consultada=[],
+            jurisprudencia_recuperada=[],
+            dispositivos_revogados=[],
+        )
+        flow = SimpleNamespace(
+            state=state,
+            logger=SimpleNamespace(info=lambda *_: None, warning=lambda *_: None),
+            _legislacao_preparada_no_bundle=lambda: [{"numero": 9868, "ano": 1999}],
+        )
+        monkeypatch.setattr(
+            "src.oral_question_generation.flow.questao_flow.verificar_citacoes_do_texto",
+            lambda *_: (_ for _ in ()).throw(AssertionError("consulta tardia")),
+        )
+        monkeypatch.setattr(
+            "src.oral_question_generation.flow.questao_flow.get_legislacao_capturada",
+            lambda: [],
+        )
+        monkeypatch.setattr(
+            "src.oral_question_generation.flow.questao_flow.get_jurisprudencia_capturada",
+            lambda: [],
+        )
+
+        QuestaoFlow._recolher_fontes_juridicas(flow)
+
+        assert state.legislacao_consultada == [{"numero": 9868, "ano": 1999}]

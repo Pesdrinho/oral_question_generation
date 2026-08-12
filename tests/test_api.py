@@ -27,6 +27,10 @@ from src.oral_question_generation.models.flow_models import (  # noqa: E402
     FlowMetadata,
     FlowOutput,
 )
+from src.oral_question_generation.models.generation_context import (  # noqa: E402
+    ContextReadiness,
+    GenerationContext,
+)
 from src.oral_question_generation.quesitos_constantes import (  # noqa: E402
     obter_quesitos_fixos,
 )
@@ -116,6 +120,31 @@ class TestEndpointsInformativos:
         assert data["disciplinas_disponiveis"] == MATERIAS_OPCOES
         assert "Direito Constitucional" in data["disciplinas_disponiveis"]
         assert len(data["disciplinas_disponiveis"]) == 16
+
+    def test_preparar_contexto_sem_gerar_questao(self):
+        context = GenerationContext(
+            context_id="ctx-api",
+            discipline="Direito Civil",
+            theme="contratos",
+            research_query="contratos",
+            readiness=ContextReadiness(
+                ready=True,
+                checks={"evidence_bundle_created": True},
+            ),
+            manifest="Readiness: READY",
+        )
+        with patch(
+            "src.oral_question_generation.context_preparer.GenerationContextPreparer.prepare",
+            return_value=context,
+        ):
+            response = client.post(
+                "/contexts",
+                json={"disciplina": "Direito Civil", "tema": "contratos"},
+            )
+
+        assert response.status_code == 200
+        assert response.json()["context_id"] == "ctx-api"
+        assert response.json()["ready"] is True
 
 
 @pytest.mark.api

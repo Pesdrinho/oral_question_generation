@@ -10,7 +10,6 @@ Sessenta dias, três fases encadeadas:
   plataforma, com ciclo de feedback para melhorá-lo.
 
 ---
-
 ## Onde estamos hoje
 
 O motor de geração está construído e funcionando nas duas frentes: uma questão
@@ -243,4 +242,3 @@ Três observações que o número torna evidentes:
   decisão mais barata do projeto.
 
 ---
-

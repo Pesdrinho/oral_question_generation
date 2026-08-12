@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 # Imports locais
 from .crew_outputs import AnswerCrewOutput, QuestionCrewOutput
 from .evidence import EvidenceBundle
+from .generation_context import GenerationContext
 from .quality_score import QuestionQualityReport
 from .rag_references import ReferenciasRAGCollection
 
@@ -65,6 +66,8 @@ class QuestaoFlowState(BaseModel):
     # Inputs iniciais
     disciplina: str = Field(default="", description="Disciplina jurídica para a questão")
     id_materia: str = Field(default="", description="ID único da matéria")
+    tema: str = Field(default="", description="Tema jurídico opcional e reproduzível")
+    context_id: str = Field(default="", description="Contexto previamente preparado pela API")
 
     # Outputs das etapas (tipados)
     question_output: QuestionCrewOutput | None = Field(
@@ -108,6 +111,10 @@ class QuestaoFlowState(BaseModel):
     evidence_bundle: EvidenceBundle | None = Field(
         default=None,
         description="Pacote probatório congelado antes da geração",
+    )
+    generation_context: GenerationContext | None = Field(
+        default=None,
+        description="Contexto auditável preparado antes de iniciar qualquer crew",
     )
     quality_report: QuestionQualityReport | None = Field(
         default=None,

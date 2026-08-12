@@ -10,6 +10,14 @@ elaborar_questao_completa:
     **DADOS DO CONTEXTO:**
     - ID da Matéria: {id_materia}
     - Disciplina: {disciplina}
+
+    **POLÍTICA DE PESQUISA DESTA EXECUÇÃO:**
+    {research_policy}
+
+    Esta política tem prioridade sobre qualquer instrução posterior de busca.
+    Em CONTEXTO TRAVADO, todas as pesquisas já foram executadas e auditadas.
+    Não chame ferramentas, não narre uma suposta chamada e não invente nem
+    simule resultados. Use exclusivamente o material-âncora fornecido.
     
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  ETAPA 0: O DOCUMENTO-ÂNCORA JÁ ESTÁ DEFINIDO  ██
@@ -58,9 +66,9 @@ elaborar_questao_completa:
 
     ─── BUSCA NA BASE VETORIAL: COMPLEMENTO, NÃO FONTE DO TEMA ───
 
-    Use a ferramenta "Supabase Legal RAG Tool" para buscar, na base de
-    {disciplina}, material que APROFUNDE a controvérsia do documento-âncora —
-    doutrina, conceitos e institutos relacionados.
+    Somente em FERRAMENTAS HABILITADAS, use a ferramenta "Supabase Legal RAG
+    Tool" para buscar, na base de {disciplina}, material que aprofunde a
+    controvérsia do documento-âncora.
 
     Monte a query a partir do tema do documento-âncora, não do nome da
     disciplina. Exemplo: se o julgado trata de reserva de iniciativa em matéria
@@ -80,7 +88,8 @@ elaborar_questao_completa:
     ██  ETAPA 1: PESQUISA WEB - USE PARA COMPLEMENTAR  ██
     ═══════════════════════════════════════════════════════════════════════════════════
     
-    APÓS a busca na base vetorial, use a ferramenta WebSearchTool apenas para:
+    Somente em FERRAMENTAS HABILITADAS e após a busca na base vetorial, use a
+    ferramenta WebSearchTool apenas para:
     - Buscar fatos sociais, administrativos ou econômicos recentes sobre {disciplina}
     - Identificar situações fáticas neutras para tornar o enunciado realista
     - Complementar o contexto fático sem alterar o fundamento jurídico
@@ -239,7 +248,7 @@ elaborar_questao_completa:
       "consequentemente", "aplica-se", "deve-se aplicar", "é cabível"
 
     Referências legais:
-      "art.", "artigo", "§", "inciso", "alínea", "nos termos", "conforme",
+      "art.", "artigo", "§", "inciso", "alínea", "nos termos", "conforme", "com base",
       "segundo", "de acordo com", "previsto em", "súmula", "tema", "tese",
       "STF", "STJ", "TST", "TSE", "TRF", "precedente"
 
@@ -294,7 +303,7 @@ elaborar_questao_completa:
     O texto NÃO deve conter termos técnicos internos como "RAG", "busca vetorial",
     "LLM", "agente" ou qualquer referência ao processo de geração da questão.
     
-    O texto de apoio DEVE ter sido construído com base nos resultados da busca.
+    O texto de apoio DEVE derivar do material jurídico fornecido.
     
     O output será automaticamente estruturado em JSON pelo CrewAI usando o modelo 
     Pydantic QuestionCrewOutput.

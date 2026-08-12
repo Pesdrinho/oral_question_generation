@@ -1,0 +1,309 @@
+from __future__ import annotations
+
+from unittest.mock import Mock, patch
+
+import pytest
+
+from src.oral_question_generation.context_preparer import GenerationContextPreparer
+from src.oral_question_generation.context_store import ContextStore
+from src.oral_question_generation.log_utils.research_logger import (
+    BlocoPesquisa,
+    RegistroFonte,
+)
+from src.oral_question_generation.models.evidence import EvidenceItem
+from src.oral_question_generation.research.evidence_builder import chunk_para_evidencia
+from src.oral_question_generation.research.orchestrator import RelatorioPesquisa
+
+
+def _rag_result(discipline: str = "Direito Civil") -> dict:
+    return {
+        "content": " ".join(
+            ["A cláusula de não concorrência precisa ter limitação temporal e espacial."] * 20
+        ),
+        "similarity": 0.91,
+        "metadata": {
+            "chunk_id": "civil-1",
+            "document_name": "Cláusula de não concorrência",
+            "referencia": "REsp 2.185.015-SC",
+            "disciplina": discipline,
+            "area": discipline,
+            "tipo": "jurisprudencia",
+        },
+    }
+
+
+def _report(result: dict, discipline: str = "Direito Civil") -> RelatorioPesquisa:
+    block = BlocoPesquisa(
+        titulo="PESQUISA",
+        registros=[
+            RegistroFonte(
+                fonte="corpus vetorial",
+                status="ok",
+                itens=1,
+                consulta="cláusula não concorrência limitação temporal",
+            )
+        ],
+    )
+    return RelatorioPesquisa(
+        consulta="cláusula não concorrência limitação temporal",
+        discipline=discipline,
+        itens=[chunk_para_evidencia(result, discipline)],
+        fontes_consultadas=["corpus vetorial"],
+        bloco=block,
+    )
+
+
+@pytest.mark.unit
+def test_preparacao_persiste_manifesto_pronto(tmp_path):
+    result = _rag_result()
+    rag_tool = Mock()
+    rag_tool._last_results = [result]
+    rag_tool._run.return_value = "DOCUMENTOS ENCONTRADOS"
+    report = _report(result)
+
+    def finish_coroutine(coroutine):
+        coroutine.close()
+        return report
+
+    store = ContextStore(tmp_path)
+    with (
+        patch(
+            "src.oral_question_generation.context_preparer.SupabaseVectorTool",
+            return_value=rag_tool,
+        ),
+        patch(
+            "src.oral_question_generation.context_preparer.executar_async",
+            side_effect=finish_coroutine,
+        ),
+    ):
+        context = GenerationContextPreparer(store).prepare(
+            "Direito Civil",
+            theme="cláusula não concorrência limitação temporal",
+            research_query="cláusula não concorrência limitação temporal",
+        )
+
+    assert context.readiness.ready is True
+    assert context.bundle is not None
+    assert context.bundle.discipline == "Direito Civil"
+    assert "Readiness: READY" in context.manifest
+    assert "CONTEXTO JURÍDICO VALIDADO" in context.prompt_context
+    persisted = store.get(context.context_id)
+    assert persisted is not None
+    assert persisted.context_hash == context.context_hash
+
+
+@pytest.mark.unit
+def test_resultado_rag_de_outra_materia_e_rejeitado(tmp_path):
+    result = _rag_result("Direito Penal")
+    rag_tool = Mock()
+    rag_tool._last_results = [result]
+    rag_tool._run.return_value = "DOCUMENTOS ENCONTRADOS"
+    report = RelatorioPesquisa(
+        consulta="contratos",
+        discipline="Direito Civil",
+        itens=[],
+        bloco=BlocoPesquisa(titulo="PESQUISA"),
+    )
+
+    def finish_coroutine(coroutine):
+        coroutine.close()
+        return report
+
+    with (
+        patch(
+            "src.oral_question_generation.context_preparer.SupabaseVectorTool",
+            return_value=rag_tool,
+        ),
+        patch(
+            "src.oral_question_generation.context_preparer.executar_async",
+            side_effect=finish_coroutine,
+        ),
+    ):
+        context = GenerationContextPreparer(ContextStore(tmp_path)).prepare(
+            "Direito Civil", research_query="contratos"
+        )
+
+    assert context.readiness.ready is False
+    rag_result = context.tool_results[0]
+    assert rag_result.accepted_count == 0
+    assert rag_result.rejected_count == 1
+    assert "disciplina divergente" in rag_result.rejected_items[0].reason
+
+
+@pytest.mark.unit
+def test_resultado_rag_da_materia_mas_de_outro_tema_e_rejeitado(tmp_path):
+    relevant = _rag_result()
+    unrelated = _rag_result()
+    unrelated["content"] = " ".join(
+        ["A sucessão contratual transfere a convenção de arbitragem para a União."] * 20
+    )
+    unrelated["metadata"] = {
+        **unrelated["metadata"],
+        "chunk_id": "civil-arbitragem",
+        "document_name": "Sucessão contratual e arbitragem",
+        "referencia": "Lei de Arbitragem",
+    }
+    rag_tool = Mock()
+    rag_tool._last_results = [relevant, unrelated]
+    rag_tool._run.return_value = "DOCUMENTOS ENCONTRADOS"
+    report = _report(relevant)
+
+    def finish_coroutine(coroutine):
+        coroutine.close()
+        return report
+
+    with (
+        patch(
+            "src.oral_question_generation.context_preparer.SupabaseVectorTool",
+            return_value=rag_tool,
+        ),
+        patch(
+            "src.oral_question_generation.context_preparer.executar_async",
+            side_effect=finish_coroutine,
+        ),
+    ):
+        context = GenerationContextPreparer(ContextStore(tmp_path)).prepare(
+            "Direito Civil",
+            research_query="cláusula não concorrência limitação temporal espacial",
+        )
+
+    rag_result = context.tool_results[0]
+    assert rag_result.raw_count == 2
+    assert rag_result.accepted_count == 1
+    assert rag_result.rejected_items[0].item_id == "civil-arbitragem"
+    assert "cobertura temática" in rag_result.rejected_items[0].reason
+
+
+@pytest.mark.unit
+def test_fonte_com_apenas_um_termo_do_tema_nao_substitui_ancora_rag(tmp_path):
+    result = _rag_result()
+    rag_tool = Mock()
+    rag_tool._last_results = [result]
+    rag_tool._run.return_value = "DOCUMENTOS ENCONTRADOS"
+    report = _report(result)
+    report.itens.append(
+        EvidenceItem(
+            evidence_id="JURISAI:STF:RE 000000",
+            source_type="judgment",
+            authority_level="secondary",
+            verification_status="content_verified",
+            title="Agravo em recurso extraordinário",
+            full_text=(
+                " ".join(
+                    [
+                        "Candidatos da ampla concorrência foram submetidos a uma cláusula de barreira."
+                    ]
+                    * 100
+                )
+                + " limitação temporal e espacial"
+            ),
+            discipline="Direito Civil",
+        )
+    )
+
+    def finish_coroutine(coroutine):
+        coroutine.close()
+        return report
+
+    with (
+        patch(
+            "src.oral_question_generation.context_preparer.SupabaseVectorTool",
+            return_value=rag_tool,
+        ),
+        patch(
+            "src.oral_question_generation.context_preparer.executar_async",
+            side_effect=finish_coroutine,
+        ),
+    ):
+        context = GenerationContextPreparer(ContextStore(tmp_path)).prepare(
+            "Direito Civil",
+            research_query="cláusula não concorrência limitação temporal espacial",
+        )
+
+    assert context.readiness.ready is True
+    assert context.anchor is not None
+    assert context.anchor.source_type == "corpus_chunk"
+    relevance_result = next(
+        result for result in context.tool_results if result.tool == "context_relevance_filter"
+    )
+    assert relevance_result.rejected_count == 1
+    assert relevance_result.rejected_items[0].item_id == "JURISAI:STF:RE 000000"
+
+
+@pytest.mark.unit
+def test_citacao_rag_recupera_texto_oficial_antes_da_geracao(tmp_path):
+    query = "modulação efeitos declaração inconstitucionalidade segurança jurídica interesse social"
+    rag_result = {
+        "content": " ".join(
+            [
+                "A Lei nº 9.868/1999, art. 27, permite modulação dos efeitos da declaração "
+                "de inconstitucionalidade por segurança jurídica e interesse social."
+            ]
+            * 8
+        ),
+        "similarity": 0.92,
+        "metadata": {
+            "chunk_id": "constitucional-art-27",
+            "document_name": "Modulação de efeitos",
+            "referencia": "Lei nº 9.868/1999 - Art. 27",
+            "disciplina": "Direito Constitucional",
+            "area": "Direito Constitucional",
+            "tipo": "lei",
+        },
+    }
+    rag_tool = Mock()
+    rag_tool._last_results = [rag_result]
+    rag_tool._run.return_value = "DOCUMENTOS ENCONTRADOS"
+    report = RelatorioPesquisa(
+        consulta=query,
+        discipline="Direito Constitucional",
+        itens=[chunk_para_evidencia(rag_result, "Direito Constitucional")],
+        bloco=BlocoPesquisa(titulo="PESQUISA"),
+    )
+    legislation = {
+        "norma": "Lei nº 9.868 de 10/11/1999",
+        "referencia": "Lei nº 9.868/1999",
+        "sigla": "LEI",
+        "numero": "9868",
+        "ano": "1999",
+        "artigo": "27",
+        "situacao": "VIGENTE",
+        "revogado": False,
+        "url_texto": "https://www.planalto.gov.br/ccivil_03/leis/l9868.htm",
+        "texto": " ".join(
+            [
+                "A modulação dos efeitos da declaração de inconstitucionalidade protege "
+                "a segurança jurídica e o excepcional interesse social."
+            ]
+            * 8
+        ),
+    }
+    responses = iter([legislation, report])
+
+    def finish_coroutine(coroutine):
+        coroutine.close()
+        return next(responses)
+
+    with (
+        patch(
+            "src.oral_question_generation.context_preparer.SupabaseVectorTool",
+            return_value=rag_tool,
+        ),
+        patch(
+            "src.oral_question_generation.context_preparer.executar_async",
+            side_effect=finish_coroutine,
+        ),
+    ):
+        context = GenerationContextPreparer(ContextStore(tmp_path)).prepare(
+            "Direito Constitucional",
+            research_query=query,
+        )
+
+    assert context.readiness.ready is True
+    assert context.anchor is not None
+    assert context.anchor.evidence_id == "PLANALTO:LEI:9868:1999:art-27"
+    assert context.anchor.authority_level == "official_primary"
+    legislation_result = next(
+        result for result in context.tool_results if result.tool == "senado_planalto_legislation"
+    )
+    assert legislation_result.accepted_count == 1

@@ -36,6 +36,8 @@ class FlowInput(BaseModel):
     numero_perguntas: int = Field(description="Número de perguntas a gerar", default=2)
     environment: str = Field(description="Ambiente de execução", default="prod")
     id_materia: str = Field(description="ID único da matéria", default="")
+    tema: str = Field(description="Tema jurídico opcional", default="")
+    context_id: str = Field(description="Contexto preparado previamente", default="")
 
 
 class FlowMetadata(BaseModel):

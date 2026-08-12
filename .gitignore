@@ -17,6 +17,7 @@ debug_logs/
 data/corpus/bruto/
 data/corpus/intermediario/
 .jobs/
+.contexts/
 
 # Relatório de transferência para o serviço de questões subjetivas
 docs/transferencia-subjetivas/

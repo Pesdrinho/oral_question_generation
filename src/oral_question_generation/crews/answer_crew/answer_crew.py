@@ -26,7 +26,7 @@ class AnswerCrew:
     mesmo quando há erros, registrando os problemas nas flags de execução.
     """
 
-    def __init__(self):
+    def __init__(self, *, enable_tools: bool = True):
         config_dir = os.path.join(os.path.dirname(__file__), "config")
 
         # Garante que a chave CHROMA_OPENAI_API_KEY esteja configurada para a memória
@@ -39,7 +39,8 @@ class AnswerCrew:
             self.tasks_config = yaml.safe_load(f)
 
         # Inicializar ferramentas resilientes com limites
-        self.tools = self._initialize_tools()
+        self.memory_enabled = enable_tools
+        self.tools = self._initialize_tools() if enable_tools else []
 
     def _initialize_tools(self) -> list[Any]:
         """
@@ -110,7 +111,7 @@ class AnswerCrew:
             verbose=False,
             allow_delegation=False,
             # Memória individual do agente
-            memory=True,
+            memory=self.memory_enabled,
             # Ver `config.usa_system_prompt`.
             use_system_prompt=usa_system_prompt(llm),
         )
@@ -144,20 +145,22 @@ class AnswerCrew:
         """
         elaborar_task = self.elaborar_padrao_resposta_task()
 
-        return Crew(
-            agents=[self.redator_juridico()],
-            tasks=[elaborar_task],
-            verbose=True,
-            process=Process.sequential,
-            # Habilitar memória compartilhada
-            memory=True,
-            # Configuração do embedder para memória semântica
-            embedder={
+        crew_options: dict[str, Any] = {
+            "agents": [self.redator_juridico()],
+            "tasks": [elaborar_task],
+            "verbose": True,
+            "process": Process.sequential,
+            "memory": self.memory_enabled,
+        }
+        if self.memory_enabled:
+            crew_options["embedder"] = {
                 "provider": "openai",
                 "config": {
                     "model": "text-embedding-3-small",
                     "api_key": os.environ.get("OPENROUTER_API_KEY"),
                     "api_base": "https://openrouter.ai/api/v1",
                 },
-            },
+            }
+        return Crew(
+            **crew_options,
         )

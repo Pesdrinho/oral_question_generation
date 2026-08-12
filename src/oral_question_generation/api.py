@@ -37,8 +37,10 @@ app = FastAPI(
 # Armazenamento de tarefas em background
 tarefas_em_andamento = {}
 
-# Executor de threads para funções síncronas
-executor = ThreadPoolExecutor(max_workers=4)
+# As ferramentas legadas ainda mantêm stores em memória. Uma única execução por
+# processo impede contaminação enquanto a migração para contexto por instância
+# não termina. Amplie somente depois que esses stores forem removidos.
+executor = ThreadPoolExecutor(max_workers=int(os.getenv("GENERATION_MAX_WORKERS", "1")))
 
 # ===================================================================================================== #
 #                                       MODELOS DE ENTRADA                                             #
@@ -54,6 +56,15 @@ class PayloadEntrada(BaseModel):
     )
 
     environment: str = Field(description="Ambiente de execução", default="prod", example="prod")
+    tema: str = Field(default="", description="Tema jurídico opcional e reproduzível")
+    context_id: str = Field(default="", description="Contexto preparado por POST /contexts")
+
+
+class PayloadContexto(BaseModel):
+    """Entrada da etapa transparente de preparação, sem gerar conteúdo."""
+
+    disciplina: str
+    tema: str = ""
 
 
 class RespostaAPI(BaseModel):
@@ -100,6 +111,10 @@ async def gerar_questao(payload: PayloadEntrada):
 
         # Converter payload para dict (mesmo formato do run.py)
         payload_dict = {"disciplina": payload.disciplina, "environment": payload.environment}
+        if payload.tema:
+            payload_dict["tema"] = payload.tema
+        if payload.context_id:
+            payload_dict["context_id"] = payload.context_id
 
         # Executar usando EXATAMENTE a mesma função que run.py em thread separada
         api_logger.info("🔗 Executando via interface unificada (mesmo que run.py)...")
@@ -127,6 +142,10 @@ async def gerar_questao(payload: PayloadEntrada):
                 "flow_metadata": resultado.flow_metadata.model_dump()
                 if resultado.flow_metadata
                 else {},
+                "context": {
+                    key: resultado.execution_info.get(key)
+                    for key in ("context_id", "context_hash", "context_ready")
+                },
             },
         )
 
@@ -233,6 +252,10 @@ async def executar_tarefa_background(task_id: str, payload: PayloadEntrada):
 
         # Converter para dict
         payload_dict = {"disciplina": payload.disciplina, "environment": payload.environment}
+        if payload.tema:
+            payload_dict["tema"] = payload.tema
+        if payload.context_id:
+            payload_dict["context_id"] = payload.context_id
 
         # Executar usando interface unificada em thread separada
         loop = asyncio.get_event_loop()
@@ -250,6 +273,10 @@ async def executar_tarefa_background(task_id: str, payload: PayloadEntrada):
                     if resultado.questao
                     else None,
                     "arquivo_salvo": getattr(resultado, "arquivo_salvo", None),
+                    "context": {
+                        key: resultado.execution_info.get(key)
+                        for key in ("context_id", "context_hash", "context_ready")
+                    },
                 },
             }
         )
@@ -280,6 +307,8 @@ async def root():
         "correspondencia": "run.py ↔️ api.py",
         "tipo_questao": "ORAL (exclusivo)",
         "endpoints": {
+            "preparar_contexto": "/contexts",
+            "consultar_contexto": "/contexts/{context_id}",
             "gerar_questao": "/gerar-questao",
             "gerar_questao_async": "/gerar-questao-async",
             "verificar_status": "/status/{task_id}",
@@ -465,6 +494,41 @@ class PayloadPesquisa(BaseModel):
     consulta: str = Field(description="Termos de busca")
     disciplina: str = Field(description="Disciplina jurídica")
     orgao_stj: str = Field(default="CORTE ESPECIAL", description="Órgão julgador do STJ")
+
+
+@app.post("/contexts")
+async def preparar_contexto(payload: PayloadContexto):
+    """Executa as tools e persiste o manifesto antes de qualquer geração."""
+    if payload.disciplina not in MATERIAS_OPCOES:
+        raise HTTPException(
+            status_code=400, detail=f"Disciplina '{payload.disciplina}' não é válida"
+        )
+
+    from .context_preparer import GenerationContextPreparer
+
+    loop = asyncio.get_event_loop()
+    context = await loop.run_in_executor(
+        executor,
+        lambda: GenerationContextPreparer().prepare(
+            payload.disciplina,
+            theme=payload.tema,
+            research_query=payload.tema,
+        ),
+    )
+    if not context.readiness.ready:
+        raise HTTPException(status_code=422, detail=context.summary())
+    return context.summary()
+
+
+@app.get("/contexts/{context_id}")
+async def consultar_contexto(context_id: str):
+    """Retorna o contexto completo efetivamente entregue aos agentes."""
+    from .context_store import context_store
+
+    context = context_store.get(context_id)
+    if context is None:
+        raise HTTPException(status_code=404, detail=f"contexto '{context_id}' não encontrado")
+    return context.model_dump(mode="json")
 
 
 class PayloadValidacao(BaseModel):

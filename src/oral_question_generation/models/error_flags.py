@@ -32,6 +32,7 @@ class ErrorSource(str, Enum):
     VALIDATOR = "validator"
     EMBEDDING = "embedding"
     DATABASE = "database"
+    CONTEXT_PREPARATION = "context_preparation"
     UNKNOWN = "unknown"
 
 

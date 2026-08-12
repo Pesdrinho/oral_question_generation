@@ -195,7 +195,7 @@ async def _consultar_jurisprudencia(
         await cliente.fechar()
 
 
-async def _consultar_legislacao(referencia: str, artigo: str) -> dict[str, Any]:
+async def consultar_legislacao(referencia: str, artigo: str) -> dict[str, Any]:
     """
     Compõe Senado (vigência) e Planalto (texto) numa resposta única.
 
@@ -361,7 +361,7 @@ if CREWAI_AVAILABLE:
             alvo = f"{referencia} art. {artigo}" if artigo else referencia
             with _LOG.chamada("legislacao", alvo) as registro:
                 try:
-                    dados = executar_async(_consultar_legislacao(referencia, artigo))
+                    dados = executar_async(consultar_legislacao(referencia, artigo))
                 except SourceError as e:
                     registro.falhar(e.detail or str(e))
                     return _aviso_fonte("A consulta de legislação", alvo, e.detail or str(e))
@@ -419,7 +419,7 @@ def verificar_citacoes_do_texto(texto: str, *, limite: int = 6) -> list[dict[str
             rotulo = str(citacao)
             with ResearchLog.fonte(bloco, rotulo[:34], rotulo) as registro:
                 try:
-                    dados = executar_async(_consultar_legislacao(rotulo, citacao.artigo or ""))
+                    dados = executar_async(consultar_legislacao(rotulo, citacao.artigo or ""))
                 except Exception as e:  # noqa: BLE001 - verificação não derruba a geração
                     registro.falhar(f"{type(e).__name__}: {e}")
                     continue

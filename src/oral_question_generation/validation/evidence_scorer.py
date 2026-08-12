@@ -135,6 +135,8 @@ def pontuar_evidencia(contexto: ContextoAvaliacao) -> DimensionScore:
         padrao_resposta=contexto.padrao_resposta,
         referencias_rag=contexto.referencias,
         documento_ancora_titulo=contexto.documento_ancora_titulo,
+        legislacao_verificada=contexto.legislacao_consultada,
+        jurisprudencia_verificada=contexto.jurisprudencia_recuperada,
     )
 
     if resultado.total_citacoes == 0:

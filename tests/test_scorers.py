@@ -152,6 +152,27 @@ class TestEvidenceScorer:
     def test_todas_as_citacoes_lastreadas_pontuam_cheio(self):
         assert pontuar_evidencia(contexto_gold()).score == 100.0
 
+    def test_lei_oficial_preparada_lastreia_variacoes_da_citacao(self):
+        dimensao = pontuar_evidencia(
+            contexto_gold(
+                padrao_resposta=(
+                    "O art. 27 da Lei nº 9.868/1999 autoriza restringir os efeitos. " * 30
+                ),
+                legislacao_consultada=[
+                    {
+                        "norma": "Lei nº 9.868 de 10/11/1999",
+                        "numero": 9868,
+                        "ano": 1999,
+                        "artigo": "27",
+                        "texto": "Art. 27. Ao declarar a inconstitucionalidade...",
+                    }
+                ],
+            )
+        )
+
+        assert dimensao.score == 100.0
+        assert "sem lastro" not in achados(dimensao)
+
     def test_sem_consulta_rag_desaba(self):
         dimensao = pontuar_evidencia(
             contexto_gold(referencias_rag=None, evidence_bundle=None, documento_ancora_titulo=None)
@@ -411,6 +432,28 @@ class TestAnswerScorer:
         )
         assert "quesito(s) específico(s)" in achados(dimensao)
         assert dimensao.score < 100
+
+    def test_quesito_aceita_lei_verificada_no_contexto(self):
+        quesitos = [
+            quesito_pergunta_valido("Explique a aplicação da Lei nº 9.868/1999 ao caso."),
+            quesito_pergunta_valido(PERGUNTAS_VALIDAS[1]),
+        ]
+        dimensao = pontuar_resposta(
+            contexto_gold(
+                quesitos_especificos=quesitos,
+                legislacao_consultada=[
+                    {
+                        "norma": "Lei nº 9.868 de 10/11/1999",
+                        "numero": 9868,
+                        "ano": 1999,
+                        "artigo": "27",
+                        "texto": "Art. 27. Ao declarar a inconstitucionalidade...",
+                    }
+                ],
+            )
+        )
+
+        assert "fonte ausente" not in achados(dimensao)
 
     def test_resposta_de_checklist_e_recusada(self):
         dimensao = pontuar_resposta(contexto_gold(padrao_resposta="❌ Não. " * 200))

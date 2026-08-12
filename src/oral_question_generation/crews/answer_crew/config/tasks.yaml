@@ -6,6 +6,14 @@ elaborar_padrao_resposta:
   description: |
     Elabore um padrão de resposta COERENTE com o texto de apoio, respondendo
     ESPECIFICAMENTE às perguntas formuladas.
+
+    POLÍTICA DE PESQUISA DESTA EXECUÇÃO:
+    {research_policy}
+
+    Esta política tem prioridade sobre qualquer instrução posterior de busca.
+    Em CONTEXTO TRAVADO, todas as pesquisas já foram executadas e auditadas.
+    Não chame ferramentas, não narre uma suposta chamada e não invente nem
+    simule resultados. Use exclusivamente o contexto e o documento-âncora.
     
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  CONTEXTO OBRIGATÓRIO - LEIA ANTES DE FAZER QUALQUER BUSCA!  ██
@@ -81,7 +89,9 @@ elaborar_padrao_resposta:
     ██  PASSO 2: BUSCA NA BASE VETORIAL OBRIGATÓRIA (PRIMEIRA AÇÃO DE BUSCA!)  ██
     ═══════════════════════════════════════════════════════════════════════════════════
     
-    ⚠️⚠️⚠️ SUA PRIMEIRA AÇÃO DE BUSCA deve ser usar "Supabase Legal RAG Tool" ⚠️⚠️⚠️
+    Somente em FERRAMENTAS HABILITADAS, sua primeira ação de busca deve ser usar
+    "Supabase Legal RAG Tool". Em CONTEXTO TRAVADO, pule integralmente este
+    passo e use o material já fornecido.
     
     Use a query sugerida ou crie uma baseada nos temas do texto de apoio:
     - Query: "{query_sugerida_rag}"
@@ -352,7 +362,8 @@ elaborar_padrao_resposta:
     guia interno de revisão.
 
     ITENS DE VERIFICAÇÃO:
-    - A ferramenta "Supabase Legal RAG Tool" foi usada ANTES de elaborar
+    - A política de pesquisa foi respeitada; em CONTEXTO TRAVADO nenhuma busca
+      adicional foi chamada ou simulada
     - A resposta menciona elementos do TEXTO DE APOIO
     - As perguntas foram respondidas ESPECIFICAMENTE
     - As buscas foram sobre o CASO, não temas genéricos

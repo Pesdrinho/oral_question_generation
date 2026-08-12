@@ -218,7 +218,9 @@ VARIAVEIS_DE_CONFIG: dict[str, str] = {
     "RAG_MAX_RESULTS": "1",
     "MAX_QUESTOES_POR_RODADA": "3",
     "API_JOBS_DIR": ".jobs",
+    "API_CONTEXTS_DIR": ".contexts",
     "RESEARCH_CACHE_DIR": ".cache/research",
+    "GENERATION_MAX_WORKERS": "1",
 }
 
 

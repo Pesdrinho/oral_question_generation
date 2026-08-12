@@ -30,7 +30,7 @@ from ..config.constants import (
 )
 from ..models.crew_outputs import _CHECKLIST_RESPONSE_MARKERS, _META_DESCRIPTION_MARKERS
 from ..models.quality_score import DimensionScore
-from ..utils.citation_validator import extrair_citacoes
+from ..utils.citation_validator import validar_citacoes
 from .base import (
     DIM_RESPOSTA,
     ContextoAvaliacao,
@@ -38,7 +38,6 @@ from .base import (
     dimensao_sem_sinal,
     limitar,
     media_ponderada,
-    normalizar_para_lastro,
     pontuar_faixa,
 )
 
@@ -216,26 +215,16 @@ def _pontuar_lastro_dos_quesitos(
     if not quesitos:
         return 100.0
 
-    lastro = normalizar_para_lastro(
-        "\n".join(
-            [
-                contexto.texto_apoio,
-                "\n".join(contexto.perguntas),
-                contexto.padrao_resposta,
-                contexto.documento_ancora_titulo or "",
-                contexto.texto_recuperado,
-            ]
-        )
-    )
-
     nota = 100.0
     for indice, quesito in enumerate(quesitos, 1):
         serializado = json.dumps(_dados_do_quesito(quesito), ensure_ascii=False, default=str)
-        sem_lastro = [
-            c.texto_original
-            for c in extrair_citacoes(serializado)
-            if c.texto_normalizado not in lastro
-        ]
+        resultado, _ = validar_citacoes(
+            padrao_resposta=serializado,
+            referencias_rag=contexto.referencias,
+            legislacao_verificada=contexto.legislacao_consultada,
+            jurisprudencia_verificada=contexto.jurisprudencia_recuperada,
+        )
+        sem_lastro = [c.texto_original for c in resultado.citacoes_nao_verificadas]
         if sem_lastro:
             nota -= CUSTO_POR_QUESITO_SEM_LASTRO
             achados.append(

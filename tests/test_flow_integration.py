@@ -280,9 +280,18 @@ class TestRegeneracao:
 
 
 @pytest.mark.unit
-class TestPesquisaNaoDerrubaAGeracao:
-    def test_falha_de_pesquisa_apenas_registra(self):
-        """Sem bundle, a geração segue pelo caminho atual."""
+class TestContextoBloqueiaAntesDaGeracao:
+    def test_contexto_sem_lastro_interrompe_antes_da_crew(self):
+        """Sem bundle pronto, nenhuma crew pode completar lacunas de memória."""
+        from src.oral_question_generation.context_preparer import (
+            ContextNotReadyError,
+            GenerationContextPreparer,
+        )
+        from src.oral_question_generation.models.generation_context import (
+            ContextReadiness,
+            GenerationContext,
+        )
+
         flow = QuestaoFlow.__new__(QuestaoFlow)
         flow.logger = Mock(spec=FlowLogger)
         flow.execution_context = Mock()
@@ -292,18 +301,21 @@ class TestPesquisaNaoDerrubaAGeracao:
         flow.research_log = ResearchLog()
         flags = Mock()
         flow.execution_context.get_flags.return_value = flags
+        blocked = GenerationContext(
+            context_id="ctx-blocked",
+            discipline="Direito Civil",
+            research_query="responsabilidade civil",
+            readiness=ContextReadiness(ready=False, reasons=["sem evidência"]),
+        )
 
         with (
             patch.dict(os.environ, {"USE_EVIDENCE_PIPELINE": "true"}),
             patch.object(QuestaoFlow, "state", new_callable=PropertyMock) as estado,
             patch.object(QuestaoFlow, "_formular_consulta_jurisprudencia", return_value="x"),
-            patch.object(
-                QuestaoFlow, "_pesquisar_fontes_oficiais", side_effect=RuntimeError("STJ fora")
-            ),
+            patch.object(GenerationContextPreparer, "prepare", return_value=blocked),
         ):
-            estado.return_value = Mock(evidence_bundle=None)
-            resultado = flow.pesquisar_e_verificar_fontes("Direito Civil")
+            estado.return_value = Mock(context_id="", tema="", evidence_bundle=None)
+            with pytest.raises(ContextNotReadyError, match="sem evidência"):
+                flow.pesquisar_e_verificar_fontes("Direito Civil")
 
-        assert resultado == "Direito Civil"
-        flags.add_warning.assert_called_once()
-        assert "STJ fora" in flags.add_warning.call_args[0][0]
+        flags.add_error.assert_called_once()
