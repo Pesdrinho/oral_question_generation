@@ -15,6 +15,7 @@ from src.oral_question_generation.models.evidence import EvidenceItem
 from src.oral_question_generation.models.rag_references import ReferenciasRAGCollection
 from src.oral_question_generation.utils.citation_validator import (
     _normalizar_citacao,
+    validar_citacoes,
     verificar_citacoes,
 )
 from src.oral_question_generation.utils.document_scope_validator import (
@@ -76,8 +77,35 @@ class TestNormalizacaoDeCitacao:
     def test_normas_distintas_nao_colidem(self):
         assert _normalizar_citacao("Súmula 473") != _normalizar_citacao("Súmula 474")
 
+    def test_tema_com_separador_decimal_nao_e_truncado(self):
+        refs = _refs("Tema 1.069 sobre liberdade religiosa.")
+        resultado = verificar_citacoes("Aplica-se o Tema 1.069.", refs)
+        (tema,) = [citation for citation in resultado.citacoes if citation.tipo == "tema"]
+        assert tema.texto_original == "Tema 1.069"
+        assert tema.verificada is True
+
 
 class TestCitacaoLastreadaPorFonteOficial:
+    def test_artigo_identificado_no_titulo_da_referencia_lastreia(self):
+        refs = _refs("É inviolável a liberdade de consciência e de crença.")
+        refs.referencias[0].documento_nome = "Constituição Federal — Art. 5º, VI"
+
+        resultado = verificar_citacoes("Nos termos do art. 5º, VI.", refs)
+
+        assert resultado.nao_verificadas == 0
+
+    def test_ancora_normativa_pode_ser_complementada_por_um_julgado(self):
+        refs = _refs("RE 1212272. Tema 1.069. Liberdade religiosa.")
+
+        _, flags = validar_citacoes(
+            "Segundo o RE 1212272 e o Tema 1.069.",
+            refs,
+            documento_ancora_titulo="Constituição Federal — art. 5º, VI",
+            documento_ancora_e_jurisprudencia=False,
+        )
+
+        assert not any(flag.codigo.value == "no_anchor_respected" for flag in flags.flags)
+
     def test_informativo_abreviado_no_corpus_lastreia(self):
         """O caso exato que reprovou questão boa em produção."""
         refs = _refs("Reserva de Iniciativa e Proteção Animal (Info 1155). ADI 4.959.")
@@ -149,6 +177,19 @@ class TestCitacaoLastreadaPorFonteOficial:
 
 
 class TestEscopoDocumental:
+    def test_ponderacao_em_linguagem_comum_nao_abre_teoria_externa(self):
+        refs = _refs("Liberdade religiosa e autonomia da pessoa adulta e capaz.")
+
+        resultado = validar_escopo_documental(
+            texto_apoio="A paciente recusou o tratamento.",
+            perguntas=["Como os direitos devem ser ponderados no caso?"],
+            padrao_resposta="A ponderação deve respeitar a autonomia da paciente.",
+            quesitos_especificos=[],
+            referencias_rag=refs,
+        )
+
+        assert not any(issue.label == "teoria da ponderação" for issue in resultado.issues)
+
     def test_procuradoria_no_caso_hipotetico_nao_sinaliza(self):
         refs = _refs("É constitucional lei estadual de iniciativa parlamentar sobre fauna.")
 

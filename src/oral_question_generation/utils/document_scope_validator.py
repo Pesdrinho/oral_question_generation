@@ -123,7 +123,11 @@ _CONTROLLED_SCOPE_TERMS: list[tuple[str, list[Pattern[str]]]] = [
     (
         "teoria da ponderação",
         [
-            _compile(r"\bponderacao\b"),
+            # "ponderar" is also ordinary language used to formulate an oral
+            # question. Only an explicit doctrinal invocation opens this
+            # controlled scope; otherwise the validator flags the answer for
+            # merely repeating the verb used by the prompt.
+            _compile(r"\bteoria\s+da\s+ponderacao\b"),
             _compile(r"\bproporcionalidade\b"),
             _compile(r"\brazoabilidade\b"),
         ],
@@ -239,10 +243,31 @@ def validar_escopo_documental(
     result = DocumentScopeValidationResult()
 
     partes = [
-        ref.conteudo_recuperado or ""
+        "\n".join(
+            str(value or "")
+            for value in (
+                ref.documento_nome,
+                ref.documento_fonte,
+                ref.tribunal,
+                ref.referencia_caso,
+                ref.conteudo_recuperado,
+            )
+        )
         for ref in (referencias_rag.referencias if referencias_rag else [])
     ]
-    partes.extend(str(getattr(item, "full_text", "") or "") for item in (jurisprudencia or []))
+    partes.extend(
+        "\n".join(
+            str(value or "")
+            for value in (
+                getattr(item, "title", ""),
+                getattr(item, "tribunal", ""),
+                getattr(item, "process_number", ""),
+                getattr(item, "evidence_id", ""),
+                getattr(item, "full_text", ""),
+            )
+        )
+        for item in (jurisprudencia or [])
+    )
     partes.extend(str(norma.get("texto") or "") for norma in (legislacao or []))
 
     support_text = _normalize("\n".join(partes))

@@ -201,6 +201,9 @@ def gate_unsupported_legal_citation(ctx: ContextoAvaliacao, politica: EvidencePo
         documento_ancora_titulo=ctx.documento_ancora_titulo,
         legislacao_verificada=ctx.legislacao_consultada,
         jurisprudencia_verificada=ctx.jurisprudencia_recuperada,
+        documento_ancora_e_jurisprudencia=bool(
+            ctx.evidence_bundle is None or ctx.evidence_bundle.anchor.e_julgado
+        ),
     )
 
     if not resultado.citacoes_nao_verificadas:
@@ -227,6 +230,9 @@ def gate_mixed_judgments(ctx: ContextoAvaliacao, politica: EvidencePolicy) -> Ga
         documento_ancora_titulo=ctx.documento_ancora_titulo,
         legislacao_verificada=ctx.legislacao_consultada,
         jurisprudencia_verificada=ctx.jurisprudencia_recuperada,
+        documento_ancora_e_jurisprudencia=bool(
+            ctx.evidence_bundle is None or ctx.evidence_bundle.anchor.e_julgado
+        ),
     )
 
     if not resultado.mistura_fontes:

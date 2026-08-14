@@ -4,7 +4,11 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from src.oral_question_generation.context_preparer import GenerationContextPreparer
+from src.oral_question_generation.context_preparer import (
+    GenerationContextPreparer,
+    _is_relevant,
+    _legislation_evidence,
+)
 from src.oral_question_generation.context_store import ContextStore
 from src.oral_question_generation.log_utils.research_logger import (
     BlocoPesquisa,
@@ -224,7 +228,9 @@ def test_fonte_com_apenas_um_termo_do_tema_nao_substitui_ancora_rag(tmp_path):
     assert context.anchor is not None
     assert context.anchor.source_type == "corpus_chunk"
     relevance_result = next(
-        result for result in context.tool_results if result.tool == "context_relevance_filter"
+        result
+        for result in context.tool_results
+        if result.tool == "jurisprudence_subject_coherence"
     )
     assert relevance_result.rejected_count == 1
     assert relevance_result.rejected_items[0].item_id == "JURISAI:STF:RE 000000"
@@ -307,3 +313,24 @@ def test_citacao_rag_recupera_texto_oficial_antes_da_geracao(tmp_path):
         result for result in context.tool_results if result.tool == "senado_planalto_legislation"
     )
     assert legislation_result.accepted_count == 1
+
+
+@pytest.mark.unit
+def test_norma_oficial_citada_pelo_rag_nao_e_descartada_por_lexico_do_tema():
+    evidence = _legislation_evidence(
+        {
+            "norma": "Constituição da República Federativa do Brasil",
+            "sigla": "CON",
+            "ano": "1988",
+            "artigo": "5",
+            "url_texto": "https://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm",
+            "texto": "É inviolável a liberdade de consciência e de crença.",
+        },
+        "Direito Constitucional",
+    )
+
+    assert evidence is not None
+    assert _is_relevant(
+        evidence,
+        "liberdade religiosa transfusão de sangue testemunhas de jeová",
+    )

@@ -1,4 +1,5 @@
 from src.oral_question_generation.models.base import QuesitoCriterio, QuesitoPergunta
+from src.oral_question_generation.models.evidence import EvidenceItem
 from src.oral_question_generation.models.rag_references import ReferenciasRAGCollection
 from src.oral_question_generation.utils.document_scope_validator import (
     validar_escopo_documental,
@@ -100,6 +101,31 @@ def test_nao_sinaliza_termo_quando_presente_no_documento():
         padrao_resposta="A fiscalização contratual aparece no documento-base.",
         quesitos_especificos=[],
         referencias_rag=refs,
+    )
+
+    assert resultado.is_valid
+
+
+def test_tribunal_do_julgado_compõe_o_lastro_de_escopo():
+    refs = _refs("A liberdade religiosa protege decisões existenciais do paciente capaz.")
+    julgado = EvidenceItem(
+        evidence_id="JURISAI:STF:Rcl 81227",
+        source_type="judgment",
+        authority_level="secondary",
+        verification_status="retrieved",
+        title="RECLAMAÇÃO Rcl 81227",
+        full_text="A decisão aplica tese de repercussão geral sobre liberdade religiosa.",
+        tribunal="STF",
+        process_number="Rcl 81227",
+    )
+
+    resultado = validar_escopo_documental(
+        texto_apoio="Paciente capaz recusou tratamento por motivo religioso.",
+        perguntas=["Examine a autonomia da paciente."],
+        padrao_resposta="O STF protege a decisão livre, informada e esclarecida.",
+        quesitos_especificos=[],
+        referencias_rag=refs,
+        jurisprudencia=[julgado],
     )
 
     assert resultado.is_valid

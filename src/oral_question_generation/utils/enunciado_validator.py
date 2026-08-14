@@ -65,8 +65,8 @@ class EnunciadoValidator:
         "caracteriza",
         "evidencia-se",
         "verifica-se",
-        "resta configurado",
-        "resta caracterizado",
+        r"resta configurad[oa]",
+        r"resta caracterizad[oa]",
         "deve-se aplicar",
         "cabe aplicar",
     ]
@@ -238,22 +238,12 @@ class EnunciadoValidator:
         )
 
         if self.strict_mode:
-            self._check_pattern(
-                full_text,
-                self.pattern_conclusivos,
-                "termo conclusivo",
-                "Evite termos conclusivos que sugerem resposta",
-                result,
-            )
-
-            # Verificar referências normativas no texto de apoio (não nas perguntas)
-            self._check_pattern(
-                texto_apoio,
-                self.pattern_referencia,
-                "referência normativa",
-                "Evite expressões de referência a normas no texto de apoio",
-                result,
-            )
+            # Connectives such as "portanto" and "conforme" do not reveal a
+            # legal answer by themselves. Concrete applications, statutes,
+            # courts, precedents, and proposed solutions are checked above.
+            # Treating ordinary prose as a blocker generated false positives
+            # without adding any substantive anti-spoiler protection.
+            pass
 
         return result
 

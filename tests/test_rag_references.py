@@ -220,6 +220,25 @@ class TestReferenciasRAGCollection:
         assert ref.documento_fonte == "Fonte não identificada"
         assert ref.tipo_documento == "documento"
 
+    def test_identidade_normativa_prevalece_sobre_tag_incorreta(self):
+        col = ReferenciasRAGCollection()
+        col.adicionar_resultados(
+            "liberdade religiosa",
+            [
+                {
+                    "content": "É inviolável a liberdade de consciência e de crença.",
+                    "similarity": 0.9,
+                    "metadata": {
+                        "document_name": "Constituição Federal — Art. 5º, VI",
+                        "source": "CF_1988.md",
+                        "tipo": "jurisprudencia",
+                    },
+                }
+            ],
+        )
+
+        assert col.referencias[0].tipo_documento == "lei"
+
     def test_adicionar_resultados_vazios(self):
         """Testa adição de consulta sem resultados."""
         col = ReferenciasRAGCollection()

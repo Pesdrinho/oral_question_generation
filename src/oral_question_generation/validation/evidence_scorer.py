@@ -137,6 +137,9 @@ def pontuar_evidencia(contexto: ContextoAvaliacao) -> DimensionScore:
         documento_ancora_titulo=contexto.documento_ancora_titulo,
         legislacao_verificada=contexto.legislacao_consultada,
         jurisprudencia_verificada=contexto.jurisprudencia_recuperada,
+        documento_ancora_e_jurisprudencia=bool(
+            contexto.evidence_bundle is None or contexto.evidence_bundle.anchor.e_julgado
+        ),
     )
 
     if resultado.total_citacoes == 0:
@@ -168,6 +171,7 @@ def pontuar_evidencia(contexto: ContextoAvaliacao) -> DimensionScore:
     ancora = contexto.documento_ancora_titulo
     if (
         ancora
+        and (contexto.evidence_bundle is None or contexto.evidence_bundle.anchor.e_julgado)
         and resultado.verificadas > 0
         and resultado.fontes_jurisprudenciais_usadas
         and ancora not in resultado.fontes_jurisprudenciais_usadas

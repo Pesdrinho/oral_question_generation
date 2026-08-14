@@ -204,6 +204,14 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             for result in generation_context.tool_results
         ):
             flags.used_rag_sources = True
+        rag_preparation = next(
+            (result for result in generation_context.tool_results if result.tool == "supabase_rag"),
+            None,
+        )
+        if rag_preparation is not None:
+            flags.rag_tool_invoked = True
+            if rag_preparation.status == "failed":
+                flags.rag_tool_success = False
 
         bundle = generation_context.bundle
         self.state.evidence_bundle = bundle
@@ -919,6 +927,10 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 documento_ancora_titulo=self.state.documento_ancora_titulo,
                 legislacao_verificada=self.state.legislacao_consultada,
                 jurisprudencia_verificada=self.state.jurisprudencia_recuperada,
+                documento_ancora_e_jurisprudencia=bool(
+                    self.state.evidence_bundle is None
+                    or self.state.evidence_bundle.anchor.e_julgado
+                ),
             )
             self.logger.info(
                 f"📋 Citation Validator: {resultado_citacoes.verificadas}/{resultado_citacoes.total_citacoes} "
@@ -1007,6 +1019,19 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         try:
             questao_final.auditoria_qualidade["veredicto"] = questao_final.veredicto
             questao_final.auditoria_qualidade["motivos_veredicto"] = questao_final.motivos_veredicto
+            if questao_final.execution_flags is not None:
+                questao_final.execution_flags["quality_audit"] = {
+                    "veredicto": questao_final.veredicto,
+                    "total_findings": colecao.total,
+                    "blocking_findings": colecao.resumo().get("bloqueantes", 0),
+                    "warnings": colecao.resumo().get("warnings", 0),
+                    "scope_issues": (
+                        resultado_escopo.total_issues if resultado_escopo is not None else 0
+                    ),
+                    "unverified_citations": (
+                        resultado_citacoes.nao_verificadas if resultado_citacoes is not None else 0
+                    ),
+                }
         except Exception:
             pass
 
@@ -1052,6 +1077,9 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                     "processo": getattr(item, "process_number", None),
                     "url": getattr(item, "official_url", None),
                     "palavras": getattr(item, "palavras", 0),
+                    "aderencia_materia_tema": dict(
+                        (getattr(item, "metadata", {}) or {}).get("subject_coherence") or {}
+                    ),
                 }
                 for item in self.state.jurisprudencia_recuperada
             ],
@@ -1553,6 +1581,10 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                             "disciplina": item.discipline or bundle.discipline,
                             "document_name": item.title or item.evidence_id,
                             "source": item.official_url or item.title or item.evidence_id,
+                            "tribunal": item.tribunal,
+                            "process_number": item.process_number,
+                            "source_type": item.source_type,
+                            "verification_status": item.verification_status,
                         },
                     }
                     for item in bundle.items

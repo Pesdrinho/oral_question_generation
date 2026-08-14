@@ -48,11 +48,11 @@ _PADROES_CITACAO: list[tuple[str, re.Pattern]] = [
     ),
     (
         "tema",
-        re.compile(r"\btema\s+n?[ºo]?\.?\s*\d+", re.IGNORECASE),
+        re.compile(r"\btema\s+n?[ºo]?\.?\s*\d+(?:\.\d+)*", re.IGNORECASE),
     ),
     (
         "informativo",
-        re.compile(r"\binformativo\s+n?[ºo]?\.?\s*\d+", re.IGNORECASE),
+        re.compile(r"\binformativo\s+n?[ºo]?\.?\s*\d+(?:\.\d+)*", re.IGNORECASE),
     ),
     (
         "recurso_extraordinario",
@@ -467,7 +467,21 @@ def verificar_citacoes(
                 content=ref.conteudo_recuperado,
             )
         )
-        normalizado = _normalizar_citacao(ref.conteudo_recuperado or "")
+        # The identifier can carry the cited provision even when the excerpt
+        # starts directly at the normative text (for example a reference named
+        # "Constituição Federal — art. 5º" whose content starts with the caput).
+        # Identifiers are evidence metadata, not an untrusted model tag.
+        searchable = "\n".join(
+            str(value or "")
+            for value in (
+                titulo,
+                ref.documento_nome,
+                ref.documento_fonte,
+                ref.referencia_caso,
+                ref.conteudo_recuperado,
+            )
+        )
+        normalizado = _normalizar_citacao(searchable)
         conteudos_normalizados.append((titulo, tipo_doc, normalizado))
 
     for citacao in citacoes:
@@ -513,6 +527,7 @@ def aplicar_flags_inaceitabilidade(
     resultado: ResultadoVerificacao,
     colecao: InaceitabilidadeColecao,
     documento_ancora_titulo: str | None = None,
+    documento_ancora_e_jurisprudencia: bool = True,
 ) -> None:
     """
     Traduz o resultado da verificação em flags de inaceitabilidade.
@@ -557,6 +572,7 @@ def aplicar_flags_inaceitabilidade(
     # além do que já foi sinalizado por UNVERIFIED_CITATION).
     if (
         documento_ancora_titulo
+        and documento_ancora_e_jurisprudencia
         and resultado.fontes_jurisprudenciais_usadas
         and resultado.verificadas > 0
     ):
@@ -582,6 +598,7 @@ def validar_citacoes(
     documento_ancora_titulo: str | None = None,
     legislacao_verificada: list[dict] | None = None,
     jurisprudencia_verificada: list | None = None,
+    documento_ancora_e_jurisprudencia: bool = True,
 ) -> tuple[ResultadoVerificacao, InaceitabilidadeColecao]:
     """
     Função de conveniência: roda verificação e já popula flags.
@@ -596,6 +613,9 @@ def validar_citacoes(
         jurisprudencia_verificada: acórdãos recuperados das fontes oficiais
             nesta execução (`EvidenceItem`), usados como via de lastro para
             citação de julgado — inclusive o que ancorou a questão.
+        documento_ancora_e_jurisprudencia: habilita a regra de fonte única.
+            Âncoras normativas podem ser complementadas por um julgado do
+            mesmo bundle sem serem falsamente classificadas como ignoradas.
 
     Returns:
         (resultado, coleção_de_flags). A coleção é a passada ou uma nova.
@@ -612,5 +632,6 @@ def validar_citacoes(
         resultado,
         colecao_inaceitabilidade,
         documento_ancora_titulo=documento_ancora_titulo,
+        documento_ancora_e_jurisprudencia=documento_ancora_e_jurisprudencia,
     )
     return resultado, colecao_inaceitabilidade

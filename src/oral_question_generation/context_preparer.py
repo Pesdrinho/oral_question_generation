@@ -25,6 +25,7 @@ from .research.evidence_builder import (
     bundle_tem_lastro_suficiente,
     construir_bundle,
 )
+from .research.judgment_coherence import assess_judgment_coherence
 from .research.sources.senado_legis import extrair_citacoes
 from .tools.legal_sources_tools import consultar_legislacao, executar_async
 from .tools.supabase_vector_tool import SupabaseVectorTool
@@ -81,6 +82,11 @@ def _has_query_coverage(text: str, query: str) -> bool:
 
 def _is_relevant(item: EvidenceItem, query: str) -> bool:
     """Impede que termos dispersos em um documento longo criem falsa aderência."""
+    if (
+        item.source_type == "statute"
+        and item.metadata.get("relevance_basis") == "citation_from_accepted_rag"
+    ):
+        return True
     content = item.full_text
     if item.source_type != "corpus_chunk":
         content = content[:2500]
@@ -150,6 +156,33 @@ def _citations_from_rag(results: list[dict[str, Any]]) -> list[Any]:
     return list(unique.values())
 
 
+def _source_evidence_ids(source_name: str, items: list[EvidenceItem]) -> list[str]:
+    """Relate source-level logs to the evidence IDs that source produced."""
+    normalized = _normalize(source_name)
+    source_markers: tuple[str, ...]
+    if normalized.startswith("jurisprudencias ai"):
+        source_markers = ("jurisprudencias_ai",)
+    elif normalized.startswith("stj dados abertos"):
+        source_markers = ("stj_dados_abertos",)
+    elif normalized.startswith("senado legis"):
+        source_markers = ("senado_dados_abertos",)
+    elif normalized.startswith("datajud"):
+        source_markers = ("datajud",)
+    elif normalized.startswith("corpus vetorial"):
+        source_markers = ("corpus_vetorial",)
+    else:
+        source_markers = ()
+
+    tribunal_match = re.search(r"\[([^]]+)]", source_name)
+    tribunal = tribunal_match.group(1).upper() if tribunal_match else ""
+    return [
+        item.evidence_id
+        for item in items
+        if str(item.metadata.get("fonte") or "") in source_markers
+        and (not tribunal or (item.tribunal or "").upper() == tribunal)
+    ]
+
+
 def _legislation_evidence(data: dict[str, Any], discipline: str) -> EvidenceItem | None:
     text = str(data.get("texto") or "").strip()
     official_url = str(data.get("url_texto") or "").strip()
@@ -190,6 +223,7 @@ def _legislation_evidence(data: dict[str, Any], discipline: str) -> EvidenceItem
             "situacao": data.get("situacao"),
             "revogado": data.get("revogado", False),
             "fonte": "senado+planalto",
+            "relevance_basis": "citation_from_accepted_rag",
         },
     )
 
@@ -326,6 +360,7 @@ class GenerationContextPreparer:
         if report and report.bloco:
             for source in report.bloco.registros:
                 status_map = {"ok": "ok", "vazio": "empty", "falha": "failed", "pulado": "skipped"}
+                accepted_ids = _source_evidence_ids(source.fonte, report.itens)
                 tool_results.append(
                     ToolResult(
                         tool=source.fonte,
@@ -334,6 +369,7 @@ class GenerationContextPreparer:
                         status=status_map[source.status],
                         raw_count=source.itens,
                         accepted_count=source.itens if source.status == "ok" else 0,
+                        accepted_ids=accepted_ids,
                         duration_ms=round(source.duracao * 1000, 1),
                         source=source.origem,
                         error=source.detalhe if source.status == "falha" else None,
@@ -354,9 +390,73 @@ class GenerationContextPreparer:
         bundle = None
         rejected_evidence: list[RejectedToolItem] = []
         if report:
+            subject_validated_items: list[EvidenceItem] = []
+            subject_rejected: list[RejectedToolItem] = []
+            judgment_count = 0
+            for item in report.itens:
+                if item.source_type != "judgment":
+                    subject_validated_items.append(item)
+                    continue
+
+                judgment_count += 1
+                assessment = assess_judgment_coherence(
+                    item,
+                    discipline=discipline,
+                    query=query,
+                )
+                if assessment.coherent:
+                    subject_validated_items.append(
+                        item.model_copy(
+                            update={
+                                "metadata": {
+                                    **item.metadata,
+                                    "subject_coherence": assessment.as_dict(),
+                                }
+                            }
+                        )
+                    )
+                else:
+                    subject_rejected.append(
+                        RejectedToolItem(
+                            item_id=item.evidence_id,
+                            title=item.title,
+                            reason="; ".join(assessment.reasons),
+                        )
+                    )
+
+            coherent_judgments = [
+                item for item in subject_validated_items if item.source_type == "judgment"
+            ]
+            tool_results.append(
+                ToolResult(
+                    tool="jurisprudence_subject_coherence",
+                    query=query,
+                    filters={
+                        "discipline": discipline,
+                        "basis": "retrieved_title_and_full_text",
+                        "metadata_tags_used_as_proof": False,
+                    },
+                    status=(
+                        "ok" if coherent_judgments else "empty" if judgment_count else "skipped"
+                    ),
+                    raw_count=judgment_count,
+                    accepted_count=len(coherent_judgments),
+                    accepted_ids=[item.evidence_id for item in coherent_judgments],
+                    rejected_items=subject_rejected,
+                    source="local",
+                )
+            )
+
             relevant_items: list[EvidenceItem] = []
-            for item in [*report.itens, *legislation_items]:
-                if _is_relevant(item, query):
+            legislation_ids = {item.evidence_id for item in legislation_items}
+            relevance_candidates = [*subject_validated_items, *legislation_items]
+            for item in relevance_candidates:
+                # These statutes were discovered from citations in an already
+                # accepted RAG chunk. Requiring the whole user query to appear
+                # verbatim in one article discards the official source that
+                # proves the citation (for example CF art. 5º on transfusion).
+                linked_official_statute = item.evidence_id in legislation_ids
+                if linked_official_statute or _is_relevant(item, query):
                     relevant_items.append(item)
                 else:
                     rejected_evidence.append(
@@ -366,20 +466,22 @@ class GenerationContextPreparer:
                             reason="conteúdo sem correspondência lexical com o tema pesquisado",
                         )
                     )
-            if rejected_evidence:
-                tool_results.append(
-                    ToolResult(
-                        tool="context_relevance_filter",
-                        query=query,
-                        filters={"discipline": discipline},
-                        status="ok",
-                        raw_count=len(report.itens),
-                        accepted_count=len(relevant_items),
-                        accepted_ids=[item.evidence_id for item in relevant_items],
-                        rejected_items=rejected_evidence,
-                        source="local",
-                    )
+            tool_results.append(
+                ToolResult(
+                    tool="context_relevance_filter",
+                    query=query,
+                    filters={
+                        "discipline": discipline,
+                        "official_statutes_linked_from_accepted_rag": True,
+                    },
+                    status="ok" if relevant_items else "empty",
+                    raw_count=len(relevance_candidates),
+                    accepted_count=len(relevant_items),
+                    accepted_ids=[item.evidence_id for item in relevant_items],
+                    rejected_items=rejected_evidence,
+                    source="local",
                 )
+            )
             try:
                 bundle = construir_bundle(
                     relevant_items,
@@ -395,6 +497,14 @@ class GenerationContextPreparer:
             "evidence_bundle_created": bundle is not None,
             "anchor_has_content": bool(bundle and bundle.anchor.full_text.strip()),
             "anchor_is_relevant": bool(bundle and _is_relevant(bundle.anchor, query)),
+            "judgments_coherent_or_absent": bool(
+                bundle
+                and all(
+                    item.source_type != "judgment"
+                    or bool((item.metadata.get("subject_coherence") or {}).get("coherent"))
+                    for item in bundle.items
+                )
+            ),
         }
         reasons: list[str] = []
         if not checks["rag_filtered_by_discipline"]:
@@ -452,6 +562,22 @@ class GenerationContextPreparer:
             f"[{item.evidence_id}] {item.title}\n{' '.join(item.full_text.split()[:500])}"
             for item in support
         )
+        judgments = [item for item in bundle.items if item.source_type == "judgment"]
+        coherence_lines: list[str] = []
+        for item in judgments:
+            assessment = item.metadata.get("subject_coherence") or {}
+            discipline_terms = ", ".join(assessment.get("discipline_terms_matched") or [])
+            theme_terms = ", ".join(assessment.get("query_terms_matched") or [])
+            caveat = str(item.metadata.get("citation_caveat") or "").strip()
+            coherence_lines.append(
+                f"- {item.evidence_id}: "
+                f"{'CONFIRMADA' if assessment.get('coherent') else 'NÃO CONFIRMADA'}; "
+                f"base=texto recuperado; matéria=[{discipline_terms or 'sem sinais'}]; "
+                f"tema=[{theme_terms or 'sem sinais'}]; "
+                f"cobertura={float(assessment.get('query_coverage') or 0.0):.1%}"
+                f"{f'; ressalva={caveat}' if caveat else ''}"
+            )
+        coherence_text = "\n".join(coherence_lines) or "- nenhum acórdão incluído no bundle"
         return (
             "CONTEXTO JURÍDICO VALIDADO — USE SOMENTE ESTE MATERIAL\n"
             f"DISCIPLINA: {discipline}\n"
@@ -460,6 +586,9 @@ class GenerationContextPreparer:
             f"EVIDENCE_ID: {anchor.evidence_id}\n"
             f"TRIBUNAL/PROCESSO: {anchor.tribunal or 'n/d'} / {anchor.process_number or 'n/d'}\n"
             f"FONTE OFICIAL: {anchor.official_url or 'não disponível'}\n\n"
+            "ATESTADO DE ADERÊNCIA DOS ACÓRDÃOS À MATÉRIA E AO TEMA "
+            "(metadados/tags não usados como prova):\n"
+            f"{coherence_text}\n\n"
             f"CONTEÚDO DA ÂNCORA:\n{anchor_text}\n\n"
             f"MATERIAL COMPLEMENTAR DA MESMA PESQUISA:\n{support_text or 'nenhum'}"
         )
@@ -488,6 +617,10 @@ class GenerationContextPreparer:
                 f"aceitos={result.accepted_count} | rejeitados={result.rejected_count} | "
                 f"{result.duration_ms:.1f}ms"
             )
+            if result.accepted_ids:
+                lines.append(f"  IDs aceitos: {', '.join(result.accepted_ids[:5])}")
+            for rejected in result.rejected_items[:5]:
+                lines.append(f"  Rejeitado {rejected.item_id or rejected.title}: {rejected.reason}")
         lines.append(f"Readiness: {'READY' if readiness.ready else 'BLOCKED'}")
         lines.extend(f"Motivo: {reason}" for reason in readiness.reasons)
         return "\n".join(lines)

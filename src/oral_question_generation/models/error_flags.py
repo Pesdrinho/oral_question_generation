@@ -61,8 +61,14 @@ class ExecutionFlags(BaseModel):
     rag_tool_success: bool = Field(
         default=True, description="Se a ferramenta RAG (Supabase) funcionou"
     )
+    rag_tool_invoked: bool = Field(
+        default=False, description="Se a ferramenta RAG foi efetivamente chamada"
+    )
     web_search_success: bool = Field(
         default=True, description="Se a ferramenta de busca web funcionou"
+    )
+    web_search_invoked: bool = Field(
+        default=False, description="Se a ferramenta de busca web foi efetivamente chamada"
     )
 
     # Status das crews
@@ -155,13 +161,24 @@ class ExecutionFlags(BaseModel):
 
     def get_error_summary(self) -> dict[str, Any]:
         """Retorna um resumo dos erros para o JSON final."""
+        rag_status = (
+            "not_used" if not self.rag_tool_invoked else "ok" if self.rag_tool_success else "failed"
+        )
+        web_status = (
+            "not_used"
+            if not self.web_search_invoked
+            else "ok"
+            if self.web_search_success
+            else "failed"
+        )
         return {
+            "summary_scope": "operational",
             "total_errors": len(self.errors),
             "total_warnings": len(self.warnings),
             "has_critical": self.has_critical_errors,
             "tools_status": {
-                "rag_tool": "ok" if self.rag_tool_success else "failed",
-                "web_search": "ok" if self.web_search_success else "failed",
+                "rag_tool": rag_status,
+                "web_search": web_status,
             },
             "crews_status": {
                 "question_crew": "ok" if self.question_crew_success else "failed",

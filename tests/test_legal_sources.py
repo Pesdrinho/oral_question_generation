@@ -18,6 +18,7 @@ import pytest
 
 from src.oral_question_generation.log_utils.research_logger import ResearchLog
 from src.oral_question_generation.models.rag_references import ReferenciasRAGCollection
+from src.oral_question_generation.research.source_verifier import verificar
 from src.oral_question_generation.research.sources.jurisprudencias_ai import (
     decisao_para_evidencia,
 )
@@ -311,6 +312,28 @@ class TestJurisprudenciasAI:
         assert item.authority_level == "secondary"
         assert item.verification_status == "retrieved"
         assert item.source_type == "judgment"
+        assert item.metadata["content_scope"] == "summary_or_excerpt"
+
+    def test_resumo_do_agregador_nao_vira_inteiro_teor_por_tamanho(self):
+        item = decisao_para_evidencia({**self.DECISAO, "summary": "EMENTA " * 150}, tribunal="stj")
+
+        resultado = verificar(item)
+
+        assert resultado.status_final == "identity_verified"
+        assert any("resumo/trecho" in motivo for motivo in resultado.motivos)
+
+    def test_decisao_que_apenas_cita_tema_recebe_ressalva(self):
+        item = decisao_para_evidencia(
+            {
+                **self.DECISAO,
+                "process_type": "RECLAMAÇÃO",
+                "process_number": "Rcl 81227",
+                "summary": ("Nesta decisão, aplica-se o Tema 1.069 de repercussão geral. " * 10),
+            },
+            tribunal="stf",
+        )
+
+        assert "não está atestado" in item.metadata["citation_caveat"]
 
     def test_preserva_a_identificacao_verificavel(self):
         item = decisao_para_evidencia(self.DECISAO, tribunal="stj")

@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 from datetime import date, datetime
 from typing import Any, Literal
 
@@ -58,6 +59,11 @@ VerificationStatus = Literal[
 EvidencePolicy = Literal["corpus_anchored", "strict"]
 
 POLITICA_PADRAO: EvidencePolicy = "corpus_anchored"
+
+_JUDGMENT_TITLE = re.compile(
+    r"^\s*(?:REsp|RE|AREsp|ADI|ADC|ADPF|ADO|HC|MS|AgInt|Rcl)\b",
+    re.IGNORECASE,
+)
 
 
 def politica_vigente() -> EvidencePolicy:
@@ -139,6 +145,11 @@ class EvidenceItem(BaseModel):
             self.authority_level == "official_primary"
             and self.verification_status == "content_verified"
         )
+
+    @property
+    def e_julgado(self) -> bool:
+        """Whether this evidence identifies a judgment, including legacy RAG chunks."""
+        return self.source_type == "judgment" or bool(_JUDGMENT_TITLE.search(self.title or ""))
 
     @property
     def palavras(self) -> int:
