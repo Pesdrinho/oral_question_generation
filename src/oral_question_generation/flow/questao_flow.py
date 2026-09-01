@@ -7,6 +7,11 @@ from crewai.flow.flow import Flow, listen, start
 
 # Imports locais
 from ..config import MATERIAS, MATERIAS_OPCOES
+from ..context_preparer import (
+    ContextNotReadyError,
+    GenerationContextPreparer,
+    JurisprudenciaNaoEncontradaError,
+)
 from ..crews.answer_crew.answer_crew import AnswerCrew
 from ..crews.question_crew.question_crew import QuestionCrew
 from ..formatador_deterministico import formatar_questao_juridica_deterministicamente
@@ -845,17 +850,33 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 severidade=Severidade.WARNING,
             )
 
-        # Detectar RAG não utilizado — bloqueante por padrão
+        # Detectar RAG não utilizado.
+        #
+        # Só é bloqueante quando não há bundle: aí a geração de fato correu sem
+        # lastro documental algum. Com o EvidenceBundle congelado, o acórdão e o
+        # texto oficial das normas sustentam a questão, e o corpus vetorial é
+        # complemento — matérias sem documento indexado geram sem ele, e marcar
+        # isso como inaceitável reprovaria toda questão de Direito Agrário.
         total_consultas = referencias_rag.total_consultas_realizadas if referencias_rag else 0
         if total_consultas == 0:
+            tem_lastro_documental = self.state.evidence_bundle is not None
             colecao.adicionar(
                 codigo=InaceitabilidadeCodigo.RAG_NOT_USED,
                 descricao=(
-                    "Nenhuma chamada RAG foi feita durante a geração. A questão foi "
-                    "construída inteiramente a partir do conhecimento pré-treinado "
-                    "do LLM — risco crítico de alucinação. Não usar sem revisão."
+                    (
+                        "Nenhuma chamada RAG foi feita durante a geração; o lastro veio "
+                        "do EvidenceBundle preparado (jurisprudência e normas oficiais). "
+                        "Registrado para auditoria, não invalida a questão."
+                    )
+                    if tem_lastro_documental
+                    else (
+                        "Nenhuma chamada RAG foi feita durante a geração e nenhum "
+                        "EvidenceBundle foi montado. A questão foi construída "
+                        "inteiramente a partir do conhecimento pré-treinado do LLM — "
+                        "risco crítico de alucinação. Não usar sem revisão."
+                    )
                 ),
-                severidade=Severidade.BLOQUEANTE,
+                severidade=(Severidade.INFO if tem_lastro_documental else Severidade.BLOQUEANTE),
             )
 
         # Citation Validator

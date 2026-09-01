@@ -68,7 +68,7 @@ def main(flow_input):
 
 
 if __name__ == "__main__":
-    disciplina = "Direito Constitucional"
+    disciplina = "Direito Agrário"
 
     flow_input = FlowInput(disciplina=disciplina, environment="prod")
 

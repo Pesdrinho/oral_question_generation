@@ -1,0 +1,149 @@
+{
+  "context_id": "ctx_95d38bf579bf",
+  "request_id": "req_4598d05bcc20",
+  "discipline": "Direito Agrário",
+  "subject_id": "9012873f8b40d256b4c83c50af7c8312",
+  "theme": "Reforma agrária indenização benfeitorias úteis necessárias",
+  "research_query": "Reforma agrária indenização benfeitorias úteis necessárias",
+  "created_at": "2026-08-24T09:12:53.627302",
+  "bundle": null,
+  "tool_results": [
+    {
+      "tool": "supabase_rag",
+      "query": "Reforma agrária indenização benfeitorias úteis necessárias",
+      "filters": {
+        "area": "Direito Agrário",
+        "disciplina": "Direito Agrário"
+      },
+      "status": "empty",
+      "raw_count": 0,
+      "accepted_count": 0,
+      "rejected_items": [],
+      "accepted_ids": [],
+      "duration_ms": 1257.3,
+      "source": "network",
+      "error": null
+    },
+    {
+      "tool": "STJ Dados Abertos",
+      "query": "Reforma agrária indenização benfeitorias úteis necessárias",
+      "filters": {
+        "discipline": "Direito Agrário"
+      },
+      "status": "empty",
+      "raw_count": 0,
+      "accepted_count": 0,
+      "rejected_items": [],
+      "accepted_ids": [],
+      "duration_ms": 11.4,
+      "source": "rede",
+      "error": null
+    },
+    {
+      "tool": "jurisprudencias.ai[stf]",
+      "query": "Reforma agrária indenização benfeitorias úteis necessárias",
+      "filters": {
+        "discipline": "Direito Agrário"
+      },
+      "status": "ok",
+      "raw_count": 1,
+      "accepted_count": 1,
+      "rejected_items": [],
+      "accepted_ids": [
+        "JURISAI:STF:RE 1585316 AgR-EDv"
+      ],
+      "duration_ms": 476.8,
+      "source": "rede",
+      "error": null
+    },
+    {
+      "tool": "Senado Legis",
+      "query": "Reforma agrária indenização benfeitorias úteis necessárias",
+      "filters": {
+        "discipline": "Direito Agrário"
+      },
+      "status": "empty",
+      "raw_count": 0,
+      "accepted_count": 0,
+      "rejected_items": [],
+      "accepted_ids": [],
+      "duration_ms": 0.0,
+      "source": "rede",
+      "error": null
+    },
+    {
+      "tool": "DataJud",
+      "query": "Reforma agrária indenização benfeitorias úteis necessárias",
+      "filters": {
+        "discipline": "Direito Agrário"
+      },
+      "status": "skipped",
+      "raw_count": 0,
+      "accepted_count": 0,
+      "rejected_items": [],
+      "accepted_ids": [],
+      "duration_ms": 0.0,
+      "source": "rede",
+      "error": null
+    },
+    {
+      "tool": "jurisprudence_subject_coherence",
+      "query": "Reforma agrária indenização benfeitorias úteis necessárias",
+      "filters": {
+        "discipline": "Direito Agrário",
+        "basis": "retrieved_title_and_full_text",
+        "metadata_tags_used_as_proof": false
+      },
+      "status": "ok",
+      "raw_count": 1,
+      "accepted_count": 1,
+      "rejected_items": [],
+      "accepted_ids": [
+        "JURISAI:STF:RE 1585316 AgR-EDv"
+      ],
+      "duration_ms": 0.0,
+      "source": "local",
+      "error": null
+    },
+    {
+      "tool": "context_relevance_filter",
+      "query": "Reforma agrária indenização benfeitorias úteis necessárias",
+      "filters": {
+        "discipline": "Direito Agrário",
+        "official_statutes_linked_from_accepted_rag": true
+      },
+      "status": "empty",
+      "raw_count": 1,
+      "accepted_count": 0,
+      "rejected_items": [
+        {
+          "item_id": "JURISAI:STF:RE 1585316 AgR-EDv",
+          "title": "EMB.DIV. NO AG.REG. NO RECURSO EXTRAORDINÁRIO RE 1585316 AgR-EDv",
+          "reason": "conteúdo sem correspondência lexical com o tema pesquisado"
+        }
+      ],
+      "accepted_ids": [],
+      "duration_ms": 0.0,
+      "source": "local",
+      "error": null
+    }
+  ],
+  "readiness": {
+    "ready": false,
+    "checks": {
+      "rag_filtered_by_discipline": false,
+      "evidence_bundle_created": false,
+      "anchor_has_content": false,
+      "anchor_is_relevant": false,
+      "judgments_coherent_or_absent": false,
+      "sufficient_evidence": false
+    },
+    "reasons": [
+      "RAG não retornou conteúdo com a disciplina solicitada",
+      "nenhuma evidência recuperada para montar o bundle"
+    ]
+  },
+  "prompt_context": "CONTEXTO BLOQUEADO\nDISCIPLINA: Direito Agrário\nTEMA: Reforma agrária indenização benfeitorias úteis necessárias\nNenhum material juridicamente suficiente foi recuperado.",
+  "manifest": "CONTEXTO PREPARADO\nMatéria: Direito Agrário\nTema: Reforma agrária indenização benfeitorias úteis necessárias\nConsulta: Reforma agrária indenização benfeitorias úteis necessárias\nÂncora: não disponível\nTool supabase_rag: empty | brutos=0 | aceitos=0 | rejeitados=0 | 1257.3ms\nTool STJ Dados Abertos: empty | brutos=0 | aceitos=0 | rejeitados=0 | 11.4ms\nTool jurisprudencias.ai[stf]: ok | brutos=1 | aceitos=1 | rejeitados=0 | 476.8ms\n  IDs aceitos: JURISAI:STF:RE 1585316 AgR-EDv\nTool Senado Legis: empty | brutos=0 | aceitos=0 | rejeitados=0 | 0.0ms\nTool DataJud: skipped | brutos=0 | aceitos=0 | rejeitados=0 | 0.0ms\nTool jurisprudence_subject_coherence: ok | brutos=1 | aceitos=1 | rejeitados=0 | 0.0ms\n  IDs aceitos: JURISAI:STF:RE 1585316 AgR-EDv\nTool context_relevance_filter: empty | brutos=1 | aceitos=0 | rejeitados=1 | 0.0ms\n  Rejeitado JURISAI:STF:RE 1585316 AgR-EDv: conteúdo sem correspondência lexical com o tema pesquisado\nReadiness: BLOCKED\nMotivo: RAG não retornou conteúdo com a disciplina solicitada\nMotivo: nenhuma evidência recuperada para montar o bundle",
+  "context_hash": "882501aa74422927f8cb169bd6590f23c7f67d4fd23c5d415032f8f9c33e57ea"
+}
