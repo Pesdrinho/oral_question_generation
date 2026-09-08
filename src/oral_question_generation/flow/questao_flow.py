@@ -174,6 +174,9 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             # A jurisprudência fica no estado, não só no bundle: cada etapa
             # posterior consome a fatia que lhe cabe.
             self.state.jurisprudencia_recuperada = relatorio.jurisprudencia
+            self.state.jurisprudencias_ai_consultada = (
+                "jurisprudencias.ai" in relatorio.fontes_consultadas
+            )
             self.trace.fontes_com_falha.update(relatorio.fontes_com_falha)
 
             self.logger.info(bundle.resumo_auditoria())
@@ -1005,6 +1008,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         """
         return {
             "consulta_jurisprudencia": self.state.consulta_jurisprudencia,
+            "jurisprudencias_ai_consultada": self.state.jurisprudencias_ai_consultada,
             "jurisprudencia": [
                 {
                     "id": getattr(item, "evidence_id", None),

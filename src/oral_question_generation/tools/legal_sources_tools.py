@@ -260,6 +260,9 @@ async def _consultar_legislacao(referencia: str, artigo: str) -> dict[str, Any]:
     return dados
 
 
+consultar_legislacao = _consultar_legislacao
+
+
 # ----------------------------------------------------------------- ferramentas
 
 

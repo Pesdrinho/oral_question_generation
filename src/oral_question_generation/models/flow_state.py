@@ -163,6 +163,10 @@ class QuestaoFlowState(BaseModel):
         default="",
         description="Query de jurisprudência formulada pelo agente no início do fluxo",
     )
+    jurisprudencias_ai_consultada: bool = Field(
+        default=False,
+        description="Se o jurisprudencias.ai foi efetivamente chamado na pesquisa (token configurado e fonte não pulada)",
+    )
     jurisprudencia_recuperada: list[Any] = Field(
         default_factory=list,
         description="EvidenceItem dos julgados recuperados, mantidos em contexto até o fim",
