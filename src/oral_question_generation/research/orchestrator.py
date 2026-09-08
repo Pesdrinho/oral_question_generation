@@ -186,13 +186,16 @@ class ResearchOrchestrator:
 
         consulta_juris = consulta_jurisprudencia.strip() or consulta
         if self.jurisprudencias.configurado:
+            # Limite fixo de 1: o fluxo usa o acórdão como documento-âncora único,
+            # e a cota diária do plano gratuito não comporta mais de uma decisão
+            # por geração sem esgotar rapidamente.
             await self._consultar(
                 relatorio,
                 bloco,
                 "jurisprudencias.ai",
                 consulta_juris,
                 self.jurisprudencias.buscar_decisoes(
-                    consulta_juris, limite=limite_por_fonte, discipline=discipline
+                    consulta_juris, limite=1, discipline=discipline
                 ),
                 cliente=self.jurisprudencias,
                 unidade="acórdãos",
