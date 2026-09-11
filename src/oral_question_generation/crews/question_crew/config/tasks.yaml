@@ -10,7 +10,25 @@ elaborar_questao_completa:
     **DADOS DO CONTEXTO:**
     - ID da Matéria: {id_materia}
     - Disciplina: {disciplina}
-    
+
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  JURISPRUDÊNCIA PRÉ-PESQUISADA (DOCUMENTO-ÂNCORA VERIFICADO)  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
+
+    {jurisprudencia_recuperada}
+
+    SE A SEÇÃO ACIMA CONTIVER UM JULGADO (tribunal, ementa, texto):
+    - Este julgado é o DOCUMENTO-ÂNCORA obrigatório da questão.
+    - O texto de apoio DEVE narrar uma situação fática fictícia COMPATÍVEL com o
+      tema e a tese fixada neste julgado (sem mencionar o julgado pelo nome).
+    - As duas perguntas DEVEM ser respondíveis usando este julgado como base.
+    - Realize mesmo assim a busca RAG (Etapa 0) para encontrar material
+      complementar sobre o mesmo tema no corpus vetorial.
+    - NÃO use busca web para trazer outro julgado ou decisão em substituição.
+
+    SE A SEÇÃO ACIMA INDICAR "Nenhuma jurisprudência recuperada":
+    - Siga o fluxo normal: busca RAG define o documento-âncora.
+
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  ETAPA 0: BUSCA NA BASE VETORIAL OBRIGATÓRIA (PRIMEIRA AÇÃO!)  ██
     ═══════════════════════════════════════════════════════════════════════════════════

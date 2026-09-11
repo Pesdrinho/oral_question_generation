@@ -167,6 +167,10 @@ class QuestaoFlowState(BaseModel):
         default=False,
         description="Se o jurisprudencias.ai foi efetivamente chamado na pesquisa (token configurado e fonte não pulada)",
     )
+    jurisprudencias_ai_debug: dict[str, Any] = Field(
+        default_factory=dict,
+        description="Debug: query enviada, itens retornados e erro (se houver) do jurisprudencias.ai",
+    )
     jurisprudencia_recuperada: list[Any] = Field(
         default_factory=list,
         description="EvidenceItem dos julgados recuperados, mantidos em contexto até o fim",

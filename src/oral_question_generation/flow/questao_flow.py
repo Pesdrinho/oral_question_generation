@@ -174,9 +174,18 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             # A jurisprudência fica no estado, não só no bundle: cada etapa
             # posterior consome a fatia que lhe cabe.
             self.state.jurisprudencia_recuperada = relatorio.jurisprudencia
+            # Só marca como consultada se a fonte respondeu com sucesso —
+            # falhas (429, timeout, sem token) vão para fontes_com_falha.
             self.state.jurisprudencias_ai_consultada = (
                 "jurisprudencias.ai" in relatorio.fontes_consultadas
+                and "jurisprudencias.ai" not in relatorio.fontes_com_falha
+                and "jurisprudencias.ai" not in relatorio.fontes_vazias
             )
+            self.state.jurisprudencias_ai_debug = {
+                "query": relatorio.jurisprudencias_ai_query,
+                "itens": relatorio.jurisprudencias_ai_itens,
+                "erro": relatorio.jurisprudencias_ai_erro or None,
+            }
             self.trace.fontes_com_falha.update(relatorio.fontes_com_falha)
 
             self.logger.info(bundle.resumo_auditoria())
@@ -283,7 +292,11 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         # Log step
         self.step_debugger.log_step(
             "1_question_crew",
-            inputs={"disciplina": self.state.disciplina, "id_materia": self.state.id_materia},
+            inputs={
+                "disciplina": self.state.disciplina,
+                "id_materia": self.state.id_materia,
+                "jurisprudencia_n": len(self.state.jurisprudencia_recuperada),
+            },
             outputs=question_output,
             metadata={"flags": flags.get_error_summary()},
         )
@@ -389,6 +402,8 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 "query_sugerida_web": contexto_dict.get("query_sugerida_web", ""),
                 # Contexto RAG da etapa anterior (Question Crew)
                 "contexto_rag_anterior": self._formatar_contexto_rag_anterior(),
+                # Jurisprudência pré-buscada (jurisprudencias.ai / STJ)
+                "jurisprudencia_recuperada": self.state.get_jurisprudencia_para_prompt(),
             }
 
             # DEBUG: Log dos dados passados
@@ -1009,6 +1024,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         return {
             "consulta_jurisprudencia": self.state.consulta_jurisprudencia,
             "jurisprudencias_ai_consultada": self.state.jurisprudencias_ai_consultada,
+            "jurisprudencias_ai_debug": self.state.jurisprudencias_ai_debug,
             "jurisprudencia": [
                 {
                     "id": getattr(item, "evidence_id", None),
@@ -1285,7 +1301,11 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         """
         try:
             question_crew = QuestionCrew()
-            crew_inputs = {"disciplina": self.state.disciplina, "id_materia": self.state.id_materia}
+            crew_inputs = {
+                "disciplina": self.state.disciplina,
+                "id_materia": self.state.id_materia,
+                "jurisprudencia_recuperada": self.state.get_jurisprudencia_para_prompt(),
+            }
 
             self.logger.info("Executando Question Crew...")
             result = question_crew.crew().kickoff(inputs=crew_inputs)

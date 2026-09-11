@@ -38,7 +38,7 @@ from .evidence_builder import (
     construir_bundle,
 )
 from .sources.datajud import DataJudClient
-from .sources.jurisprudencias_ai import JurisprudenciasAIClient
+from .sources.jurisprudencias_ai import JurisprudenciasAIClient, _filtro_disciplina
 from .sources.planalto import PlanaltoClient
 from .sources.senado_legis import SenadoLegisClient
 from .sources.stj_open_data import STJOpenDataClient
@@ -55,6 +55,10 @@ class RelatorioPesquisa:
     fontes_com_falha: dict[str, str] = field(default_factory=dict)
     fontes_vazias: list[str] = field(default_factory=list)
     bloco: BlocoPesquisa | None = None
+    # debug: dados brutos do jurisprudencias.ai para rastreabilidade
+    jurisprudencias_ai_query: str = ""
+    jurisprudencias_ai_itens: list[dict] = field(default_factory=list)
+    jurisprudencias_ai_erro: str = ""
 
     @property
     def tem_material(self) -> bool:
@@ -98,11 +102,11 @@ class ResearchOrchestrator:
         politica: EvidencePolicy | None = None,
         log: ResearchLog | None = None,
     ) -> None:
-        self.stj = stj or STJOpenDataClient()
-        self.datajud = datajud or DataJudClient()
-        self.senado = senado or SenadoLegisClient()
-        self.jurisprudencias = jurisprudencias or JurisprudenciasAIClient()
-        self.planalto = planalto or PlanaltoClient()
+        self.stj = stj or STJOpenDataClient(usar_cache=False)
+        self.datajud = datajud or DataJudClient(usar_cache=False)
+        self.senado = senado or SenadoLegisClient(usar_cache=False)
+        self.jurisprudencias = jurisprudencias or JurisprudenciasAIClient(usar_cache=False)
+        self.planalto = planalto or PlanaltoClient(usar_cache=False)
         self.politica = politica or politica_vigente()
         self.log = log or ResearchLog()
 
@@ -172,36 +176,72 @@ class ResearchOrchestrator:
                 relatorio.fontes_consultadas.append("corpus vetorial")
                 registro.concluir(len(itens), unidade="trechos", origem="cache")
 
-        await self._consultar(
-            relatorio,
-            bloco,
-            "STJ Dados Abertos",
-            consulta,
-            self.stj.buscar_acordaos(
-                consulta, orgao=orgao_stj, limite=limite_por_fonte, discipline=discipline
-            ),
-            cliente=self.stj,
-            unidade="acórdãos",
-        )
-
+        # jurisprudencias.ai é a fonte primária de julgados: tem índice de busca
+        # por texto e cota apertada. Só consultamos o STJ Dados Abertos como
+        # fallback — quando o jurisprudencias.ai falhar ou vier vazio.
         consulta_juris = consulta_jurisprudencia.strip() or consulta
+        juris_ai_sucesso = False
         if self.jurisprudencias.configurado:
-            # Limite fixo de 1: o fluxo usa o acórdão como documento-âncora único,
-            # e a cota diária do plano gratuito não comporta mais de uma decisão
-            # por geração sem esgotar rapidamente.
+            # A query é simplificada: apenas as duas primeiras palavras sem
+            # dígitos da consulta. A disciplina já é injetada como prefixo por
+            # buscar_decisoes, então o complemento só precisa dar a direção geral.
+            _palavras_gerais = [
+                p for p in consulta_juris.split() if p.isalpha() and len(p) > 2
+            ][:2]
+            consulta_juris_simples = " ".join(_palavras_gerais) if _palavras_gerais else discipline
+            # q_api é o que realmente chega à API: filtro de disciplina + consulta.
+            filtro = _filtro_disciplina(discipline)
+            q_api = f"{filtro} {consulta_juris_simples}".strip() if filtro else consulta_juris_simples
+            relatorio.jurisprudencias_ai_query = q_api
+
+            n_antes = len(relatorio.itens)
             await self._consultar(
                 relatorio,
                 bloco,
                 "jurisprudencias.ai",
-                consulta_juris,
+                consulta_juris_simples,
                 self.jurisprudencias.buscar_decisoes(
-                    consulta_juris, limite=1, discipline=discipline
+                    consulta_juris_simples, limite=1, discipline=discipline
                 ),
                 cliente=self.jurisprudencias,
                 unidade="acórdãos",
             )
+            novos = relatorio.itens[n_antes:]
+            relatorio.jurisprudencias_ai_itens = [
+                {
+                    "id": getattr(i, "evidence_id", None),
+                    "titulo": getattr(i, "title", None),
+                    "tribunal": getattr(i, "tribunal", None),
+                    "processo": getattr(i, "process_number", None),
+                    "palavras": getattr(i, "palavras", 0),
+                }
+                for i in novos
+            ]
+            if "jurisprudencias.ai" in relatorio.fontes_com_falha:
+                relatorio.jurisprudencias_ai_erro = relatorio.fontes_com_falha["jurisprudencias.ai"]
+            elif "jurisprudencias.ai" in relatorio.fontes_vazias:
+                relatorio.jurisprudencias_ai_erro = "sem resultados para a query"
+            juris_ai_sucesso = bool(novos)
         else:
             self._pular(relatorio, bloco, "jurisprudencias.ai", "sem token, pulado")
+            relatorio.jurisprudencias_ai_erro = "sem token"
+
+        # STJ Dados Abertos: usado somente como fallback quando o jurisprudencias.ai
+        # não retornou nada. Limite 1 — o bundle precisa de uma âncora, não de um volume.
+        if not juris_ai_sucesso:
+            await self._consultar(
+                relatorio,
+                bloco,
+                "STJ Dados Abertos",
+                consulta,
+                self.stj.buscar_acordaos(
+                    consulta, orgao=orgao_stj, limite=1, discipline=discipline
+                ),
+                cliente=self.stj,
+                unidade="acórdãos",
+            )
+        else:
+            self._pular(relatorio, bloco, "STJ Dados Abertos", "jurisprudencias.ai retornou resultado")
 
         await self._consultar(
             relatorio,

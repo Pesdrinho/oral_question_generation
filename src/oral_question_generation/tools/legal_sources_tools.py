@@ -186,7 +186,7 @@ def formatar_norma(dados: dict[str, Any]) -> str:
 async def _consultar_jurisprudencia(
     consulta: str, tribunal: str, limite: int, disciplina: str
 ) -> list[EvidenceItem]:
-    cliente = JurisprudenciasAIClient()
+    cliente = JurisprudenciasAIClient(usar_cache=False)
     try:
         return await cliente.buscar_decisoes(
             consulta, tribunal=tribunal, limite=limite, discipline=disciplina or None
@@ -211,7 +211,7 @@ async def _consultar_legislacao(referencia: str, artigo: str) -> dict[str, Any]:
 
     alvo = (artigo or citacao.artigo or "").strip().lstrip("aArRtT. ") or None
 
-    senado, planalto = SenadoLegisClient(), PlanaltoClient()
+    senado, planalto = SenadoLegisClient(usar_cache=False), PlanaltoClient(usar_cache=False)
     dados: dict[str, Any] = {
         "norma": str(citacao),
         "artigo": alvo,

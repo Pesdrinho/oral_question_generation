@@ -57,6 +57,213 @@ TTL_CACHE_SEGUNDOS = 12 * 3600
 
 TRIBUNAL_PADRAO = "stj"
 
+# Termos técnicos que realmente aparecem nos acórdãos de cada disciplina.
+# Substituem o prefixo literal "Direito X" (que não aparece no corpo dos julgados)
+# por expressões que o índice de busca do jurisprudencias.ai efetivamente indexa.
+# Formato: cada valor é um fragmento pronto para ser inserido no `q` como filtro OR.
+_FILTRO_DISCIPLINA: dict[str, str] = {
+    "Direito Constitucional": (
+        "constitucional"
+        ' OR "controle de constitucionalidade"'
+        ' OR "direitos fundamentais"'
+        ' OR "repercussao geral"'
+        ' OR "mandado de seguranca"'
+        ' OR "habeas corpus"'
+        ' OR "acao direta de inconstitucionalidade"'
+        ' OR "clausula petrea"'
+        ' OR "mandado de injuncao"'
+        ' OR "separacao de poderes"'
+    ),
+    "Direito Administrativo": (
+        "administrativo"
+        ' OR "improbidade administrativa"'
+        ' OR "servidor publico"'
+        ' OR "ato administrativo"'
+        ' OR "poder de policia"'
+        ' OR "licitacao"'
+        ' OR "concurso publico"'
+        ' OR "desapropriacao"'
+        ' OR "concessao de servico publico"'
+        ' OR "agente publico"'
+    ),
+    "Direito Processual Civil": (
+        '"processo civil"'
+        ' OR "coisa julgada"'
+        ' OR "tutela provisoria"'
+        ' OR "agravo de instrumento"'
+        ' OR "litisconsorcio"'
+        ' OR "cumprimento de sentenca"'
+        ' OR "embargos de declaracao"'
+        ' OR "legitimidade ativa"'
+        ' OR "prescricao intercorrente"'
+        ' OR "competencia absoluta"'
+    ),
+    "Direito Tributário": (
+        "tributario"
+        ' OR "credito tributario"'
+        ' OR "lancamento tributario"'
+        ' OR "isenção fiscal"'
+        ' OR "fato gerador"'
+        ' OR "base de calculo"'
+        ' OR "obrigacao tributaria"'
+        ' OR "execucao fiscal"'
+        ' OR "imunidade tributaria"'
+        ' OR "contribuicao social"'
+    ),
+    "Direito Penal": (
+        "penal"
+        " OR tipicidade"
+        ' OR "dosimetria da pena"'
+        ' OR "crime doloso"'
+        ' OR "concurso de crimes"'
+        ' OR "extincao da punibilidade"'
+        ' OR "prescricao penal"'
+        ' OR "regime de cumprimento de pena"'
+        ' OR "autoria e participacao"'
+        ' OR "ilicitude"'
+    ),
+    "Direito Financeiro": (
+        "financeiro"
+        " OR orcamentario"
+        ' OR "responsabilidade fiscal"'
+        ' OR "lei de responsabilidade fiscal"'
+        ' OR "despesa publica"'
+        ' OR "receita publica"'
+        ' OR "precatorio"'
+        ' OR "credito adicional"'
+        ' OR "transferencia constitucional"'
+        ' OR "controle externo"'
+    ),
+    "Direito Ambiental": (
+        "ambiental"
+        ' OR "licenciamento ambiental"'
+        ' OR "dano ambiental"'
+        ' OR "area de preservacao permanente"'
+        ' OR "reserva legal"'
+        ' OR "poluicao"'
+        ' OR "estudo de impacto ambiental"'
+        ' OR "reparacao do dano ambiental"'
+        ' OR "unidade de conservacao"'
+        ' OR "responsabilidade ambiental"'
+    ),
+    "Direito Civil": (
+        '"responsabilidade civil"'
+        ' OR "dano moral"'
+        " OR contratual"
+        ' OR "usucapiao"'
+        ' OR "posse e propriedade"'
+        ' OR "obrigacao de fazer"'
+        ' OR "direito de familia"'
+        ' OR "sucessao hereditaria"'
+        ' OR "enriquecimento sem causa"'
+        ' OR "teoria do risco"'
+    ),
+    "Direito do Trabalho": (
+        "trabalhista"
+        ' OR "vinculo empregaticio"'
+        " OR rescisao"
+        ' OR "jornada de trabalho"'
+        ' OR "salario"'
+        ' OR "horas extras"'
+        ' OR "aviso previo"'
+        ' OR "fgts"'
+        ' OR "assedio moral"'
+        ' OR "equiparacao salarial"'
+    ),
+    "Direito Processual do Trabalho": (
+        '"processo do trabalho"'
+        ' OR "reclamacao trabalhista"'
+        " OR TST"
+        ' OR "execucao trabalhista"'
+        ' OR "recurso ordinario trabalhista"'
+        ' OR "dissidio coletivo"'
+        ' OR "mandado de seguranca trabalhista"'
+        ' OR "acao anulatoria trabalhista"'
+        ' OR "competencia da justica do trabalho"'
+    ),
+    "Direito Previdenciário": (
+        "previdenciario"
+        ' OR "beneficio previdenciario"'
+        " OR aposentadoria"
+        ' OR "auxilio-doenca"'
+        ' OR "pensao por morte"'
+        ' OR "salario de contribuicao"'
+        ' OR "carencia previdenciaria"'
+        ' OR "segurado especial"'
+        ' OR "regime geral de previdencia"'
+        ' OR "inss"'
+    ),
+    "Direito Urbanístico": (
+        "urbanistico"
+        ' OR "plano diretor"'
+        ' OR "estatuto da cidade"'
+        ' OR "parcelamento do solo"'
+        ' OR "zoneamento urbano"'
+        ' OR "uso e ocupacao do solo"'
+        ' OR "desapropriacao urbanistica"'
+        ' OR "direito de preempcao"'
+        ' OR "operacao urbana consorciada"'
+    ),
+    "Direito Empresarial": (
+        "empresarial"
+        ' OR "recuperacao judicial"'
+        " OR falencia"
+        ' OR "sociedade anonima"'
+        ' OR "titulo de credito"'
+        ' OR "desconsideracao da personalidade juridica"'
+        ' OR "contrato empresarial"'
+        ' OR "marca registrada"'
+        ' OR "dissolucao societaria"'
+        ' OR "estabelecimento comercial"'
+    ),
+    "Direitos Difusos e Coletivos": (
+        '"acao civil publica"'
+        ' OR "interesse difuso"'
+        " OR coletivo"
+        ' OR "direito do consumidor"'
+        ' OR "codigo de defesa do consumidor"'
+        ' OR "termo de ajustamento de conduta"'
+        ' OR "dano coletivo"'
+        ' OR "legitimidade para acao coletiva"'
+        ' OR "tutela coletiva"'
+    ),
+    "Direito Econômico": (
+        "economico"
+        ' OR "livre concorrencia"'
+        ' OR "agencia reguladora"'
+        ' OR "antitruste"'
+        ' OR "abuso do poder economico"'
+        ' OR "regulacao economica"'
+        ' OR "ordem economica"'
+        ' OR "pratica anticoncorrencial"'
+        ' OR "cade"'
+        ' OR "infração à ordem economica"'
+    ),
+    "Direito Agrário": (
+        "agrario"
+        ' OR "reforma agraria"'
+        ' OR "imovel rural"'
+        ' OR "funcao social da propriedade rural"'
+        ' OR "desapropriacao por interesse social"'
+        ' OR "posse agraria"'
+        ' OR "incra"'
+        ' OR "assentamento rural"'
+        ' OR "usucapiao rural"'
+        ' OR "dominio rural"'
+    ),
+}
+
+
+def _filtro_disciplina(discipline: str | None) -> str:
+    """Retorna o fragmento OR de termos técnicos para inserir no `q`."""
+    if not discipline:
+        return ""
+    termos = _FILTRO_DISCIPLINA.get(discipline)
+    if not termos:
+        # Fallback: usa o nome literal entre aspas se a disciplina não estiver mapeada.
+        return f'"{discipline}"'
+    return f"({termos})"
+
 
 def _token() -> str:
     for nome in VARIAVEIS_TOKEN:
@@ -238,11 +445,13 @@ class JurisprudenciasAIClient(FonteOficial):
         if not consulta:
             raise ValueError("consulta vazia para jurisprudencias.ai")
 
-        params: dict[str, Any] = {"q": consulta}
+        filtro = _filtro_disciplina(discipline)
+        q = f"{filtro} {consulta}".strip() if filtro else consulta
+        params: dict[str, Any] = {"q": q}
         if pub_desde:
             params["pub_from"] = pub_desde
 
-        chave = f"busca:{tribunal}:{consulta}:{pub_desde or ''}"
+        chave = f"busca:{tribunal}:{q}:{pub_desde or ''}"
         if (cache := self._ler_cache_valido(chave)) is not None:
             decisoes = cache
         else:
