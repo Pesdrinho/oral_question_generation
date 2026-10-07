@@ -258,6 +258,8 @@ if CREWAI_AVAILABLE:
                 logger.warning("[RAG] Chamada sem query — retornando aviso ao agente")
                 return "Por favor, forneça uma consulta de busca."
 
+            flags.rag_tool_invoked = True
+
             # Log da chamada
             self._call_count += 1
             logger.info(f"🔍 [RAG] Chamada #{self._call_count}/{self._max_calls}: '{query[:120]}'")
@@ -438,6 +440,8 @@ if CREWAI_AVAILABLE:
             if not query:
                 logger.warning("[WebSearch] Chamada sem query — retornando aviso ao agente")
                 return "Por favor, forneça uma consulta de busca."
+
+            flags.web_search_invoked = True
 
             # Log da chamada
             self._call_count += 1

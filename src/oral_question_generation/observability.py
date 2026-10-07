@@ -26,13 +26,21 @@ from typing import Any
 # Custo por milhão de tokens, em dólares. Aproximado e só para ordem de
 # grandeza: serve para comparar execuções entre si e detectar disparada, não
 # para faturamento.
+#
+# `EtapaTrace` conta um total de tokens, sem separar entrada de saída, então
+# cada valor aqui é o preço **misturado** na proporção medida do pipeline —
+# ~90% de entrada, ~10% de saída. A tabela anterior usava só o preço de entrada
+# e subestimava toda etapa em cerca de metade.
+#
+# Preços de tabela do OpenRouter conferidos em 10/08/2026.
 CUSTO_POR_MILHAO_TOKENS = {
-    "gemini_flash": 0.30,
-    "gemini_flash_thinking": 0.30,
-    "gemini_pro": 1.25,
-    "gpt4o_mini": 0.60,
-    "gpt4_1_nano": 0.10,
-    "deepseek_chat": 0.14,
+    "claude_sonnet": 2.80,  # $2,00 entrada / $10,00 saída
+    "gemini_flash": 0.52,  # $0,30 / $2,50
+    "gemini_flash_thinking": 0.52,
+    "gemini_pro": 2.13,  # $1,25 / $10,00
+    "gpt4o_mini": 0.20,  # $0,15 / $0,60
+    "gpt4_1_nano": 0.13,  # $0,10 / $0,40
+    "deepseek_chat": 0.36,  # $0,27 / $1,12
 }
 CUSTO_PADRAO_POR_MILHAO = 0.50
 
@@ -98,6 +106,12 @@ class ExecutionTrace:
     veredicto_score: str | None = None
     gates_bloqueantes: list[str] = field(default_factory=list)
     regeneracoes: int = 0
+
+    # Quantas vezes cada etapa essencial precisou ser repetida por falha
+    # transitória do provedor. Vazio é o normal; entrada aqui é sintoma de
+    # modelo ou rota instável, e é o dado que decide se um modelo serve para
+    # etapa que não admite substituto.
+    repeticoes: dict[str, int] = field(default_factory=dict)
 
     consultas_rag: int = 0
     documentos_rag: int = 0
@@ -176,6 +190,7 @@ class ExecutionTrace:
             "veredicto_score": self.veredicto_score,
             "gates_bloqueantes": self.gates_bloqueantes,
             "regeneracoes": self.regeneracoes,
+            "repeticoes": self.repeticoes,
             "consultas_rag": self.consultas_rag,
             "documentos_rag": self.documentos_rag,
             "consultas_web": self.consultas_web,

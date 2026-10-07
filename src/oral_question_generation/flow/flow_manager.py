@@ -25,7 +25,14 @@ class FlowManager:
         self.logger = logger or FlowLogger()
         self.logger.info("FlowManager inicializado")
 
-    def executar_fluxo_completo(self, disciplina: str, request_id: str | None = None) -> FlowOutput:
+    def executar_fluxo_completo(
+        self,
+        disciplina: str,
+        request_id: str | None = None,
+        *,
+        tema: str = "",
+        context_id: str = "",
+    ) -> FlowOutput:
         """Executa o fluxo completo de geração de questões."""
 
         # Inicializar metadados
@@ -37,7 +44,12 @@ class FlowManager:
             disciplina = self._validar_disciplina(disciplina)
 
             # Criar input estruturado
-            flow_input = FlowInput(disciplina=disciplina, id_materia=MATERIAS.get(disciplina, ""))
+            flow_input = FlowInput(
+                disciplina=disciplina,
+                id_materia=MATERIAS.get(disciplina, ""),
+                tema=tema,
+                context_id=context_id,
+            )
 
             # Executar o fluxo principal, com regeneração limitada
             questao, regeneracoes = self._executar_com_regeneracao(flow_input, metadata)
@@ -50,6 +62,12 @@ class FlowManager:
 
             self.logger.info(f"Execução concluída em {metadata.execution_time_seconds:.2f}s")
 
+            context_summary = (
+                (questao.auditoria_qualidade or {}).get("generation_context", {})
+                if questao is not None
+                else {}
+            )
+
             return FlowOutput(
                 questao=questao,
                 success=True,
@@ -58,6 +76,9 @@ class FlowManager:
                     "questao_gerada": questao is not None,
                     "tempo_execucao": metadata.execution_time_seconds,
                     "regeneracoes": regeneracoes,
+                    "context_id": context_summary.get("context_id"),
+                    "context_hash": context_summary.get("context_hash"),
+                    "context_ready": context_summary.get("ready"),
                 },
                 flow_metadata=metadata,
             )
@@ -71,6 +92,8 @@ class FlowManager:
 
             self.logger.error(f"Erro na execução: {str(e)}")
 
+            failed_context = getattr(e, "context", None)
+
             return FlowOutput(
                 questao=None,
                 success=False,
@@ -79,6 +102,15 @@ class FlowManager:
                     "erro_ocorrido": True,
                     "disciplina": disciplina,
                     "erro_detalhes": str(e),
+                    "context_id": (
+                        failed_context.context_id if failed_context is not None else context_id
+                    ),
+                    "context_hash": (
+                        failed_context.context_hash if failed_context is not None else None
+                    ),
+                    "context_ready": (
+                        failed_context.readiness.ready if failed_context is not None else None
+                    ),
                 },
                 flow_metadata=metadata,
             )
@@ -175,7 +207,12 @@ class FlowManager:
         flow = QuestaoFlow(logger=self.logger)
 
         # Preparar estado inicial
-        initial_state = {"disciplina": flow_input.disciplina, "id_materia": flow_input.id_materia}
+        initial_state = {
+            "disciplina": flow_input.disciplina,
+            "id_materia": flow_input.id_materia,
+            "tema": flow_input.tema,
+            "context_id": flow_input.context_id,
+        }
 
         self.logger.info("Executando QuestaoFlow...")
 

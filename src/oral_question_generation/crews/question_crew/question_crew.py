@@ -7,7 +7,7 @@ import yaml
 from crewai import Agent, Crew, Process, Task
 
 # Imports locais
-from ...config import get_llm
+from ...config import get_llm, usa_system_prompt
 from ...models.crew_outputs import QuestionCrewOutput
 from ...tools import (
     RESILIENT_TOOLS_AVAILABLE,
@@ -29,7 +29,7 @@ class QuestionCrew:
     - Memória compartilhada habilitada para manter contexto
     """
 
-    def __init__(self):
+    def __init__(self, *, enable_tools: bool = True):
         """Inicializa a QuestionCrew com ferramentas configuradas."""
         config_dir = os.path.join(os.path.dirname(__file__), "config")
 
@@ -42,7 +42,8 @@ class QuestionCrew:
         with open(f"{config_dir}/tasks.yaml", encoding="utf-8") as f:
             self.tasks_config = yaml.safe_load(f)
 
-        self.tools = self._initialize_tools()
+        self.memory_enabled = enable_tools
+        self.tools = self._initialize_tools() if enable_tools else []
 
     def _initialize_tools(self) -> list[Any]:
         """
@@ -108,16 +109,21 @@ class QuestionCrew:
         sugestivas da resposta.
         """
         config = self.agents_config["elaborador_questoes"]
+        llm = get_llm("DEFAULT_QUESTION_CREW_LLM")
         return Agent(
             role=config["role"],
             goal=config["goal"],
             backstory=config["backstory"],
-            llm=get_llm("gemini_flash"),
+            llm=llm,
             tools=self.tools,
             verbose=False,
             allow_delegation=False,
             # Habilitar memória do agente
-            memory=True,
+            memory=self.memory_enabled,
+            # Ver `config.usa_system_prompt`: a rota Anthropic do OpenRouter
+            # recusa a lista de mensagens que o CrewAI monta quando há prompt
+            # de sistema.
+            use_system_prompt=usa_system_prompt(llm),
         )
 
     def elaborar_questao_completa_task(self) -> Task:
@@ -148,20 +154,22 @@ class QuestionCrew:
         """
         elaborar_task = self.elaborar_questao_completa_task()
 
-        return Crew(
-            agents=[self.elaborador_questoes()],
-            tasks=[elaborar_task],
-            verbose=True,
-            process=Process.sequential,
-            # Habilitar memória compartilhada
-            memory=True,
-            # Configuração do embedder para memória semântica
-            embedder={
+        crew_options: dict[str, Any] = {
+            "agents": [self.elaborador_questoes()],
+            "tasks": [elaborar_task],
+            "verbose": True,
+            "process": Process.sequential,
+            "memory": self.memory_enabled,
+        }
+        if self.memory_enabled:
+            crew_options["embedder"] = {
                 "provider": "openai",
                 "config": {
                     "model": "text-embedding-3-small",
                     "api_key": os.environ.get("OPENROUTER_API_KEY"),
                     "api_base": "https://openrouter.ai/api/v1",
                 },
-            },
+            }
+        return Crew(
+            **crew_options,
         )

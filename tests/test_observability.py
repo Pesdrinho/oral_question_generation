@@ -19,6 +19,7 @@ from fastapi.testclient import TestClient
 
 from src.oral_question_generation.api import app
 from src.oral_question_generation.api_jobs import JobStore
+from src.oral_question_generation.models.error_flags import ExecutionFlags
 from src.oral_question_generation.models.quality_score import (
     GateResult,
     QuestionQualityReport,
@@ -29,6 +30,20 @@ from src.oral_question_generation.observability import (
 )
 
 client = TestClient(app)
+
+
+@pytest.mark.unit
+def test_status_distingue_tool_nao_usada_de_tool_bem_sucedida():
+    flags = ExecutionFlags()
+
+    assert flags.get_error_summary()["tools_status"] == {
+        "rag_tool": "not_used",
+        "web_search": "not_used",
+    }
+
+    flags.rag_tool_invoked = True
+    flags.used_rag_sources = True
+    assert flags.get_error_summary()["tools_status"]["rag_tool"] == "ok"
 
 
 @pytest.mark.unit

@@ -401,6 +401,7 @@ class STJOpenDataClient(FonteOficial):
                 "seq_documento": metadado["SeqDocumento"],
                 "tipo_documento_stj": metadado.get("tipoDocumento"),
                 "fonte": "stj_dados_abertos_integras",
+                "content_scope": "full_text",
                 "evidence_id_descoberta": item.evidence_id,
             },
         )

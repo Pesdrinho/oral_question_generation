@@ -327,6 +327,15 @@ def decisao_para_evidencia(
 
     sigla = (str(decisao.get("court") or tribunal)).upper()
     titulo = " ".join(p for p in (classe, numero) if p) or f"{sigla} {numero}".strip()
+    mentions_theme = bool(re.search(r"\bTema\s+n?[ºo.]?\s*\d+", texto, re.IGNORECASE))
+    is_theme_appeal = bool(
+        re.search(r"\bRE(?:\s|\d)|RECURSO\s+EXTRAORDIN[ÁA]RIO", titulo, re.IGNORECASE)
+    )
+    citation_caveat = (
+        "A decisão recuperada cita o tema; não está atestado que seja o processo paradigma."
+        if mentions_theme and not is_theme_appeal
+        else None
+    )
 
     return EvidenceItem(
         evidence_id=f"JURISAI:{sigla}:{numero or decisao.get('url') or titulo}",
@@ -346,6 +355,8 @@ def decisao_para_evidencia(
         metadata={
             "process_type": classe,
             "fonte": "jurisprudencias_ai",
+            "content_scope": "summary_or_excerpt",
+            "citation_caveat": citation_caveat,
         },
     )
 

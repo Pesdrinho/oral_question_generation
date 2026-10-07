@@ -104,6 +104,13 @@ def verificar_conteudo(item: EvidenceItem) -> tuple[bool, str]:
     O limite existe para impedir que um resumo de duas linhas seja tratado como
     fundamento — a raiz do problema de lastro que motivou usar fontes oficiais.
     """
+    escopo = str(item.metadata.get("content_scope") or "").strip().lower()
+    if escopo in {"excerpt", "summary", "summary_or_excerpt"}:
+        return False, (
+            "conteúdo identificado como resumo/trecho; não equivale ao inteiro teor "
+            "mesmo quando supera o limite mínimo de palavras"
+        )
+
     palavras = item.palavras
     if palavras < MINIMO_PALAVRAS_CONTEUDO:
         return False, (

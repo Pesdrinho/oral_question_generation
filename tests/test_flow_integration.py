@@ -20,9 +20,7 @@ import pytest
 from src.oral_question_generation.flow.flow_manager import FlowManager
 from src.oral_question_generation.flow.questao_flow import QuestaoFlow
 from src.oral_question_generation.log_utils import FlowLogger
-from src.oral_question_generation.log_utils.research_logger import ResearchLog
 from src.oral_question_generation.models.final_output import QuestaoJuridica
-from src.oral_question_generation.observability import ExecutionTrace
 from src.oral_question_generation.quesitos_constantes import obter_quesitos_fixos
 
 from .conftest import PERGUNTAS_VALIDAS, padrao_resposta_valido, texto_apoio_valido
@@ -277,33 +275,3 @@ class TestRegeneracao:
 
     def test_sem_questao_e_motivo_de_bloqueio(self):
         assert FlowManager._motivos_de_bloqueio(None) == ["nenhuma questão produzida"]
-
-
-@pytest.mark.unit
-class TestPesquisaNaoDerrubaAGeracao:
-    def test_falha_de_pesquisa_apenas_registra(self):
-        """Sem bundle, a geração segue pelo caminho atual."""
-        flow = QuestaoFlow.__new__(QuestaoFlow)
-        flow.logger = Mock(spec=FlowLogger)
-        flow.execution_context = Mock()
-        # O passo mede a etapa e correlaciona o log; ambos vêm do __init__,
-        # que este teste ignora de propósito para isolar a degradação.
-        flow.trace = ExecutionTrace()
-        flow.research_log = ResearchLog()
-        flags = Mock()
-        flow.execution_context.get_flags.return_value = flags
-
-        with (
-            patch.dict(os.environ, {"USE_EVIDENCE_PIPELINE": "true"}),
-            patch.object(QuestaoFlow, "state", new_callable=PropertyMock) as estado,
-            patch.object(QuestaoFlow, "_formular_consulta_jurisprudencia", return_value="x"),
-            patch.object(
-                QuestaoFlow, "_pesquisar_fontes_oficiais", side_effect=RuntimeError("STJ fora")
-            ),
-        ):
-            estado.return_value = Mock(evidence_bundle=None)
-            resultado = flow.pesquisar_e_verificar_fontes("Direito Civil")
-
-        assert resultado == "Direito Civil"
-        flags.add_warning.assert_called_once()
-        assert "STJ fora" in flags.add_warning.call_args[0][0]

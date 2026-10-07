@@ -7,10 +7,11 @@ expõe: `area`, `disciplina`, `tipo`, `document_name`, `source`, `referencia`,
 `source_file` e `referencia_caso` pertencem à tabela `legal_documents`, que a
 busca não consulta — continuam aceitos aqui só por compatibilidade.
 
-Duas correções sustentam este módulo:
+Três correções sustentam este módulo:
 
-- `tipo` existe e vem preenchido (jurisprudencia/lei/doutrina). A heurística
-  por regex vira fallback, não fonte primária.
+- `tipo` existe e vem preenchido (jurisprudencia/lei/doutrina), mas não é
+  tratado como prova: uma identidade normativa explícita prevalece sobre uma
+  tag divergente.
 - `referencia` identifica o julgado ou a norma ('REsp 1.071.741',
   'Lei nº 11.340/2006') e tem granularidade quase por item. `document_name` é
   um relatório de extração que reúne dezenas de julgados — ancorar por ele
@@ -40,10 +41,15 @@ _PADROES_JURISPRUDENCIA = re.compile(
 _PADROES_LEI = re.compile(
     r"\b(Lei\s+(Complementar\s+)?n?[ºo]?\.?\s*\d+|"
     r"Decreto(?:-Lei)?\s+n?[ºo]?\.?\s*\d+|"
-    r"Constitui[çc][ãa]o\s+Federal|CF/?\d*|"
+    r"Constitui[çc][ãa]o\s+(?:Federal|da\s+República\s+Federativa\s+do\s+Brasil)|CF/?\d*|"
     r"C[óo]digo\s+(Civil|Penal|de\s+Processo|Tributário|Comercial|do\s+Consumidor|de\s+Defesa)|"
     r"CC/?\d*|CPC/?\d*|CP/?\d*|CTN|CDC|CLT|ECA|"
     r"Medida\s+Provis[óo]ria|MP\s+n?[ºo]?\.?\s*\d+)\b",
+    re.IGNORECASE,
+)
+
+_PADROES_CONTAINER_JURISPRUDENCIAL = re.compile(
+    r"relat[oó]?rio|infos?[_\s-]*\d+",
     re.IGNORECASE,
 )
 
@@ -66,34 +72,44 @@ def detectar_tipo_documento(
     Classifica um documento como jurisprudência, lei ou doutrina.
 
     Ordem de prioridade:
-    1. `tipo_metadata`, quando o banco já traz a classificação
-    2. Match em `titulo_caso`
-    3. Match em `secao_documento`
-    4. Match nas primeiras 500 chars do `content`
+    1. identidade explícita em `titulo_caso` ou `secao_documento`;
+    2. `tipo_metadata`, quando não contradiz identidade reconhecível;
+    3. match nas primeiras 500 chars do `content`.
 
     A heurística por regex não distingue doutrina: ela só reconhece marcas de
-    jurisprudência e de lei. Por isso o campo do banco tem precedência — é o
-    único que identifica doutrina de forma confiável.
+    jurisprudência e de lei. O campo do banco continua sendo o único que
+    identifica doutrina de forma confiável, mas não pode transformar uma
+    Constituição ou lei nominalmente identificada em jurisprudência.
 
     Retorna 'desconhecido' se nada bater.
     """
     do_banco = normalizar_tipo(tipo_metadata)
+    identity_candidates = [
+        (titulo_caso or "").strip(),
+        (secao_documento or "").strip(),
+    ]
+    for texto in identity_candidates:
+        if not texto:
+            continue
+        law_match = _PADROES_LEI.search(texto)
+        judgment_match = _PADROES_JURISPRUDENCIA.search(texto)
+        if law_match and (not judgment_match or law_match.start() <= judgment_match.start()):
+            return "lei"
+        if judgment_match:
+            # Extraction reports mix judgments, doctrine, and statutes. Their
+            # container name does not prove that every chunk is a judgment.
+            if do_banco == "doutrina" and _PADROES_CONTAINER_JURISPRUDENCIAL.search(texto):
+                continue
+            return "jurisprudencia"
+
     if do_banco:
         return do_banco
 
-    candidatos = [
-        (titulo_caso or "").strip(),
-        (secao_documento or "").strip(),
-        (content or "")[:500],
-    ]
-
-    for texto in candidatos:
-        if not texto:
-            continue
-        if _PADROES_JURISPRUDENCIA.search(texto):
-            return "jurisprudencia"
-        if _PADROES_LEI.search(texto):
-            return "lei"
+    content_excerpt = (content or "")[:500]
+    if _PADROES_JURISPRUDENCIA.search(content_excerpt):
+        return "jurisprudencia"
+    if _PADROES_LEI.search(content_excerpt):
+        return "lei"
 
     return "desconhecido"
 

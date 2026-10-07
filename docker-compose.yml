@@ -11,3 +11,16 @@ services:
       - .env
     environment:
       - PYTHONPATH=/app/src
+      - API_CONTEXTS_DIR=/app/.contexts
+      - API_JOBS_DIR=/app/.jobs
+      - RESEARCH_CACHE_DIR=/app/.cache/research
+      - GENERATION_MAX_WORKERS=1
+    volumes:
+      - oqg_contexts:/app/.contexts
+      - oqg_jobs:/app/.jobs
+      - oqg_research_cache:/app/.cache/research
+
+volumes:
+  oqg_contexts:
+  oqg_jobs:
+  oqg_research_cache:

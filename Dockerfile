@@ -1,5 +1,12 @@
 # 1. Imagem base
-FROM python:3.11-slim
+#
+# Espelho da AWS para a imagem oficial `python:3.11-slim`, e não o Docker Hub
+# direto. O Hub limita pulls por IP, e o IP dos runners do GitHub é
+# compartilhado entre muitos projetos: o build passou a falhar com
+# `429 Too Many Requests` ao resolver a imagem base, sem relação com o commit.
+# O ECR Public serve as mesmas Docker Official Images sem esse limite.
+# Para voltar ao Hub, basta `FROM python:3.11-slim`.
+FROM public.ecr.aws/docker/library/python:3.11-slim
 
 # Instalar dependências de sistema
 RUN apt-get update && apt-get install -y \
@@ -15,8 +22,13 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY pyproject.toml .
 
-# 4. Copia apenas o código fonte para o local correto
+# 4. Copia o código fonte e o que o arranque precisa.
+# As migrations entram na imagem porque o container as aplica ao subir: sem
+# elas aqui, o deploy troca o código e deixa o schema para trás.
 COPY src/ /app/src/
+COPY db/ /app/db/
+COPY scripts/entrypoint.sh /app/scripts/entrypoint.sh
+RUN chmod +x /app/scripts/entrypoint.sh
 
 # 5. Instala o pacote em modo desenvolvimento
 RUN pip install -e .
@@ -36,5 +48,5 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=10s --start-period=90s --retries=3 \
     CMD curl -fsS http://localhost:8000/health | grep -q '"status": *"healthy"' || exit 1
 
-# 9. Comando para iniciar a aplicação
-CMD ["python", "-m", "uvicorn", "oral_question_generation.api:app", "--host", "0.0.0.0", "--port", "8000"]
+# 9. Arranque: aplica migrations pendentes e então serve a API.
+ENTRYPOINT ["/app/scripts/entrypoint.sh"]

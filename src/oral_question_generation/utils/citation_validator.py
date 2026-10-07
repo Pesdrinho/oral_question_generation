@@ -20,6 +20,7 @@ flags de inaceitabilidade para o revisor humano avaliar.
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass, field
 
 from ..models.inaceitabilidade import (
@@ -47,11 +48,11 @@ _PADROES_CITACAO: list[tuple[str, re.Pattern]] = [
     ),
     (
         "tema",
-        re.compile(r"\btema\s+n?[ºo]?\.?\s*\d+", re.IGNORECASE),
+        re.compile(r"\btema\s+n?[ºo]?\.?\s*\d+(?:\.\d+)*", re.IGNORECASE),
     ),
     (
         "informativo",
-        re.compile(r"\binformativo\s+n?[ºo]?\.?\s*\d+", re.IGNORECASE),
+        re.compile(r"\binformativo\s+n?[ºo]?\.?\s*\d+(?:\.\d+)*", re.IGNORECASE),
     ),
     (
         "recurso_extraordinario",
@@ -188,9 +189,42 @@ class ResultadoVerificacao:
         }
 
 
+# Formas equivalentes da mesma referência. O texto gerado e o documento que o
+# lastreia raramente escrevem a citação do mesmo jeito, e a comparação literal
+# reprovava citação legítima: numa execução real, `Informativo nº 1155` foi
+# marcado como invenção porque o documento que o sustenta registra `Info 1155`.
+#
+# Falso positivo é pior que falso negativo aqui — é o que ensina a equipe a
+# ignorar o gate.
+_SINONIMOS_CITACAO: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"\binfo\b"), "informativo"),
+    (re.compile(r"\bsv\b"), "sumula vinculante"),
+    (re.compile(r"\bsum\b"), "sumula"),
+    (re.compile(r"\bementario\b"), "informativo"),
+)
+
+# Marcador de número ("nº", "n.", "no", "n") logo antes dos dígitos. Não carrega
+# informação: 'Súmula nº 473' e 'Súmula 473' são a mesma súmula.
+_MARCADOR_NUMERO = re.compile(r"\bn[oº°]?\.?\s*(?=\d)")
+
+
 def _normalizar_citacao(texto: str) -> str:
-    """Reduz a citação a uma forma comparável: lowercase, sem ponto/espaço extra."""
-    return re.sub(r"[\s\.\-/º°]+", "", texto.lower())
+    """
+    Reduz a citação a uma forma comparável.
+
+    Minúscula, sem acento, com abreviações expandidas e sem o marcador de
+    número, pontuação ou espaço. Aplicada aos **dois lados** da comparação — a
+    citação encontrada no texto gerado e o conteúdo que serve de lastro —, de
+    modo que as duas convergem para a mesma forma.
+    """
+    normalizado = unicodedata.normalize("NFKD", texto.lower())
+    normalizado = "".join(c for c in normalizado if not unicodedata.combining(c))
+
+    for padrao, expansao in _SINONIMOS_CITACAO:
+        normalizado = padrao.sub(expansao, normalizado)
+
+    normalizado = _MARCADOR_NUMERO.sub("", normalizado)
+    return re.sub(r"[\s\.\-/º°]+", "", normalizado)
 
 
 def _normalizar_tipo_documento(tipo: str | None) -> str:
@@ -311,24 +345,107 @@ def _lastreada_por_lei_oficial(
     return None
 
 
+# Só dígitos de uma citação: 'REsp 1.234.567/SP' → '1234567'. O número do
+# processo é o que identifica o julgado nas duas pontas.
+_RE_SO_DIGITOS = re.compile(r"\d+")
+
+# Citações que designam um processo, e só elas podem ser casadas pelo número.
+# Súmula, tema e informativo têm numeração própria — 'Súmula 5' contra o
+# processo 202502444356 casaria por conter os mesmos dígitos.
+_TIPOS_JURISPRUDENCIAIS = {
+    "recurso_extraordinario",
+    "recurso_especial",
+    "agravo_recurso_especial",
+    "adi_adc_adpf",
+    "habeas_corpus",
+    "mandado_seguranca",
+}
+
+# Igualdade exata sempre vale. Já a **contenção** — a citação trazer o número
+# com dígitos verificadores e o metadado a forma curta, ou vice-versa — só a
+# partir daqui: 'ADI 1' contido em '202502444356' é coincidência, não lastro.
+_MIN_DIGITOS_PARA_CONTENCAO = 6
+
+
+def _digitos(texto: str) -> str:
+    return "".join(_RE_SO_DIGITOS.findall(texto or ""))
+
+
+def _lastreada_por_julgado_oficial(
+    citacao: CitacaoEncontrada,
+    jurisprudencia: list,
+) -> str | None:
+    """
+    A citação corresponde a um acórdão recuperado de fonte oficial?
+
+    Casa por **número de processo**, não por substring: o inteiro teor de um
+    acórdão raramente repete a própria autuação no formato em que a resposta a
+    cita ('REsp 1.234.567/SP' contra '1234567' no metadado). O texto do julgado
+    ainda é consultado como segunda tentativa, porque uma citação de súmula ou
+    de tema aparece dentro da ementa.
+
+    Existe porque a pesquisa em fonte oficial passou a ancorar a questão: sem
+    isto, a citação do acórdão que ORIGINOU a questão seria marcada como
+    invenção, já que ele não está no corpus vetorial.
+
+    Returns:
+        O título do julgado que lastreia, ou None.
+    """
+    digitos_citacao = _digitos(citacao.texto_original)
+    casa_por_processo = bool(digitos_citacao) and citacao.tipo in _TIPOS_JURISPRUDENCIAIS
+    texto_normalizado = citacao.texto_normalizado or ""
+
+    for item in jurisprudencia:
+        processo = _digitos(str(getattr(item, "process_number", "") or ""))
+        titulo = str(getattr(item, "title", "") or "") or str(
+            getattr(item, "evidence_id", "") or ""
+        )
+
+        if casa_por_processo and processo:
+            longos = (
+                len(digitos_citacao) >= _MIN_DIGITOS_PARA_CONTENCAO
+                and len(processo) >= _MIN_DIGITOS_PARA_CONTENCAO
+            )
+            if digitos_citacao == processo or (
+                longos and (digitos_citacao in processo or processo in digitos_citacao)
+            ):
+                return titulo
+
+        # Súmula, tema e informativo lastreiam-se pela ementa, onde a
+        # referência aparece escrita.
+        corpo = _normalizar_citacao(str(getattr(item, "full_text", "") or ""))
+        if texto_normalizado and corpo and texto_normalizado in corpo:
+            return titulo
+
+    return None
+
+
 def verificar_citacoes(
     padrao_resposta: str,
     referencias_rag: ReferenciasRAGCollection,
     legislacao_verificada: list[dict] | None = None,
+    jurisprudencia_verificada: list | None = None,
 ) -> ResultadoVerificacao:
     """
     Para cada citação no padrão de resposta, verifica se aparece em
     algum `conteudo_recuperado` das referências RAG. Marca a fonte
     (titulo_caso) onde foi encontrada.
 
-    `legislacao_verificada` é a segunda via de lastro: normas conferidas nos
-    Dados Abertos do Senado e no texto consolidado do Planalto. Uma lei lida na
-    fonte oficial está tão lastreada quanto uma que apareceu num chunk do
-    corpus — mais, na verdade —, e antes disso o pipeline buscava o texto da
-    norma e depois reprovava a citação por "falta de lastro".
+    Há três vias de lastro, consultadas nesta ordem:
 
-    O RAG é consultado primeiro: quando os dois lastreiam, o registro aponta o
-    documento do corpus, que é o material de onde a questão de fato derivou.
+    1. **RAG** — o corpus vetorial próprio;
+    2. **jurisprudência recuperada** — acórdãos trazidos das fontes oficiais
+       nesta execução, com número de processo e URL;
+    3. **legislação verificada** — normas conferidas nos Dados Abertos do
+       Senado e no texto consolidado do Planalto.
+
+    As duas últimas existem pela mesma razão: o pipeline buscava o material na
+    fonte oficial e depois reprovava a citação dele por "falta de lastro",
+    porque só olhava para o corpus. Uma norma lida no Planalto e um acórdão
+    lido no portal do tribunal estão mais lastreados que um chunk, não menos.
+
+    O RAG vem primeiro para que, quando duas vias lastreiam, o registro aponte
+    o documento do corpus — que é de onde a questão de fato derivou.
     """
     resultado = ResultadoVerificacao()
     citacoes = extrair_citacoes(padrao_resposta or "")
@@ -350,7 +467,21 @@ def verificar_citacoes(
                 content=ref.conteudo_recuperado,
             )
         )
-        normalizado = _normalizar_citacao(ref.conteudo_recuperado or "")
+        # The identifier can carry the cited provision even when the excerpt
+        # starts directly at the normative text (for example a reference named
+        # "Constituição Federal — art. 5º" whose content starts with the caput).
+        # Identifiers are evidence metadata, not an untrusted model tag.
+        searchable = "\n".join(
+            str(value or "")
+            for value in (
+                titulo,
+                ref.documento_nome,
+                ref.documento_fonte,
+                ref.referencia_caso,
+                ref.conteudo_recuperado,
+            )
+        )
+        normalizado = _normalizar_citacao(searchable)
         conteudos_normalizados.append((titulo, tipo_doc, normalizado))
 
     for citacao in citacoes:
@@ -363,6 +494,15 @@ def verificar_citacoes(
                 if tipo_doc == "jurisprudencia":
                     resultado.fontes_jurisprudenciais_usadas.add(titulo)
                 break
+
+        if not citacao.verificada and jurisprudencia_verificada:
+            julgado = _lastreada_por_julgado_oficial(citacao, jurisprudencia_verificada)
+            if julgado:
+                citacao.verificada = True
+                citacao.fonte_verificadora = julgado
+                resultado.fontes_distintas_usadas.add(julgado)
+                resultado.tipos_fontes_usadas[julgado] = "jurisprudencia"
+                resultado.fontes_jurisprudenciais_usadas.add(julgado)
 
         if not citacao.verificada and legislacao_verificada:
             norma = _lastreada_por_lei_oficial(citacao, legislacao_verificada)
@@ -387,6 +527,7 @@ def aplicar_flags_inaceitabilidade(
     resultado: ResultadoVerificacao,
     colecao: InaceitabilidadeColecao,
     documento_ancora_titulo: str | None = None,
+    documento_ancora_e_jurisprudencia: bool = True,
 ) -> None:
     """
     Traduz o resultado da verificação em flags de inaceitabilidade.
@@ -431,6 +572,7 @@ def aplicar_flags_inaceitabilidade(
     # além do que já foi sinalizado por UNVERIFIED_CITATION).
     if (
         documento_ancora_titulo
+        and documento_ancora_e_jurisprudencia
         and resultado.fontes_jurisprudenciais_usadas
         and resultado.verificadas > 0
     ):
@@ -455,6 +597,8 @@ def validar_citacoes(
     colecao_inaceitabilidade: InaceitabilidadeColecao | None = None,
     documento_ancora_titulo: str | None = None,
     legislacao_verificada: list[dict] | None = None,
+    jurisprudencia_verificada: list | None = None,
+    documento_ancora_e_jurisprudencia: bool = True,
 ) -> tuple[ResultadoVerificacao, InaceitabilidadeColecao]:
     """
     Função de conveniência: roda verificação e já popula flags.
@@ -466,16 +610,28 @@ def validar_citacoes(
         documento_ancora_titulo: titulo_caso do documento-âncora (S1).
         legislacao_verificada: normas conferidas no Senado e no Planalto,
             usadas como segunda via de lastro para citação de lei.
+        jurisprudencia_verificada: acórdãos recuperados das fontes oficiais
+            nesta execução (`EvidenceItem`), usados como via de lastro para
+            citação de julgado — inclusive o que ancorou a questão.
+        documento_ancora_e_jurisprudencia: habilita a regra de fonte única.
+            Âncoras normativas podem ser complementadas por um julgado do
+            mesmo bundle sem serem falsamente classificadas como ignoradas.
 
     Returns:
         (resultado, coleção_de_flags). A coleção é a passada ou uma nova.
     """
-    resultado = verificar_citacoes(padrao_resposta, referencias_rag, legislacao_verificada)
+    resultado = verificar_citacoes(
+        padrao_resposta,
+        referencias_rag,
+        legislacao_verificada,
+        jurisprudencia_verificada,
+    )
     if colecao_inaceitabilidade is None:
         colecao_inaceitabilidade = InaceitabilidadeColecao()
     aplicar_flags_inaceitabilidade(
         resultado,
         colecao_inaceitabilidade,
         documento_ancora_titulo=documento_ancora_titulo,
+        documento_ancora_e_jurisprudencia=documento_ancora_e_jurisprudencia,
     )
     return resultado, colecao_inaceitabilidade

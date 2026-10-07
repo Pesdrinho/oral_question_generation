@@ -77,6 +77,12 @@ class ContextoAvaliacao:
     # tudo. Cada item traz `norma`, `artigo`, `situacao` e `revogado`.
     legislacao_consultada: list[dict[str, Any]] = field(default_factory=list)
 
+    # Acórdãos recuperados das fontes oficiais nesta execução. Desde que a
+    # questão passa a nascer do julgado, o gate de citação sem lastro precisa
+    # enxergá-los: sem isso ele reprova a citação do próprio acórdão que
+    # ancorou a questão, porque ele não está no corpus vetorial.
+    jurisprudencia_recuperada: list[Any] = field(default_factory=list)
+
     @classmethod
     def de_crew_outputs(
         cls,
@@ -89,6 +95,7 @@ class ContextoAvaliacao:
         documento_ancora_titulo: str | None = None,
         resultados_web: list[dict[str, Any]] | None = None,
         legislacao_consultada: list[dict[str, Any]] | None = None,
+        jurisprudencia_recuperada: list[Any] | None = None,
     ) -> ContextoAvaliacao:
         """Monta o contexto a partir dos objetos que o flow já produz."""
         return cls(
@@ -102,6 +109,7 @@ class ContextoAvaliacao:
             documento_ancora_titulo=documento_ancora_titulo,
             resultados_web=list(resultados_web or []),
             legislacao_consultada=list(legislacao_consultada or []),
+            jurisprudencia_recuperada=list(jurisprudencia_recuperada or []),
         )
 
     @property

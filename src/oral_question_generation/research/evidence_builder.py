@@ -64,12 +64,13 @@ def chunk_para_evidencia(
     )
 
 
-def _forca_da_ancora(item: EvidenceItem) -> tuple[int, int]:
+def _forca_da_ancora(item: EvidenceItem) -> tuple[int, float, int]:
     """
-    Ordena candidatos a âncora: primeiro a autoridade, depois o volume de texto.
+    Ordena candidatos por autoridade, aderência da recuperação e volume.
 
-    O desempate por volume importa porque um item sem lastro suficiente força o
-    gerador a preencher a lacuna com conhecimento pré-treinado.
+    Entre itens do mesmo nível, a similaridade RAG precisa vir antes do volume:
+    escolher o maior chunk pode trocar o tema da questão. O volume só desempata
+    quando a origem não oferece score ou quando os scores são iguais.
     """
     if item.e_fonte_primaria_verificada:
         nivel = 3
@@ -79,7 +80,9 @@ def _forca_da_ancora(item: EvidenceItem) -> tuple[int, int]:
         nivel = 0  # metadado nunca é bom âncora: não é fundamento
     else:
         nivel = 1
-    return (nivel, item.palavras)
+    similarity = item.metadata.get("similarity")
+    similarity_score = float(similarity) if isinstance(similarity, (int, float)) else 0.0
+    return (nivel, similarity_score, item.palavras)
 
 
 def escolher_ancora(

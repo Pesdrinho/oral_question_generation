@@ -165,6 +165,18 @@ class TestEscolhaDaAncora:
         longo = corpus("CORPUS:b", "palavra " * 300)
         assert escolher_ancora([curto, longo], "corpus_anchored").evidence_id == "CORPUS:b"
 
+    def test_prefere_similaridade_rag_ao_volume(self):
+        aderente = corpus("CORPUS:tema", "palavra " * 30).model_copy(
+            update={"metadata": {"similarity": 0.91}}
+        )
+        maior_mas_distante = corpus("CORPUS:distante", "palavra " * 300).model_copy(
+            update={"metadata": {"similarity": 0.55}}
+        )
+
+        escolhida = escolher_ancora([maior_mas_distante, aderente], "corpus_anchored")
+
+        assert escolhida.evidence_id == "CORPUS:tema"
+
     def test_metadado_processual_nao_ancora(self):
         meta = EvidenceItem(
             evidence_id="DATAJUD:1",

@@ -123,7 +123,11 @@ _CONTROLLED_SCOPE_TERMS: list[tuple[str, list[Pattern[str]]]] = [
     (
         "teoria da ponderação",
         [
-            _compile(r"\bponderacao\b"),
+            # "ponderar" is also ordinary language used to formulate an oral
+            # question. Only an explicit doctrinal invocation opens this
+            # controlled scope; otherwise the validator flags the answer for
+            # merely repeating the verb used by the prompt.
+            _compile(r"\bteoria\s+da\s+ponderacao\b"),
             _compile(r"\bproporcionalidade\b"),
             _compile(r"\brazoabilidade\b"),
         ],
@@ -135,7 +139,11 @@ _CONTROLLED_SCOPE_TERMS: list[tuple[str, list[Pattern[str]]]] = [
             _compile(r"\bresponsabilidade\s+estatal\b"),
             _compile(r"\bresponsabilidade\s+objetiva\s+do\s+estado\b"),
             _compile(r"\bfazenda\s+publica\b"),
-            _compile(r"\bprocuradoria\b"),
+            # `\bprocuradoria\b` saiu daqui. É nome de instituição, não regime
+            # jurídico: qualquer caso hipotético que envolva ente público a
+            # menciona naturalmente, e inventar o caso é a tarefa. Numa execução
+            # real ela sozinha gerou duas reprovações bloqueantes numa questão
+            # sem defeito algum.
         ],
     ),
     (
@@ -173,7 +181,19 @@ def _is_supported(label: str, matches: Iterable[str], support_text: str) -> bool
 
 
 def _section_severity(section: str) -> str:
-    if section.startswith("texto_apoio") or section.startswith("pergunta_"):
+    """
+    Onde a extrapolação é defeito, e onde é a tarefa sendo executada.
+
+    Só as **perguntas** bloqueiam. Cobrar do candidato um regime jurídico que a
+    fonte não sustenta é exatamente o defeito que este validador existe para
+    pegar: cobrança ampla com fonte estreita.
+
+    O `texto_apoio` deixou de bloquear. Ele narra um caso hipotético — precisa
+    de personagens, órgãos, prazos e valores que não estão em acórdão nenhum.
+    Tratar isso como extrapolação reprovava questão boa pela narrativa, não
+    pela cobrança, e reprovação errada ensina a ignorar o gate.
+    """
+    if section.startswith("pergunta_"):
         return "bloqueante"
     return "warning"
 
@@ -204,20 +224,53 @@ def validar_escopo_documental(
     padrao_resposta: str,
     quesitos_especificos: Iterable[Any],
     referencias_rag: ReferenciasRAGCollection | None,
+    jurisprudencia: Iterable[Any] | None = None,
+    legislacao: Iterable[dict] | None = None,
 ) -> DocumentScopeValidationResult:
     """
     Valida se o output extrapola o conteúdo documental recuperado.
 
     A validação é propositalmente simples: procura termos jurídicos de alto
-    risco no output e confirma se o mesmo termo aparece no material RAG.
+    risco no output e confirma se o mesmo termo aparece no material recuperado.
+
+    O lastro é a soma de **todas** as fontes da execução, não só o corpus
+    vetorial: os acórdãos trazidos das fontes oficiais e o texto dos
+    dispositivos conferidos entram junto. Sem isso, desde que a questão passou
+    a nascer do julgado recuperado, o próprio material que a fundamenta seria
+    contado como extrapolação — o validador reprovaria justamente a questão
+    bem ancorada.
     """
     result = DocumentScopeValidationResult()
-    support_text = _normalize(
+
+    partes = [
         "\n".join(
-            ref.conteudo_recuperado or ""
-            for ref in (referencias_rag.referencias if referencias_rag else [])
+            str(value or "")
+            for value in (
+                ref.documento_nome,
+                ref.documento_fonte,
+                ref.tribunal,
+                ref.referencia_caso,
+                ref.conteudo_recuperado,
+            )
         )
+        for ref in (referencias_rag.referencias if referencias_rag else [])
+    ]
+    partes.extend(
+        "\n".join(
+            str(value or "")
+            for value in (
+                getattr(item, "title", ""),
+                getattr(item, "tribunal", ""),
+                getattr(item, "process_number", ""),
+                getattr(item, "evidence_id", ""),
+                getattr(item, "full_text", ""),
+            )
+        )
+        for item in (jurisprudencia or [])
     )
+    partes.extend(str(norma.get("texto") or "") for norma in (legislacao or []))
+
+    support_text = _normalize("\n".join(partes))
     if not support_text.strip():
         return result
 

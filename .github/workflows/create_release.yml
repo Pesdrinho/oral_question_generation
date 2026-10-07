@@ -18,7 +18,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # 2. Gerar metadados da imagem Docker (tags, labels)
+      # 2. Login no Docker Hub (usando secrets do repositório)
+      #
+      # Vem antes do buildx de propósito. Quando o login ficava depois, o
+      # builder era criado sem credencial e resolvia a imagem base de forma
+      # anônima — e o limite anônimo do Docker Hub é por IP, compartilhado
+      # entre todos os runners do GitHub. Resultado: `429 Too Many Requests`
+      # ao puxar python:3.11-slim, sem relação alguma com o commit.
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # 3. Gerar metadados da imagem Docker (tags, labels)
       - name: Docker meta
         id: meta
         uses: docker/metadata-action@v5
@@ -29,16 +42,9 @@ jobs:
             type=sha,prefix=sha- # Tag com o hash do commit (ex: sha-a1b2c3d)
             type=raw,value=latest
 
-      # 3. Configurar Docker Buildx (necessário para cache GHA e multi-stage)
+      # 4. Configurar Docker Buildx (necessário para cache GHA e multi-stage)
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
-
-      # 4. Login no Docker Hub (usando secrets do repositório)
-      - name: Login to Docker Hub
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       # 5. Construir e enviar a imagem Docker para o Docker Hub
       - name: Build and push Docker image

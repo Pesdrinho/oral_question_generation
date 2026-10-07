@@ -30,6 +30,197 @@ MATERIAS = {
 MATERIAS_OPCOES = list(MATERIAS.keys())
 
 # ===================================================================================================== #
+#                        VOCABULÁRIO POR MATÉRIA — FILTRO DE JURISPRUDÊNCIA                             #
+# ===================================================================================================== #
+#
+# Termos que caracterizam cada matéria no texto de um acórdão.
+#
+# A API do jurisprudencias.ai não tem filtro de assunto — aceita apenas `q`,
+# `page` e faixas de data. Sem uma trava nossa, uma busca de Direito
+# Constitucional pode devolver acórdão penal, e a questão nasce ancorada na
+# matéria errada.
+#
+# Comparação sem acento e em minúsculas, por substring: `constitucional` casa
+# "CONSTITUCIONAL" e "inconstitucionalidade". A sobreposição entre matérias é
+# tolerada de propósito — o filtro existe para barrar o acórdão claramente de
+# outra matéria, não para classificar com precisão o que está na fronteira.
+#
+# Ao acrescentar uma matéria em MATERIAS, acrescente os termos aqui: sem
+# entrada, o filtro deixa passar tudo (ver `termos_da_materia`).
+TERMOS_POR_MATERIA: dict[str, tuple[str, ...]] = {
+    "Direito Constitucional": (
+        "constitucional",
+        "constituicao",
+        "direitos fundamentais",
+        "adi",
+        "adpf",
+        "adc",
+        "repercussao geral",
+        "clausula petrea",
+        "controle de constitucionalidade",
+        "federativ",
+        "mandado de injuncao",
+    ),
+    "Direito Administrativo": (
+        "administrativ",
+        "servidor publico",
+        "licitac",
+        "improbidade",
+        "concurso publico",
+        "poder de policia",
+        "concessao",
+        "desapropriac",
+        "agente publico",
+        "erario",
+    ),
+    "Direito Processual Civil": (
+        "processual civil",
+        "codigo de processo civil",
+        "cpc",
+        "coisa julgada",
+        "litisconsorcio",
+        "tutela provisoria",
+        "cumprimento de sentenca",
+        "agravo de instrumento",
+        "competencia",
+        "peticao inicial",
+    ),
+    "Direito Tributário": (
+        "tributar",
+        "imposto",
+        "icms",
+        "iss",
+        "ipi",
+        "iptu",
+        "contribuicao social",
+        "credito tributario",
+        "lancamento",
+        "isencao",
+        "fisco",
+    ),
+    "Direito Penal": (
+        "penal",
+        "crime",
+        "dosimetria",
+        "pena",
+        "tipicidade",
+        "dolo",
+        "homicidio",
+        "furto",
+        "roubo",
+        "delito",
+        "reu",
+    ),
+    "Direito Financeiro": (
+        "financeir",
+        "orcament",
+        "responsabilidade fiscal",
+        "precatorio",
+        "despesa publica",
+        "receita publica",
+        "credito adicional",
+    ),
+    "Direito Ambiental": (
+        "ambiental",
+        "meio ambiente",
+        "licenciamento ambiental",
+        "dano ambiental",
+        "area de preservacao",
+        "poluic",
+        "reserva legal",
+        "unidade de conservacao",
+    ),
+    "Direito Civil": (
+        "civil",
+        "contrato",
+        "responsabilidade civil",
+        "posse",
+        "propriedade",
+        "usucapiao",
+        "sucessao",
+        "familia",
+        "dano moral",
+        "obrigac",
+    ),
+    "Direito do Trabalho": (
+        "trabalh",
+        "clt",
+        "empregado",
+        "empregador",
+        "vinculo empregaticio",
+        "salario",
+        "jornada",
+        "rescisao",
+        "verbas rescisorias",
+    ),
+    "Direito Processual do Trabalho": (
+        "processual do trabalho",
+        "reclamacao trabalhista",
+        "justica do trabalho",
+        "execucao trabalhista",
+        "recurso ordinario",
+        "tst",
+    ),
+    "Direito Previdenciário": (
+        "previdenciar",
+        "inss",
+        "aposentadoria",
+        "beneficio previdenciario",
+        "auxilio-doenca",
+        "pensao por morte",
+        "salario de contribuicao",
+        "rgps",
+    ),
+    "Direito Urbanístico": (
+        "urbanistic",
+        "plano diretor",
+        "parcelamento do solo",
+        "zoneamento",
+        "estatuto da cidade",
+        "uso do solo",
+        "area urbana",
+    ),
+    "Direito Empresarial": (
+        "empresarial",
+        "falencia",
+        "recuperacao judicial",
+        "sociedade anonima",
+        "titulo de credito",
+        "propriedade industrial",
+        "marca",
+        "socio",
+    ),
+    "Direitos Difusos e Coletivos": (
+        "difuso",
+        "coletiv",
+        "acao civil publica",
+        "consumidor",
+        "codigo de defesa do consumidor",
+        "termo de ajustamento",
+        "interesse coletivo",
+    ),
+    "Direito Econômico": (
+        "economic",
+        "cade",
+        "concorrencia",
+        "ordem economica",
+        "cartel",
+        "regulac",
+        "agencia reguladora",
+        "abuso do poder economico",
+    ),
+    "Direito Agrário": (
+        "agrari",
+        "reforma agraria",
+        "imovel rural",
+        "incra",
+        "posse agraria",
+        "funcao social da propriedade rural",
+        "terra devoluta",
+    ),
+}
+
+# ===================================================================================================== #
 #                                    CONFIGURAÇÕES DE GERAÇÃO                                           #
 # ===================================================================================================== #
 

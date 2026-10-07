@@ -43,7 +43,7 @@ class GeradorQuesitosLLM:
         self.logger = logger or FlowLogger()
 
         # Usar configuração centralizada do llms.py
-        self.llm_config = get_llm("gemini_flash")
+        self.llm_config = get_llm("DEFAULT_QUESITOS_LLM")
         self.model = self.llm_config.model
         self.api_base = self.llm_config.base_url
         self.api_key = self.llm_config.api_key

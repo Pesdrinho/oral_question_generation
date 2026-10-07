@@ -52,6 +52,8 @@ def executar_fluxo_principal(flow_input: FlowInput) -> FlowOutput:
         resultado = flow_manager.executar_fluxo_completo(
             disciplina=flow_input.disciplina,
             request_id=f"{flow_input.environment}_{start_time.strftime('%Y%m%d_%H%M%S')}",
+            tema=flow_input.tema,
+            context_id=flow_input.context_id,
         )
 
         # Calcular tempo de execução
@@ -180,7 +182,12 @@ def _payload_para_flow_input(payload: dict[str, Any]) -> FlowInput:
     environment = payload.get("environment", "prod")
 
     # Criar FlowInput (numero_perguntas sempre fixo em 2)
-    return FlowInput(disciplina=disciplina, environment=environment)
+    return FlowInput(
+        disciplina=disciplina,
+        environment=environment,
+        tema=str(payload.get("tema") or ""),
+        context_id=str(payload.get("context_id") or ""),
+    )
 
 
 # ===================================================================================================== #

@@ -191,6 +191,21 @@ def _artigo_associado(texto: str, inicio: int, fim: int) -> str | None:
     return next((g for g in achado.groups() if g), None)
 
 
+def _preferir_com_artigo(achadas: list[CitacaoNorma]) -> list[CitacaoNorma]:
+    """
+    Descarta a menção sem artigo quando a mesma norma aparece com um.
+
+    Um texto jurídico cita a norma de passagem antes de invocar o dispositivo
+    ("...em especial a Constituição Federal... O artigo 5º, VI, da Constituição
+    Federal..."). Sem esta poda, a ficha sem artigo entra junto e a apuração de
+    vigência roda sem alvo — devolvendo `situacao: null` e deixando passar
+    dispositivo revogado, que é justamente o que a verificação existe para
+    impedir.
+    """
+    com_artigo = {(c.sigla, c.numero, c.ano) for c in achadas if c.artigo}
+    return [c for c in achadas if c.artigo or (c.sigla, c.numero, c.ano) not in com_artigo]
+
+
 def extrair_citacoes(texto: str, *, limite: int = 12) -> list[CitacaoNorma]:
     """
     Extrai as normas citadas num texto, na ordem em que aparecem.
@@ -223,13 +238,16 @@ def extrair_citacoes(texto: str, *, limite: int = 12) -> list[CitacaoNorma]:
                 rotulo=m.group(0).strip(),
             )
         )
-        if len(achadas) >= limite:
-            return achadas
 
-    if (m := _RE_CONSTITUICAO.search(texto)) is not None:
+    # `finditer`, não `search`: a Constituição é quase sempre mencionada mais de
+    # uma vez, e ficar só com a primeira ocorrência perdia o artigo quando a
+    # menção de abertura era genérica. As leis já varriam todas as ocorrências;
+    # este ramo era a exceção, e por isso só a CF chegava sem dispositivo.
+    for m in _RE_CONSTITUICAO.finditer(texto):
         artigo = _artigo_associado(texto, m.start(), m.end())
         chave = ("CON", None, 1988, artigo)
         if chave not in vistas:
+            vistas.add(chave)
             achadas.append(
                 CitacaoNorma(
                     sigla="CON",
@@ -241,7 +259,7 @@ def extrair_citacoes(texto: str, *, limite: int = 12) -> list[CitacaoNorma]:
                 )
             )
 
-    return achadas[:limite]
+    return _preferir_com_artigo(achadas)[:limite]
 
 
 def resolver_citacao(referencia: str) -> CitacaoNorma | None:

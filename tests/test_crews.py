@@ -10,6 +10,8 @@ import pytest
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../../")))
 
 # Imports locais
+from src.oral_question_generation.crews.answer_crew.answer_crew import AnswerCrew
+from src.oral_question_generation.crews.question_crew.question_crew import QuestionCrew
 from src.oral_question_generation.models import AnswerCrewOutput, QuestionCrewOutput
 
 
@@ -64,6 +66,12 @@ def _padrao_resposta_valido() -> str:
 
 
 class TestQuestionCrew:
+    def test_contexto_congelado_desabilita_tools_e_memoria(self):
+        crew = QuestionCrew(enable_tools=False)
+
+        assert crew.tools == []
+        assert crew.memory_enabled is False
+
     """Testes para a Question Crew."""
 
     @pytest.fixture
@@ -148,6 +156,12 @@ class TestQuestionCrew:
 
 
 class TestAnswerCrew:
+    def test_contexto_congelado_desabilita_tools_e_memoria(self):
+        crew = AnswerCrew(enable_tools=False)
+
+        assert crew.tools == []
+        assert crew.memory_enabled is False
+
     """Testes para a Answer Crew."""
 
     @pytest.fixture
