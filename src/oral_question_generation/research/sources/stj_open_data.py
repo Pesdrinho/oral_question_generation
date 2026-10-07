@@ -16,9 +16,13 @@ próximo passo natural quando o volume por acórdão precisar ser maior.
 
 from __future__ import annotations
 
+import io
 import re
+import unicodedata
+import zipfile
 from datetime import date, datetime
 from typing import Any
+from urllib.parse import parse_qs, urlparse
 
 from ...models.evidence import EvidenceItem
 from .base import FonteOficial
@@ -40,6 +44,105 @@ DATASETS_ESPELHOS = {
 }
 
 DATASET_INTEGRAS = "integras-de-decisoes-terminativas-e-acordaos-do-diario-da-justica"
+
+
+def _normalizar_identidade(valor: Any) -> str:
+    sem_acentos = "".join(
+        caractere
+        for caractere in unicodedata.normalize("NFKD", str(valor or ""))
+        if not unicodedata.combining(caractere)
+    )
+    return re.sub(r"[^a-z0-9]+", " ", sem_acentos.lower()).strip()
+
+
+def _digitos(valor: Any) -> str:
+    return re.sub(r"\D", "", str(valor or ""))
+
+
+def _numero_registro(item: EvidenceItem) -> str:
+    informado = _digitos(item.metadata.get("numero_registro"))
+    if informado:
+        return informado
+    if not item.official_url:
+        return ""
+    parametros = parse_qs(urlparse(item.official_url).query)
+    return _digitos((parametros.get("num_registro") or [""])[0])
+
+
+def localizar_metadado_integra(
+    registros: list[dict[str, Any]],
+    item: EvidenceItem,
+) -> dict[str, Any] | None:
+    """Localiza um único documento oficial que tenha a mesma identidade."""
+    numero_registro = _numero_registro(item)
+    numero_processo = _digitos(item.process_number)
+    data_publicacao = item.publication_date.isoformat() if item.publication_date else ""
+    relator = _normalizar_identidade(item.rapporteur)
+    tipo = _normalizar_identidade(item.metadata.get("process_type"))
+    tokens_tipo = {token for token in tipo.split() if len(token) > 2 and token != "no"}
+
+    correspondencias: list[dict[str, Any]] = []
+    for registro in registros:
+        registro_numero = _digitos(registro.get("numeroRegistro"))
+        registro_processo = _digitos(registro.get("processo"))
+        if numero_registro:
+            if registro_numero != numero_registro:
+                continue
+        elif numero_processo:
+            if registro_processo != numero_processo:
+                continue
+        else:
+            return None
+
+        if data_publicacao and str(registro.get("dataPublicacao") or "") != data_publicacao:
+            continue
+
+        relator_registro = _normalizar_identidade(registro.get("NM_MINISTRO"))
+        if (
+            relator
+            and relator_registro
+            and not (relator in relator_registro or relator_registro in relator)
+        ):
+            continue
+
+        # `numeroRegistro` identifica o documento, não apenas o processo. A
+        # classe do agregador pode vir por extenso enquanto o dataset usa sigla
+        # (`Agravo Interno` × `AgInt`), então ela só serve para desambiguar o
+        # fallback por número de processo.
+        if not numero_registro and tokens_tipo:
+            descricao = _normalizar_identidade(
+                f"{registro.get('recurso') or ''} {registro.get('processo') or ''}"
+            )
+            if not tokens_tipo.issubset(set(descricao.split())):
+                continue
+
+        if registro.get("SeqDocumento") is not None:
+            correspondencias.append(registro)
+
+    return correspondencias[0] if len(correspondencias) == 1 else None
+
+
+def extrair_texto_integra(conteudo_zip: bytes, seq_documento: Any) -> str:
+    """Extrai do ZIP diário somente o TXT identificado pelos metadados."""
+    nome_esperado = f"{seq_documento}.txt"
+    try:
+        with zipfile.ZipFile(io.BytesIO(conteudo_zip)) as arquivo:
+            alvo = next(
+                (nome for nome in arquivo.namelist() if nome.rsplit("/", 1)[-1] == nome_esperado),
+                None,
+            )
+            if alvo is None:
+                return ""
+            bruto = arquivo.read(alvo)
+    except (OSError, zipfile.BadZipFile):
+        return ""
+
+    for codificacao in ("utf-8", "latin-1"):
+        try:
+            return bruto.decode(codificacao).strip()
+        except UnicodeDecodeError:
+            continue
+    return ""
 
 
 def _para_data(valor: Any) -> date | None:
@@ -218,3 +321,86 @@ class STJOpenDataClient(FonteOficial):
         pontuados.sort(key=lambda x: -x[0])
 
         return [espelho_para_evidencia(e, discipline) for _p, e in pontuados[:limite]]
+
+    async def consultar_inteiro_teor(
+        self,
+        item: EvidenceItem,
+        *,
+        discipline: str | None = None,
+    ) -> EvidenceItem:
+        """Recupera a íntegra do mesmo documento, sem busca temática substitutiva."""
+        if (item.tribunal or "").upper() != "STJ" or item.publication_date is None:
+            self.exigir_resultados(
+                [],
+                fonte=self.nome,
+                consulta=item.process_number or item.title,
+            )
+
+        recursos = await self.listar_recursos(DATASET_INTEGRAS)
+        sufixo = item.publication_date.strftime("%Y%m%d")
+        recurso_metadados = next(
+            (r for r in recursos if (r.get("name") or "") == f"metadados{sufixo}"),
+            None,
+        )
+        recurso_textos = next(
+            (r for r in recursos if (r.get("name") or "") == f"{sufixo}.zip"),
+            None,
+        )
+        if not recurso_metadados or not recurso_textos:
+            self.exigir_resultados(
+                [],
+                fonte=self.nome,
+                consulta=f"íntegra de {item.process_number or item.title}",
+            )
+
+        dados = await self.obter_json(
+            recurso_metadados["url"],
+            descricao=f"metadados de íntegras {sufixo}",
+        )
+        registros = dados if isinstance(dados, list) else []
+        metadado = localizar_metadado_integra(registros, item)
+        if metadado is None:
+            self.exigir_resultados(
+                [],
+                fonte=self.nome,
+                consulta=f"documento exato {item.process_number or item.title}",
+            )
+
+        resposta = await self.requisitar(
+            "GET",
+            recurso_textos["url"],
+            descricao=f"textos de íntegras {sufixo}",
+        )
+        texto = extrair_texto_integra(resposta.content, metadado["SeqDocumento"])
+        if not texto:
+            self.exigir_resultados(
+                [],
+                fonte=self.nome,
+                consulta=f"SeqDocumento {metadado['SeqDocumento']}",
+            )
+
+        numero_registro = _digitos(metadado.get("numeroRegistro"))
+        return EvidenceItem(
+            evidence_id=f"STJ:{numero_registro}:{metadado['SeqDocumento']}",
+            source_type="judgment",
+            authority_level="official_primary",
+            verification_status="content_verified",
+            title=item.title,
+            full_text=texto,
+            official_url=item.official_url or "https://dadosabertos.web.stj.jus.br/",
+            tribunal="STJ",
+            process_number=item.process_number,
+            decision_date=item.decision_date,
+            publication_date=item.publication_date,
+            judging_body=item.judging_body,
+            rapporteur=str(metadado.get("NM_MINISTRO") or item.rapporteur or "") or None,
+            discipline=discipline or item.discipline,
+            metadata={
+                **item.metadata,
+                "numero_registro": numero_registro,
+                "seq_documento": metadado["SeqDocumento"],
+                "tipo_documento_stj": metadado.get("tipoDocumento"),
+                "fonte": "stj_dados_abertos_integras",
+                "evidence_id_descoberta": item.evidence_id,
+            },
+        )

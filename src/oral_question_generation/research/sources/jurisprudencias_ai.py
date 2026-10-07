@@ -427,8 +427,13 @@ class JurisprudenciasAIClient(FonteOficial):
         consulta: str,
         *,
         tribunal: str = TRIBUNAL_PADRAO,
-        limite: int = 5,
+        limite: int = 10,
+        pagina: int = 0,
+        ordenar_por: str = "publication_date",
         pub_desde: str | None = None,
+        pub_ate: str | None = None,
+        julgamento_desde: str | None = None,
+        julgamento_ate: str | None = None,
         discipline: str | None = None,
     ) -> list[EvidenceItem]:
         """
@@ -445,13 +450,31 @@ class JurisprudenciasAIClient(FonteOficial):
         if not consulta:
             raise ValueError("consulta vazia para jurisprudencias.ai")
 
-        filtro = _filtro_disciplina(discipline)
-        q = f"{filtro} {consulta}".strip() if filtro else consulta
-        params: dict[str, Any] = {"q": q}
+        # A consulta já é formulada para o ponto jurídico concreto. Acrescentar
+        # um grande OR por disciplina dilui o recorte e torna a auditoria do que
+        # foi efetivamente pesquisado pouco transparente.
+        q = consulta
+        if ordenar_por not in {"publication_date", "trial_date"}:
+            raise ValueError(f"ordenação inválida para jurisprudencias.ai: {ordenar_por!r}")
+
+        params: dict[str, Any] = {
+            "q": q,
+            "page": max(0, pagina),
+            "sort_by": ordenar_por,
+        }
         if pub_desde:
             params["pub_from"] = pub_desde
+        if pub_ate:
+            params["pub_to"] = pub_ate
+        if julgamento_desde:
+            params["trial_from"] = julgamento_desde
+        if julgamento_ate:
+            params["trial_to"] = julgamento_ate
 
-        chave = f"busca:{tribunal}:{q}:{pub_desde or ''}"
+        chave = (
+            f"busca:{tribunal}:{q}:{pagina}:{ordenar_por}:"
+            f"{pub_desde or ''}:{pub_ate or ''}:{julgamento_desde or ''}:{julgamento_ate or ''}"
+        )
         if (cache := self._ler_cache_valido(chave)) is not None:
             decisoes = cache
         else:
