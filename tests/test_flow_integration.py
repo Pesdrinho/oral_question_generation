@@ -304,56 +304,6 @@ class TestPesquisaNaoDerrubaAGeracao:
             estado.return_value = Mock(evidence_bundle=None)
             resultado = flow.pesquisar_e_verificar_fontes("Direito Civil")
 
-<<<<<<< Updated upstream
         assert resultado == "Direito Civil"
         flags.add_warning.assert_called_once()
         assert "STJ fora" in flags.add_warning.call_args[0][0]
-=======
-        flags.add_error.assert_called_once()
-
-    def test_ausencia_de_julgado_tem_erro_proprio(self):
-        """
-        O revisor precisa ler a causa, não um bloqueio genérico.
-
-        Sem essa distinção, uma matéria sem acórdão indexado e uma matéria sem
-        corpus vetorial produziam a mesma mensagem — e a segunda deixou de ser
-        motivo de bloqueio.
-        """
-        from src.oral_question_generation.context_preparer import (
-            GenerationContextPreparer,
-            JurisprudenciaNaoEncontradaError,
-        )
-        from src.oral_question_generation.models.generation_context import (
-            ContextReadiness,
-            GenerationContext,
-        )
-
-        flow = QuestaoFlow.__new__(QuestaoFlow)
-        flow.logger = Mock(spec=FlowLogger)
-        flow.execution_context = Mock()
-        flow.trace = ExecutionTrace()
-        flow.research_log = ResearchLog()
-        flow.execution_context.get_flags.return_value = Mock()
-        blocked = GenerationContext(
-            context_id="ctx-sem-julgado",
-            discipline="Direito Agrário",
-            research_query="função social da propriedade rural",
-            readiness=ContextReadiness(
-                ready=False,
-                checks={"rag_filtered_by_discipline": False, "jurisprudence_found": False},
-                reasons=["nenhum julgado utilizável foi recuperado das fontes oficiais"],
-            ),
-        )
-
-        with (
-            patch.dict(os.environ, {"USE_EVIDENCE_PIPELINE": "true"}),
-            patch.object(QuestaoFlow, "state", new_callable=PropertyMock) as estado,
-            patch.object(QuestaoFlow, "_formular_consulta_jurisprudencia", return_value="x"),
-            patch.object(GenerationContextPreparer, "prepare", return_value=blocked),
-        ):
-            estado.return_value = Mock(context_id="", tema="", evidence_bundle=None)
-            with pytest.raises(
-                JurisprudenciaNaoEncontradaError, match="Jurisprudência não encontrada"
-            ):
-                flow.pesquisar_e_verificar_fontes("Direito Agrário")
->>>>>>> Stashed changes

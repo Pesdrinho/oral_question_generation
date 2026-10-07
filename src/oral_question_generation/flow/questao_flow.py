@@ -7,11 +7,6 @@ from crewai.flow.flow import Flow, listen, start
 
 # Imports locais
 from ..config import MATERIAS, MATERIAS_OPCOES
-from ..context_preparer import (
-    ContextNotReadyError,
-    GenerationContextPreparer,
-    JurisprudenciaNaoEncontradaError,
-)
 from ..crews.answer_crew.answer_crew import AnswerCrew
 from ..crews.question_crew.question_crew import QuestionCrew
 from ..formatador_deterministico import formatar_questao_juridica_deterministicamente
