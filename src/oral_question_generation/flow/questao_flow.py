@@ -461,10 +461,6 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                     "Answer Crew", f"padrão de resposta com apenas {word_count} palavras"
                 )
 
-            # Garantia determinística: o padrão de resposta deve trazer a
-            # referência escrita do material usado como documento-âncora.
-            answer_output = self._garantir_referencia_ancora_no_padrao(answer_output)
-
         except EssentialStepFailedError:
             raise
 
@@ -1510,70 +1506,6 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                         }
                     )
         return referencias
-
-    def _formatar_referencia_ancora_para_resposta(self) -> str:
-        """Monta bloco determinístico de fonte principal para o padrão de resposta."""
-        if not (self.state.documento_ancora_id or self.state.documento_ancora_titulo):
-            return ""
-
-        titulo = self.state.documento_ancora_titulo or self.state.documento_ancora_id
-        referencia = self.state.documento_ancora_referencia
-        secao = self.state.documento_ancora_secao
-        fonte = self.state.documento_ancora_fonte
-
-        partes = [f"Fonte principal: {titulo}"]
-        if referencia:
-            partes.append(f"Referência oficial: {referencia}")
-        if secao:
-            partes.append(f"Seção: {secao}")
-        if fonte:
-            partes.append(f"Origem: {fonte}")
-
-        refs_ancora = self._obter_referencias_documento_ancora()
-        trecho = ""
-        if refs_ancora:
-            conteudo = refs_ancora[0].get("content", "").strip()
-            if conteudo:
-                trecho = conteudo[:600] + ("..." if len(conteudo) > 600 else "")
-
-        linhas = [
-            "FONTE PRINCIPAL DE FUNDAMENTAÇÃO:",
-            "; ".join(partes) + ".",
-        ]
-        if trecho:
-            linhas.append(f"Trecho-base da fonte: [...] {trecho} [...]")
-
-        return "\n".join(linhas)
-
-    def _garantir_referencia_ancora_no_padrao(
-        self,
-        answer_output: AnswerCrewOutput | None,
-    ) -> AnswerCrewOutput | None:
-        """
-        Garante que o padrão de resposta contenha a referência escrita do
-        documento-âncora. Se a crew já citou a fonte, não altera o texto.
-        """
-        if not answer_output or not answer_output.padrao_resposta:
-            return answer_output
-
-        bloco = self._formatar_referencia_ancora_para_resposta()
-        if not bloco:
-            return answer_output
-
-        padrao = answer_output.padrao_resposta
-        referencias_candidatas = [
-            self.state.documento_ancora_titulo,
-            self.state.documento_ancora_referencia,
-            self.state.documento_ancora_fonte,
-        ]
-        ja_citado = any(
-            ref and ref.strip().lower() in padrao.lower() for ref in referencias_candidatas
-        )
-        if ja_citado:
-            return answer_output
-
-        answer_output.padrao_resposta = f"{padrao.rstrip()}\n\n{bloco}"
-        return answer_output
 
     # Os antigos `_create_fallback_question_output`, `_create_fallback_answer_output`,
     # `_gerar_padrao_personalizado` e `_gerar_padrao_disciplina` foram removidos.
