@@ -178,6 +178,8 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             )
             self.state.jurisprudencias_ai_debug = {
                 "query": relatorio.jurisprudencias_ai_query,
+                "roteamento": relatorio.jurisprudencias_ai_roteamento,
+                "tentativas": relatorio.jurisprudencias_ai_tentativas,
                 "itens": relatorio.jurisprudencias_ai_itens,
                 "erro": relatorio.jurisprudencias_ai_erro or None,
             }
@@ -1106,9 +1108,12 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             f"concurso público na disciplina: {disciplina}.\n\n"
             "Escreva UMA consulta de busca para um acervo de acórdãos brasileiros.\n"
             "Regras:\n"
-            "- 3 a 7 palavras, na linguagem do acórdão (termos do instituto jurídico);\n"
+            "- use uma expressão técnica central de 2 a 4 palavras entre aspas;\n"
+            "- acrescente 1 ou 2 termos que identifiquem o ponto controvertido;\n"
+            "- prefira 3 a 6 palavras de conteúdo, na linguagem do acórdão;\n"
             "- escolha um ponto controvertido concreto e atual da disciplina;\n"
-            "- sem nomes de tribunal, sem datas, sem operadores, sem aspas;\n"
+            "- sem nomes de tribunal, datas, explicações ou operadores OR/NOT;\n"
+            '- exemplo de formato: "poder constituinte derivado" previdência;\n'
             "- responda APENAS com a consulta, sem explicação.\n\n"
             "Consulta:"
         )
@@ -1116,9 +1121,19 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         try:
             resposta = get_llm("gemini_flash").call([{"role": "user", "content": instrucao}])
             consulta = " ".join(str(resposta).strip().splitlines()[0].split())
-            consulta = consulta.strip().strip('"').strip("'").strip(".")
+            consulta = consulta.strip().strip(".")
             # Um modelo que devolve um parágrafo não formulou uma consulta.
             if 3 <= len(consulta.split()) <= 14:
+                from ..research.jurisprudence_ranking import planejar_consultas
+
+                consultas_planejadas = planejar_consultas(consulta)
+                if len(consultas_planejadas) > 1:
+                    original = consulta
+                    consulta = consultas_planejadas[-1]
+                    self.logger.info(
+                        "🧹 Consulta de jurisprudência normalizada antes da busca: "
+                        f"'{original}' → '{consulta}'"
+                    )
                 self.logger.info(f"🧠 Consulta de jurisprudência formulada: '{consulta}'")
                 return consulta
             self.logger.warning(

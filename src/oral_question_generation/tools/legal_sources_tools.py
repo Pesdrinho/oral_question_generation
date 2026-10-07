@@ -41,6 +41,7 @@ except ImportError:  # pragma: no cover - ambiente sem crewai
 
 from ..log_utils.research_logger import ResearchLog
 from ..models.evidence import EvidenceItem
+from ..research.jurisprudence_ranking import rotear_tribunais
 from ..research.sources.jurisprudencias_ai import JurisprudenciasAIClient
 from ..research.sources.planalto import PlanaltoClient
 from ..research.sources.senado_legis import (
@@ -49,6 +50,7 @@ from ..research.sources.senado_legis import (
     resolver_citacao,
 )
 from .exceptions import SourceEmptyError, SourceError
+from .resilient_tools import get_tool_context
 
 logger = logging.getLogger("oral_question_generation.research")
 
@@ -183,6 +185,14 @@ def formatar_norma(dados: dict[str, Any]) -> str:
 # ------------------------------------------------------------------ consultas
 
 
+def resolver_tribunal_da_busca(consulta: str, tribunal: str, disciplina: str) -> str:
+    """Resolve `auto` pelo roteador comum e preserva override explícito."""
+    solicitado = (tribunal or "auto").strip().lower()
+    if solicitado != "auto":
+        return solicitado
+    return rotear_tribunais(disciplina, consulta).primario
+
+
 async def _consultar_jurisprudencia(
     consulta: str, tribunal: str, limite: int, disciplina: str
 ) -> list[EvidenceItem]:
@@ -276,10 +286,11 @@ class BuscaJurisprudenciaInput(BaseModel):
         )
     )
     tribunal: str = Field(
-        default="stj",
+        default="auto",
         description=(
-            "Sigla minúscula do tribunal: stj, stf, tst, trf3, trf4, tjmg, tjpr, "
-            "tjrj, tjce, tjgo, tjma, tjmt. Use stj ou stf salvo pedido diverso."
+            "Use 'auto' para escolher por competência jurídica ou informe uma sigla "
+            "minúscula: stj, stf, tst, trf3, trf4, tjmg, tjpr, tjrj, tjce, "
+            "tjgo, tjma, tjmt. Tribunal explícito prevalece sobre o roteamento."
         ),
     )
 
@@ -314,7 +325,7 @@ if CREWAI_AVAILABLE:
         max_calls: int = 2
         _chamadas: int = 0
 
-        def _run(self, consulta: str, tribunal: str = "stj") -> str:
+        def _run(self, consulta: str, tribunal: str = "auto") -> str:
             if self._chamadas >= self.max_calls:
                 return (
                     f"Limite de {self.max_calls} buscas de jurisprudência atingido. "
@@ -322,10 +333,13 @@ if CREWAI_AVAILABLE:
                 )
             self._chamadas += 1
 
-            tribunal = (tribunal or "stj").strip().lower()
+            disciplina = str(get_tool_context().get("disciplina_atual") or "")
+            tribunal = resolver_tribunal_da_busca(consulta, tribunal, disciplina)
             with _LOG.chamada("jurisprudencia", f"{tribunal}: {consulta}") as registro:
                 try:
-                    itens = executar_async(_consultar_jurisprudencia(consulta, tribunal, 5, ""))
+                    itens = executar_async(
+                        _consultar_jurisprudencia(consulta, tribunal, 5, disciplina)
+                    )
                 except SourceError as e:
                     registro.falhar(e.detail or str(e))
                     return _aviso_fonte("A busca de jurisprudência", consulta, e.detail or str(e))
