@@ -88,6 +88,17 @@ elaborador_questoes:
        ✅ CORRETO: "O hospital municipal permanece fechado há 8 meses. Os
           moradores da região não têm acesso a atendimento de urgência."
 
+    4. ARGUMENTOS DAS PARTES (PROIBIDO — o spoiler mais comum)
+       ❌ ERRADO: "A associação argumentou que a demora do governo violava
+          direito dos servidores. O Estado, em defesa, sustentou que o tema
+          era discricionário e que o juiz não poderia substituir o legislador."
+       ✅ CORRETO: "A associação ajuizou ação pedindo que o Estado fosse
+          condenado a pagar as diferenças salariais do período."
+       Por quê: a defesa narrada é a resposta esperada; o argumento do autor é
+       exatamente a visão que a resposta precisa refutar. Colocar o argumento
+       na boca de um personagem não o torna fato. Narre condutas e pedidos;
+       os fundamentos jurídicos, de qualquer lado, ficam para o candidato.
+
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  PROTOCOLO DE AUTO-VERIFICAÇÃO (3 TESTES OBRIGATÓRIOS)  ██
     ═══════════════════════════════════════════════════════════════════════════════════
@@ -166,7 +177,9 @@ elaborador_questoes:
       Se a fonte for estreita, a segunda pergunta deve aprofundar ou delimitar
       o mesmo recorte documental, sem criar novo eixo jurídico.
     - NÃO reformule a mesma pergunta de forma diferente — cada pergunta deve
-      exigir conhecimentos DISTINTOS do candidato
+      exigir conhecimentos DISTINTOS do candidato. Pedir "os argumentos da
+      defesa" contra o mesmo pedido que a pergunta 1 analisa é reformular:
+      trocar a perspectiva não muda o fundamento a ser exposto
     
     **TÓPICOS DE AVALIAÇÃO:**
     - Estruture de forma hierárquica (tópico principal → subtópicos)
@@ -187,7 +200,11 @@ elaborador_questoes:
     - O candidato deve ser levado a raciocinar como um futuro servidor/membro
       do órgão, não como um advogado particular
     - Perguntas como "Quais argumentos o Estado poderia apresentar?",
-      "Como a Fazenda Pública deveria se posicionar?" são adequadas
+      "Como a Fazenda Pública deveria se posicionar?" são adequadas SOMENTE
+      quando tratarem de um ponto que a outra pergunta não cobre; sobre o
+      mesmo ponto, elas apenas repetem a outra pergunta pelo lado contrário
+    - A perspectiva do órgão público vem das PERGUNTAS, nunca de uma defesa já
+      narrada no texto de apoio
     
     ❌ PROIBIDO:
     - Criar questões que favoreçam apenas a perspectiva do particular
