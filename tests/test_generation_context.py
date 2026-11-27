@@ -179,6 +179,55 @@ def test_materia_sem_corpus_indexado_gera_com_jurisprudencia(tmp_path):
 
 
 @pytest.mark.unit
+def test_rag_fora_do_ar_nao_bloqueia_quando_ha_jurisprudencia(tmp_path):
+    """
+    Regressão (prod, 27/11/2026): o PostgREST do Supabase caiu, a busca vetorial
+    passou a falhar com "name resolution failed" e toda geração foi bloqueada
+    antes de qualquer crew — embora o acórdão já estivesse recuperado.
+
+    A falha continua registrada no tool result, para auditoria; só deixa de
+    barrar a geração.
+    """
+    from postgrest.exceptions import APIError
+
+    rag_tool = Mock()
+    rag_tool._last_results = []
+    rag_tool._run.side_effect = APIError(
+        {"message": "name resolution failed", "code": None, "hint": None, "details": None}
+    )
+    query = "cláusula não concorrência limitação temporal"
+    report = RelatorioPesquisa(
+        consulta=query,
+        discipline="Direito Civil",
+        itens=[_judgment("Direito Civil")],
+        bloco=BlocoPesquisa(titulo="PESQUISA"),
+    )
+
+    def finish_coroutine(coroutine):
+        coroutine.close()
+        return report
+
+    with (
+        patch(
+            "src.oral_question_generation.context_preparer.SupabaseVectorTool",
+            return_value=rag_tool,
+        ),
+        patch(
+            "src.oral_question_generation.context_preparer.executar_async",
+            side_effect=finish_coroutine,
+        ),
+    ):
+        context = GenerationContextPreparer(ContextStore(tmp_path)).prepare(
+            "Direito Civil", research_query=query
+        )
+
+    assert context.readiness.ready is True
+    rag = next(r for r in context.tool_results if r.tool == "supabase_rag")
+    assert rag.status == "failed"
+    assert "name resolution failed" in (rag.error or "")
+
+
+@pytest.mark.unit
 def test_sem_julgado_o_contexto_e_bloqueado(tmp_path):
     """Sem acórdão não há do que partir, e o motivo precisa dizer isso."""
     result = _rag_result()
