@@ -1,12 +1,17 @@
 # 1. Imagem base
 #
-# Espelho da AWS para a imagem oficial `python:3.11-slim`, e não o Docker Hub
-# direto. O Hub limita pulls por IP, e o IP dos runners do GitHub é
-# compartilhado entre muitos projetos: o build passou a falhar com
-# `429 Too Many Requests` ao resolver a imagem base, sem relação com o commit.
-# O ECR Public serve as mesmas Docker Official Images sem esse limite.
+# Espelho da imagem oficial `python:3.11-slim`, e não o Docker Hub direto. O
+# Hub limita pulls por IP, e o IP dos runners do GitHub é compartilhado entre
+# muitos projetos: o build falhava com `429 Too Many Requests` ao resolver a
+# imagem base, sem relação com o commit.
+#
+# O primeiro espelho foi o ECR Public (`public.ecr.aws/docker/library/...`),
+# que em 27/11/2026 passou a responder `429 Data limit exceeded` aos runners —
+# a cota anônima dele também é por IP. O espelho do Google serve as mesmas
+# Docker Official Images (digest idêntico ao do ECR na troca) e é o que o
+# próprio GitHub Actions usa como mirror do Hub.
 # Para voltar ao Hub, basta `FROM python:3.11-slim`.
-FROM public.ecr.aws/docker/library/python:3.11-slim
+FROM mirror.gcr.io/library/python:3.11-slim
 
 # Instalar dependências de sistema
 RUN apt-get update && apt-get install -y \
