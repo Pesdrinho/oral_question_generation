@@ -36,6 +36,26 @@ def _rag_result(discipline: str = "Direito Civil") -> dict:
     }
 
 
+def _judgment(discipline: str = "Direito Civil") -> EvidenceItem:
+    """Acórdão aderente à matéria e ao tema — o insumo sem o qual não se gera."""
+    return EvidenceItem(
+        evidence_id="JURISAI:STJ:REsp 2.185.015",
+        source_type="judgment",
+        authority_level="secondary",
+        verification_status="content_verified",
+        title="Cláusula de não concorrência em contrato empresarial",
+        full_text=" ".join(
+            [
+                "A cláusula de não concorrência inserida no contrato exige limitação "
+                "temporal e espacial para ser válida."
+            ]
+            * 20
+        ),
+        discipline=discipline,
+        metadata={"fonte": "jurisprudencias_ai"},
+    )
+
+
 def _report(result: dict, discipline: str = "Direito Civil") -> RelatorioPesquisa:
     block = BlocoPesquisa(
         titulo="PESQUISA",
@@ -51,7 +71,7 @@ def _report(result: dict, discipline: str = "Direito Civil") -> RelatorioPesquis
     return RelatorioPesquisa(
         consulta="cláusula não concorrência limitação temporal",
         discipline=discipline,
-        itens=[chunk_para_evidencia(result, discipline)],
+        itens=[chunk_para_evidencia(result, discipline), _judgment(discipline)],
         fontes_consultadas=["corpus vetorial"],
         bloco=block,
     )
@@ -94,6 +114,155 @@ def test_preparacao_persiste_manifesto_pronto(tmp_path):
     persisted = store.get(context.context_id)
     assert persisted is not None
     assert persisted.context_hash == context.context_hash
+
+
+@pytest.mark.unit
+def test_materia_sem_corpus_indexado_gera_com_jurisprudencia(tmp_path):
+    """
+    Direito Agrário não tem um documento sequer no corpus vetorial.
+
+    Enquanto o RAG bloqueava, nenhuma questão dessas matérias nascia — mesmo
+    com acórdão recuperado das fontes oficiais, que é o insumo do qual a
+    questão de fato deriva.
+    """
+    rag_tool = Mock()
+    rag_tool._last_results = []
+    rag_tool._run.return_value = "ERRO: nenhum documento encontrado"
+    query = "funcao social da propriedade rural desapropriacao reforma agraria"
+    report = RelatorioPesquisa(
+        consulta=query,
+        discipline="Direito Agrário",
+        itens=[
+            EvidenceItem(
+                evidence_id="JURISAI:STJ:REsp 111111",
+                source_type="judgment",
+                authority_level="secondary",
+                verification_status="content_verified",
+                title="Desapropriação de imóvel rural para reforma agrária",
+                full_text=" ".join(
+                    [
+                        "O INCRA promoveu a desapropriação do imóvel rural que "
+                        "descumpria a função social da propriedade rural, no âmbito "
+                        "da reforma agrária."
+                    ]
+                    * 20
+                ),
+                discipline="Direito Agrário",
+                metadata={"fonte": "jurisprudencias_ai"},
+            )
+        ],
+        bloco=BlocoPesquisa(titulo="PESQUISA"),
+    )
+
+    def finish_coroutine(coroutine):
+        coroutine.close()
+        return report
+
+    with (
+        patch(
+            "src.oral_question_generation.context_preparer.SupabaseVectorTool",
+            return_value=rag_tool,
+        ),
+        patch(
+            "src.oral_question_generation.context_preparer.executar_async",
+            side_effect=finish_coroutine,
+        ),
+    ):
+        context = GenerationContextPreparer(ContextStore(tmp_path)).prepare(
+            "Direito Agrário", research_query=query
+        )
+
+    assert context.readiness.checks["rag_filtered_by_discipline"] is False
+    assert context.readiness.ready is True
+    assert context.anchor is not None
+    assert context.anchor.source_type == "judgment"
+
+
+@pytest.mark.unit
+def test_rag_fora_do_ar_nao_bloqueia_quando_ha_jurisprudencia(tmp_path):
+    """
+    Regressão (prod, 27/11/2026): o PostgREST do Supabase caiu, a busca vetorial
+    passou a falhar com "name resolution failed" e toda geração foi bloqueada
+    antes de qualquer crew — embora o acórdão já estivesse recuperado.
+
+    A falha continua registrada no tool result, para auditoria; só deixa de
+    barrar a geração.
+    """
+    from postgrest.exceptions import APIError
+
+    rag_tool = Mock()
+    rag_tool._last_results = []
+    rag_tool._run.side_effect = APIError(
+        {"message": "name resolution failed", "code": None, "hint": None, "details": None}
+    )
+    query = "cláusula não concorrência limitação temporal"
+    report = RelatorioPesquisa(
+        consulta=query,
+        discipline="Direito Civil",
+        itens=[_judgment("Direito Civil")],
+        bloco=BlocoPesquisa(titulo="PESQUISA"),
+    )
+
+    def finish_coroutine(coroutine):
+        coroutine.close()
+        return report
+
+    with (
+        patch(
+            "src.oral_question_generation.context_preparer.SupabaseVectorTool",
+            return_value=rag_tool,
+        ),
+        patch(
+            "src.oral_question_generation.context_preparer.executar_async",
+            side_effect=finish_coroutine,
+        ),
+    ):
+        context = GenerationContextPreparer(ContextStore(tmp_path)).prepare(
+            "Direito Civil", research_query=query
+        )
+
+    assert context.readiness.ready is True
+    rag = next(r for r in context.tool_results if r.tool == "supabase_rag")
+    assert rag.status == "failed"
+    assert "name resolution failed" in (rag.error or "")
+
+
+@pytest.mark.unit
+def test_sem_julgado_o_contexto_e_bloqueado(tmp_path):
+    """Sem acórdão não há do que partir, e o motivo precisa dizer isso."""
+    result = _rag_result()
+    rag_tool = Mock()
+    rag_tool._last_results = [result]
+    rag_tool._run.return_value = "DOCUMENTOS ENCONTRADOS"
+    report = RelatorioPesquisa(
+        consulta="cláusula não concorrência limitação temporal",
+        discipline="Direito Civil",
+        itens=[chunk_para_evidencia(result, "Direito Civil")],
+        bloco=BlocoPesquisa(titulo="PESQUISA"),
+    )
+
+    def finish_coroutine(coroutine):
+        coroutine.close()
+        return report
+
+    with (
+        patch(
+            "src.oral_question_generation.context_preparer.SupabaseVectorTool",
+            return_value=rag_tool,
+        ),
+        patch(
+            "src.oral_question_generation.context_preparer.executar_async",
+            side_effect=finish_coroutine,
+        ),
+    ):
+        context = GenerationContextPreparer(ContextStore(tmp_path)).prepare(
+            "Direito Civil",
+            research_query="cláusula não concorrência limitação temporal",
+        )
+
+    assert context.readiness.checks["jurisprudence_found"] is False
+    assert context.readiness.ready is False
+    assert any("julgado" in reason for reason in context.readiness.reasons)
 
 
 @pytest.mark.unit
@@ -263,7 +432,26 @@ def test_citacao_rag_recupera_texto_oficial_antes_da_geracao(tmp_path):
     report = RelatorioPesquisa(
         consulta=query,
         discipline="Direito Constitucional",
-        itens=[chunk_para_evidencia(rag_result, "Direito Constitucional")],
+        itens=[
+            chunk_para_evidencia(rag_result, "Direito Constitucional"),
+            EvidenceItem(
+                evidence_id="JURISAI:STF:ADI 000000",
+                source_type="judgment",
+                authority_level="secondary",
+                verification_status="content_verified",
+                title="Modulação de efeitos em controle de constitucionalidade",
+                full_text=" ".join(
+                    [
+                        "O Supremo modulou os efeitos da declaração de "
+                        "inconstitucionalidade em ADI, invocando segurança jurídica "
+                        "e excepcional interesse social."
+                    ]
+                    * 20
+                ),
+                discipline="Direito Constitucional",
+                metadata={"fonte": "jurisprudencias_ai"},
+            ),
+        ],
         bloco=BlocoPesquisa(titulo="PESQUISA"),
     )
     legislation = {

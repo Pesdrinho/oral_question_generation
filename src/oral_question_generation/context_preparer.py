@@ -48,14 +48,49 @@ _STOP_WORDS = {
     "processual",
 }
 
+# Checagens que ficam registradas para auditoria mas não bloqueiam a geração.
+#
+# `rag_filtered_by_discipline` saiu do bloqueio quando a jurisprudência e a
+# consulta a normas passaram a sustentar a questão sozinhas. O corpus vetorial
+# cobre poucas matérias — Direito Agrário não tem um único documento indexado —,
+# e exigir lastro dele reprovava, antes de qualquer crew rodar, disciplinas em
+# que o acórdão e o texto oficial da norma já estavam recuperados. O que ele
+# ainda faz, quando existe, é complementar: sugerir citações a verificar no
+# Senado e enriquecer o bundle.
+CHECAGENS_INFORMATIVAS = frozenset({"rag_filtered_by_discipline"})
+
 
 class ContextNotReadyError(RuntimeError):
     """A pesquisa terminou, mas não há contexto seguro para gerar."""
 
     def __init__(self, context: GenerationContext):
         self.context = context
+        super().__init__(self._mensagem(context))
+
+    @staticmethod
+    def _mensagem(context: GenerationContext) -> str:
         reasons = "; ".join(context.readiness.reasons) or "contexto sem lastro suficiente"
-        super().__init__(f"contexto '{context.context_id}' bloqueado: {reasons}")
+        return f"contexto '{context.context_id}' bloqueado: {reasons}"
+
+
+class JurisprudenciaNaoEncontradaError(ContextNotReadyError):
+    """
+    Nenhum julgado utilizável para a matéria e o tema pesquisados.
+
+    Erro próprio porque é a única ausência que realmente impede gerar: a
+    questão nasce do acórdão, e as normas citadas nele são buscadas em fonte
+    oficial. Sem julgado não há do que partir — enquanto a ausência de
+    lastro no corpus vetorial apenas retira um complemento.
+    """
+
+    @staticmethod
+    def _mensagem(context: GenerationContext) -> str:
+        detalhe = "; ".join(context.readiness.reasons)
+        return (
+            "Jurisprudência não encontrada para "
+            f"'{context.research_query}' (matéria: {context.discipline})"
+            f"{f': {detalhe}' if detalhe else ''}"
+        )
 
 
 def _normalize(value: str) -> str:
@@ -492,8 +527,12 @@ class GenerationContextPreparer:
             except EvidenceBuilderError as error:
                 official_error = str(error)
 
+        judgments_in_bundle = (
+            [item for item in bundle.items if item.source_type == "judgment"] if bundle else []
+        )
         checks = {
             "rag_filtered_by_discipline": bool(rag_accepted),
+            "jurisprudence_found": bool(judgments_in_bundle),
             "evidence_bundle_created": bundle is not None,
             "anchor_has_content": bool(bundle and bundle.anchor.full_text.strip()),
             "anchor_is_relevant": bool(bundle and _is_relevant(bundle.anchor, query)),
@@ -507,8 +546,8 @@ class GenerationContextPreparer:
             ),
         }
         reasons: list[str] = []
-        if not checks["rag_filtered_by_discipline"]:
-            reasons.append("RAG não retornou conteúdo com a disciplina solicitada")
+        if not checks["jurisprudence_found"]:
+            reasons.append("nenhum julgado utilizável foi recuperado das fontes oficiais")
         if not checks["evidence_bundle_created"]:
             reasons.append(official_error or "nenhum EvidenceBundle pôde ser construído")
         if bundle:
@@ -519,7 +558,13 @@ class GenerationContextPreparer:
         else:
             checks["sufficient_evidence"] = False
 
-        readiness = ContextReadiness(ready=all(checks.values()), checks=checks, reasons=reasons)
+        readiness = ContextReadiness(
+            ready=all(
+                aprovado for nome, aprovado in checks.items() if nome not in CHECAGENS_INFORMATIVAS
+            ),
+            checks=checks,
+            reasons=reasons,
+        )
         prompt_context = self._render_prompt_context(discipline, theme or query, bundle)
         manifest = self._render_manifest(
             discipline=discipline,
