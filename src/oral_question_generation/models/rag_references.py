@@ -6,6 +6,11 @@ from pydantic import BaseModel, Field
 
 from ..utils.document_classifier import detectar_tipo_documento
 
+# `source_type` do EvidenceItem (models/evidence.py) -> tipo usado na auditoria.
+# Só os dois que têm equivalente: corpus_chunk e secondary não dizem a natureza
+# jurídica e continuam passando pela heurística.
+_SOURCE_TYPE_PARA_TIPO = {"judgment": "jurisprudencia", "statute": "lei"}
+
 
 class ReferenciaRAG(BaseModel):
     """
@@ -119,6 +124,14 @@ class ReferenciasRAGCollection(BaseModel):
             )
             if tipo_por_identidade != "desconhecido":
                 tipo_documento = tipo_por_identidade
+            elif metadata.get("source_type") in _SOURCE_TYPE_PARA_TIPO:
+                # Itens do EvidenceBundle trazem o tipo já verificado na pesquisa.
+                # A heurística por título só conhece as siglas comuns (REsp, ADI…):
+                # sem isto, um acórdão de classe menos usual — Carta Rogatória,
+                # Homologação de Decisão Estrangeira — virava "documento", saía
+                # das fontes jurisprudenciais e o validador acusava a âncora de
+                # ignorada justamente quando a resposta a seguia (prod, 27/11/2026).
+                tipo_documento = _SOURCE_TYPE_PARA_TIPO[metadata["source_type"]]
 
             referencia = ReferenciaRAG(
                 documento_nome=metadata.get("titulo_caso")

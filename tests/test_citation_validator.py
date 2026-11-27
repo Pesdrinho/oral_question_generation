@@ -92,3 +92,62 @@ def test_lei_complementar_nao_configura_mistura_de_jurisprudencia():
     assert resultado.mistura_fontes is False
     assert resultado.fontes_jurisprudenciais_usadas == {"ADPF 123 - Linguagem neutra"}
     assert colecao.total == 0
+
+
+def test_ancora_de_classe_incomum_citada_na_resposta_e_respeitada():
+    """
+    Regressão (prod, 27/11/2026): a questão sobre a "CARTA ROGATÓRIA 22380" a
+    citava ao longo de toda a resposta, mas foi reprovada como "âncora ignorada".
+    A âncora era classificada como "documento" (sigla desconhecida pela
+    heurística), e o único julgado contado era outro acórdão do bundle que
+    verificou "CPC" por acaso.
+    """
+    refs = ReferenciasRAGCollection()
+    refs.adicionar_resultados(
+        "carta rogatória citação de magistrado",
+        [
+            {
+                # Como no inteiro teor real: o início é ementa narrativa, sem
+                # sigla que a heurística reconheça nos primeiros 500 caracteres.
+                "content": (
+                    "Cooperação jurídica internacional. Pedido de citação de "
+                    "magistrado brasileiro em ação pessoal no exterior. "
+                    * 8
+                    + "Art. 17 da LINDB. Tema 940 do STF. Código de Processo Civil."
+                ),
+                "similarity": 0.0,
+                "metadata": {
+                    "document_name": "CARTA ROGATÓRIA 22380",
+                    "source": "https://scon.stj.jus.br/SCON/pesquisar.jsp?livre=22380",
+                    "source_type": "judgment",
+                },
+            },
+            {
+                "content": "AgInt no RE nos EDcl no AREsp 714922. Desprovido, nos termos do CPC.",
+                "similarity": 0.0,
+                "metadata": {
+                    "document_name": (
+                        "AGRAVO INTERNO NO RECURSO EXTRAORDINÁRIO NOS EMBARGOS DE "
+                        "DIVERGÊNCIA EM AGRAVO EM RECURSO ESPECIAL 714922"
+                    ),
+                    "source_type": "judgment",
+                },
+            },
+        ],
+    )
+
+    resultado = verificar_citacoes(
+        "Conforme a Carta Rogatória 22380, o Art. 17 e o Tema 940 afastam o "
+        "exequatur; o Código de Processo Civil e o CPC regulam a cooperação.",
+        refs,
+    )
+    colecao = InaceitabilidadeColecao()
+    aplicar_flags_inaceitabilidade(
+        resultado,
+        colecao,
+        documento_ancora_titulo="CARTA ROGATÓRIA 22380",
+    )
+
+    assert resultado.tipos_fontes_usadas["CARTA ROGATÓRIA 22380"] == "jurisprudencia"
+    assert "CARTA ROGATÓRIA 22380" in resultado.fontes_jurisprudenciais_usadas
+    assert not colecao.tem_bloqueantes
