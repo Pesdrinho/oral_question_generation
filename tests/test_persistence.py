@@ -309,37 +309,81 @@ class TestMigrationRunner:
         with pytest.raises(migrate.BancoIndisponivel):
             migrate.BackendPostgREST(client).aplicadas()
 
-    @staticmethod
-    def _kong_error(status: int = 503):
-        """
-        O APIError exatamente como o postgrest-py o monta quando quem responde é
-        o Kong, e não o PostgREST: corpo sem code/hint/details, `code` numérico.
-        """
-        from types import SimpleNamespace
+    # As duas formas que o mesmo 503 do Kong assume, conforme a versão do
+    # postgrest-py. Ambas foram observadas em 27/11/2026: a primeira no .venv
+    # local (2.27), a segunda na imagem de produção (2.34.1).
+    ERROS_DO_KONG = {
+        # <= 2.27: o corpo falha na validação; vira mensagem genérica + status.
+        "postgrest_antigo": {
+            "message": "JSON could not be generated",
+            "code": 503,
+            "hint": "Refer to full message for details",
+            "details": 'b\'{"message":"name resolution failed"}\'',
+        },
+        # >= 2.28: o corpo valida (campos opcionais) e o status se perde.
+        "postgrest_recente": {
+            "message": "name resolution failed",
+            "code": None,
+            "hint": None,
+            "details": None,
+        },
+    }
 
-        from postgrest.exceptions import APIError, generate_default_error_message
+    @classmethod
+    def _kong_error(cls, forma: str = "postgrest_recente"):
+        from postgrest.exceptions import APIError
 
-        response = SimpleNamespace(
-            status_code=status, content=b'{"message":"name resolution failed"}'
-        )
-        return APIError(generate_default_error_message(response))
+        return APIError(dict(cls.ERROS_DO_KONG[forma]))
 
-    @pytest.mark.parametrize("status", [502, 503, 504])
-    def test_gateway_without_upstream_is_db_unavailable(self, status):
+    @pytest.mark.parametrize("forma", ["postgrest_antigo", "postgrest_recente"])
+    def test_gateway_without_upstream_is_db_unavailable(self, forma):
         """
         Regressão (prod, 27/11/2026): com o serviço `rest` do Supabase fora do ar,
         o Kong responde 503 "name resolution failed". O runner deixava o
         APIError escapar, saía com 1 e o entrypoint abortava o container.
+
+        A primeira correção só olhava o status HTTP e passou nos testes locais,
+        mas na imagem (postgrest-py mais novo) o erro chega sem status — por isso
+        as duas formas são cobertas aqui.
         """
         import db.migrate as migrate
 
         client = Mock()
-        client.rpc.return_value.execute.side_effect = self._kong_error(status)
+        client.rpc.return_value.execute.side_effect = self._kong_error(forma)
+        client.table.return_value.insert.return_value.execute.side_effect = self._kong_error(forma)
 
-        with pytest.raises(migrate.BancoIndisponivel, match=f"HTTP {status}"):
-            migrate.BackendPostgREST(client).verificar()
+        backend = migrate.BackendPostgREST(client)
+        with pytest.raises(migrate.BancoIndisponivel, match="gateway do Supabase"):
+            backend.verificar()
         with pytest.raises(migrate.BancoIndisponivel):
-            migrate.BackendPostgREST(client).executar("SELECT 1")
+            backend.executar("SELECT 1")
+        with pytest.raises(migrate.BancoIndisponivel):
+            backend.registrar("0001", "x", "abc")
+
+    def test_kong_error_from_installed_postgrest_is_db_unavailable(self):
+        """
+        Monta o erro pelo caminho real da biblioteca instalada (validação do corpo
+        do Kong), e não por dict escrito à mão — pega a próxima mudança de formato.
+        """
+        import httpx
+        from postgrest import exceptions as pe
+        from pydantic import ValidationError
+
+        import db.migrate as migrate
+
+        corpo = b'{"message":"name resolution failed"}'
+        try:
+            erro = pe.APIError(dict(pe.APIErrorFromJSON.model_validate_json(corpo)))
+        except ValidationError:
+            erro = pe.APIError(
+                pe.generate_default_error_message(httpx.Response(503, content=corpo))
+            )
+
+        client = Mock()
+        client.rpc.return_value.execute.side_effect = erro
+
+        with pytest.raises(migrate.BancoIndisponivel):
+            migrate.BackendPostgREST(client).verificar()
 
     def test_network_failure_is_db_unavailable(self):
         import httpx
