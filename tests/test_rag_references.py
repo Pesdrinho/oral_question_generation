@@ -239,6 +239,50 @@ class TestReferenciasRAGCollection:
 
         assert col.referencias[0].tipo_documento == "lei"
 
+    def test_julgado_do_bundle_com_classe_incomum_e_jurisprudencia(self):
+        """
+        Regressão (prod, 27/11/2026): a âncora "CARTA ROGATÓRIA 22380" virava
+        "documento" porque a heurística não conhece a sigla, e a questão foi
+        reprovada por "âncora ignorada" mesmo citando o julgado em toda resposta.
+        O source_type verificado na pesquisa tem de prevalecer.
+        """
+        col = ReferenciasRAGCollection()
+        col.adicionar_resultados(
+            "carta rogatória citação de magistrado",
+            [
+                {
+                    "content": "A Corte Especial denegou o exequatur à carta rogatória.",
+                    "similarity": 0.0,
+                    "metadata": {
+                        "document_name": "CARTA ROGATÓRIA 22380",
+                        "source": "https://scon.stj.jus.br/SCON/pesquisar.jsp?livre=22380",
+                        "source_type": "judgment",
+                    },
+                }
+            ],
+        )
+
+        assert col.referencias[0].tipo_documento == "jurisprudencia"
+
+    def test_source_type_nao_contradiz_identidade_reconhecida(self):
+        """O título reconhecível continua mandando; source_type só preenche lacuna."""
+        col = ReferenciasRAGCollection()
+        col.adicionar_resultados(
+            "liberdade religiosa",
+            [
+                {
+                    "content": "É inviolável a liberdade de consciência e de crença.",
+                    "similarity": 0.9,
+                    "metadata": {
+                        "document_name": "Constituição Federal — Art. 5º, VI",
+                        "source_type": "judgment",
+                    },
+                }
+            ],
+        )
+
+        assert col.referencias[0].tipo_documento == "lei"
+
     def test_adicionar_resultados_vazios(self):
         """Testa adição de consulta sem resultados."""
         col = ReferenciasRAGCollection()
