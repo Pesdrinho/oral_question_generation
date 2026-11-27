@@ -231,12 +231,26 @@ class BackendPostgREST:
 
     # Quando o upstream `rest` da stack do Supabase não está de pé, quem responde
     # é o Kong — 502/503/504 com corpo `{"message": ...}` fora do formato do
-    # PostgREST ("name resolution failed" = serviço ausente no DNS do Swarm). O
-    # postgrest-py não valida esse corpo e o embrulha num APIError de `code`
-    # numérico, sem nenhum PGRST00x. Sem esta classificação a queda virava
-    # traceback com exit 1, e o entrypoint abortava o container como se fosse
-    # migration quebrada — derrubando a API inteira em vez de subi-la degradada.
+    # PostgREST. Sem esta classificação a queda virava traceback com exit 1, e o
+    # entrypoint abortava o container como se fosse migration quebrada —
+    # derrubando a API inteira em vez de subi-la degradada.
+    #
+    # O status HTTP NÃO é sinal confiável: depende da versão do postgrest-py.
+    # Até a 2.27 o corpo do Kong falha na validação e vira APIError com
+    # `code=503`; da 2.28 em diante a validação passa (campos opcionais) e o
+    # APIError chega com `code=None` e só a mensagem. Por isso a classificação
+    # olha também as mensagens que o Kong emite quando não há upstream — e
+    # nenhuma delas pode vir de um erro de SQL, que o PostgREST sempre devolve
+    # com um código próprio.
     _GATEWAY_STATUSES = frozenset({"502", "503", "504"})
+    _MENSAGENS_GATEWAY = (
+        "name resolution failed",  # serviço ausente no DNS do Swarm
+        "failure to get a peer from the ring-balancer",
+        "an invalid response was received from the upstream server",
+        "the upstream server is timing out",
+        "upstream connect error",
+        "no healthy upstream",
+    )
 
     def __init__(self, client) -> None:
         self._client = client
@@ -248,12 +262,16 @@ class BackendPostgREST:
         if any(c in msg for c in cls._CODIGOS_INDISPONIVEL):
             return msg[:200]
 
-        status = str(getattr(exc, "code", ""))
-        if status in cls._GATEWAY_STATUSES:
-            detail = str(getattr(exc, "details", "") or "")[:120]
+        status = str(getattr(exc, "code", None) or "")
+        texto = " ".join(
+            str(getattr(exc, campo, None) or "") for campo in ("message", "details")
+        ).lower()
+        assinatura = next((m for m in cls._MENSAGENS_GATEWAY if m in texto), None)
+        if status in cls._GATEWAY_STATUSES or assinatura:
+            sinal = f"HTTP {status}" if status in cls._GATEWAY_STATUSES else assinatura
             return (
-                f"gateway do Supabase respondeu HTTP {status} ({detail}) — o serviço "
-                "PostgREST (`rest`) da stack do Supabase não está acessível. "
+                f"gateway do Supabase sem upstream ({sinal}) — o serviço PostgREST "
+                "(`rest`) da stack do Supabase não está acessível. "
                 "DATABASE_URL dispensa esse caminho"
             )
 
