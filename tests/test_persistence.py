@@ -312,15 +312,15 @@ class TestMigrationRunner:
     # As duas formas que o mesmo 503 do Kong assume, conforme a versão do
     # postgrest-py. Ambas foram observadas em 27/11/2026: a primeira no .venv
     # local (2.27), a segunda na imagem de produção (2.34.1).
-    ERROS_DO_KONG = {
-        # <= 2.27: o corpo falha na validação; vira mensagem genérica + status.
+    KONG_ERRORS = {
+        # <= 2.27: o body falha na validação; vira mensagem genérica + status.
         "postgrest_antigo": {
             "message": "JSON could not be generated",
             "code": 503,
             "hint": "Refer to full message for details",
             "details": 'b\'{"message":"name resolution failed"}\'',
         },
-        # >= 2.28: o corpo valida (campos opcionais) e o status se perde.
+        # >= 2.28: o body valida (campos opcionais) e o status se perde.
         "postgrest_recente": {
             "message": "name resolution failed",
             "code": None,
@@ -330,27 +330,27 @@ class TestMigrationRunner:
     }
 
     @classmethod
-    def _kong_error(cls, forma: str = "postgrest_recente"):
+    def _kong_error(cls, shape: str = "postgrest_recente"):
         from postgrest.exceptions import APIError
 
-        return APIError(dict(cls.ERROS_DO_KONG[forma]))
+        return APIError(dict(cls.KONG_ERRORS[shape]))
 
-    @pytest.mark.parametrize("forma", ["postgrest_antigo", "postgrest_recente"])
-    def test_gateway_without_upstream_is_db_unavailable(self, forma):
+    @pytest.mark.parametrize("shape", ["postgrest_antigo", "postgrest_recente"])
+    def test_gateway_without_upstream_is_db_unavailable(self, shape):
         """
         Regressão (prod, 27/11/2026): com o serviço `rest` do Supabase fora do ar,
         o Kong responde 503 "name resolution failed". O runner deixava o
         APIError escapar, saía com 1 e o entrypoint abortava o container.
 
         A primeira correção só olhava o status HTTP e passou nos testes locais,
-        mas na imagem (postgrest-py mais novo) o erro chega sem status — por isso
+        mas na imagem (postgrest-py mais novo) o error chega sem status — por isso
         as duas formas são cobertas aqui.
         """
         import db.migrate as migrate
 
         client = Mock()
-        client.rpc.return_value.execute.side_effect = self._kong_error(forma)
-        client.table.return_value.insert.return_value.execute.side_effect = self._kong_error(forma)
+        client.rpc.return_value.execute.side_effect = self._kong_error(shape)
+        client.table.return_value.insert.return_value.execute.side_effect = self._kong_error(shape)
 
         backend = migrate.BackendPostgREST(client)
         with pytest.raises(migrate.BancoIndisponivel, match="gateway do Supabase"):
@@ -362,7 +362,7 @@ class TestMigrationRunner:
 
     def test_kong_error_from_installed_postgrest_is_db_unavailable(self):
         """
-        Monta o erro pelo caminho real da biblioteca instalada (validação do corpo
+        Monta o error pelo caminho real da biblioteca instalada (validação do body
         do Kong), e não por dict escrito à mão — pega a próxima mudança de formato.
         """
         import httpx
@@ -371,16 +371,16 @@ class TestMigrationRunner:
 
         import db.migrate as migrate
 
-        corpo = b'{"message":"name resolution failed"}'
+        body = b'{"message":"name resolution failed"}'
         try:
-            erro = pe.APIError(dict(pe.APIErrorFromJSON.model_validate_json(corpo)))
+            error = pe.APIError(dict(pe.APIErrorFromJSON.model_validate_json(body)))
         except ValidationError:
-            erro = pe.APIError(
-                pe.generate_default_error_message(httpx.Response(503, content=corpo))
+            error = pe.APIError(
+                pe.generate_default_error_message(httpx.Response(503, content=body))
             )
 
         client = Mock()
-        client.rpc.return_value.execute.side_effect = erro
+        client.rpc.return_value.execute.side_effect = error
 
         with pytest.raises(migrate.BancoIndisponivel):
             migrate.BackendPostgREST(client).verificar()

@@ -235,7 +235,7 @@ class BackendPostgREST:
     # entrypoint abortava o container como se fosse migration quebrada —
     # derrubando a API inteira em vez de subi-la degradada.
     #
-    # O status HTTP NÃO é sinal confiável: depende da versão do postgrest-py.
+    # O status HTTP NÃO é signal confiável: depende da versão do postgrest-py.
     # Até a 2.27 o corpo do Kong falha na validação e vira APIError com
     # `code=503`; da 2.28 em diante a validação passa (campos opcionais) e o
     # APIError chega com `code=None` e só a mensagem. Por isso a classificação
@@ -243,7 +243,7 @@ class BackendPostgREST:
     # nenhuma delas pode vir de um erro de SQL, que o PostgREST sempre devolve
     # com um código próprio.
     _GATEWAY_STATUSES = frozenset({"502", "503", "504"})
-    _MENSAGENS_GATEWAY = (
+    _GATEWAY_MESSAGES = (
         "name resolution failed",  # serviço ausente no DNS do Swarm
         "failure to get a peer from the ring-balancer",
         "an invalid response was received from the upstream server",
@@ -263,14 +263,14 @@ class BackendPostgREST:
             return msg[:200]
 
         status = str(getattr(exc, "code", None) or "")
-        texto = " ".join(
-            str(getattr(exc, campo, None) or "") for campo in ("message", "details")
+        text = " ".join(
+            str(getattr(exc, field, None) or "") for field in ("message", "details")
         ).lower()
-        assinatura = next((m for m in cls._MENSAGENS_GATEWAY if m in texto), None)
-        if status in cls._GATEWAY_STATUSES or assinatura:
-            sinal = f"HTTP {status}" if status in cls._GATEWAY_STATUSES else assinatura
+        signature = next((m for m in cls._GATEWAY_MESSAGES if m in text), None)
+        if status in cls._GATEWAY_STATUSES or signature:
+            signal = f"HTTP {status}" if status in cls._GATEWAY_STATUSES else signature
             return (
-                f"gateway do Supabase sem upstream ({sinal}) — o serviço PostgREST "
+                f"gateway do Supabase sem upstream ({signal}) — o serviço PostgREST "
                 "(`rest`) da stack do Supabase não está acessível. "
                 "DATABASE_URL dispensa esse caminho"
             )
