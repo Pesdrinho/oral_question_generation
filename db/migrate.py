@@ -229,16 +229,51 @@ class BackendPostgREST:
     _CODIGOS_INDISPONIVEL = ("PGRST002", "PGRST001", "PGRST000")
     _CODIGOS_TABELA_AUSENTE = ("PGRST205", "42P01")
 
+    # Quando o upstream `rest` da stack do Supabase não está de pé, quem responde
+    # é o Kong — 502/503/504 com corpo `{"message": ...}` fora do formato do
+    # PostgREST ("name resolution failed" = serviço ausente no DNS do Swarm). O
+    # postgrest-py não valida esse corpo e o embrulha num APIError de `code`
+    # numérico, sem nenhum PGRST00x. Sem esta classificação a queda virava
+    # traceback com exit 1, e o entrypoint abortava o container como se fosse
+    # migration quebrada — derrubando a API inteira em vez de subi-la degradada.
+    _GATEWAY_STATUSES = frozenset({"502", "503", "504"})
+
     def __init__(self, client) -> None:
         self._client = client
+
+    @classmethod
+    def _unavailable_reason(cls, exc: Exception) -> str | None:
+        """Descreve a indisponibilidade, ou `None` se o erro for de outra natureza."""
+        msg = str(exc)
+        if any(c in msg for c in cls._CODIGOS_INDISPONIVEL):
+            return msg[:200]
+
+        status = str(getattr(exc, "code", ""))
+        if status in cls._GATEWAY_STATUSES:
+            detail = str(getattr(exc, "details", "") or "")[:120]
+            return (
+                f"gateway do Supabase respondeu HTTP {status} ({detail}) — o serviço "
+                "PostgREST (`rest`) da stack do Supabase não está acessível. "
+                "DATABASE_URL dispensa esse caminho"
+            )
+
+        try:
+            import httpx
+        except ImportError:  # pragma: no cover - httpx vem com o supabase
+            return None
+        if isinstance(exc, httpx.TransportError):
+            # DNS, conexão recusada, timeout: nem chegou ao gateway.
+            return f"falha de rede até o Supabase: {type(exc).__name__}: {msg[:150]}"
+        return None
 
     def verificar(self) -> None:
         try:
             self._client.rpc("exec_sql", {"query": "SELECT 1"}).execute()
         except Exception as e:
+            reason = self._unavailable_reason(e)
+            if reason:
+                raise BancoIndisponivel(reason) from e
             msg = str(e)
-            if any(c in msg for c in self._CODIGOS_INDISPONIVEL):
-                raise BancoIndisponivel(msg[:200]) from e
             if "PGRST202" in msg or "schema cache" in msg:
                 raise SystemExit(AJUDA_EXEC_SQL) from e
             raise
@@ -247,9 +282,10 @@ class BackendPostgREST:
         try:
             self._client.rpc("exec_sql", {"query": sql}).execute()
         except Exception as e:
+            reason = self._unavailable_reason(e)
+            if reason:
+                raise BancoIndisponivel(reason) from e
             msg = str(e)
-            if any(c in msg for c in self._CODIGOS_INDISPONIVEL):
-                raise BancoIndisponivel(msg[:200]) from e
             if "exec_sql" in msg and ("not find" in msg or "does not exist" in msg):
                 raise SystemExit(AJUDA_EXEC_SQL) from e
             raise
@@ -269,12 +305,26 @@ class BackendPostgREST:
         return {linha["version"]: linha for linha in r.data}
 
     def registrar(self, versao: str, nome: str, checksum: str) -> None:
-        self._client.table(TABELA_CONTROLE).insert(
-            {"version": versao, "name": nome, "checksum": checksum}
-        ).execute()
+        try:
+            self._client.table(TABELA_CONTROLE).insert(
+                {"version": versao, "name": nome, "checksum": checksum}
+            ).execute()
+        except Exception as e:
+            # Gateway caiu entre aplicar e registrar: as migrations usam IF NOT
+            # EXISTS, então o próximo arranque reaplica sem dano.
+            reason = self._unavailable_reason(e)
+            if reason:
+                raise BancoIndisponivel(reason) from e
+            raise
 
     def desregistrar(self, versao: str) -> None:
-        self._client.table(TABELA_CONTROLE).delete().eq("version", versao).execute()
+        try:
+            self._client.table(TABELA_CONTROLE).delete().eq("version", versao).execute()
+        except Exception as e:
+            reason = self._unavailable_reason(e)
+            if reason:
+                raise BancoIndisponivel(reason) from e
+            raise
 
 
 def criar_backend():

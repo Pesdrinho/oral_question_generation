@@ -309,6 +309,73 @@ class TestMigrationRunner:
         with pytest.raises(migrate.BancoIndisponivel):
             migrate.BackendPostgREST(client).aplicadas()
 
+    @staticmethod
+    def _kong_error(status: int = 503):
+        """
+        O APIError exatamente como o postgrest-py o monta quando quem responde é
+        o Kong, e não o PostgREST: corpo sem code/hint/details, `code` numérico.
+        """
+        from types import SimpleNamespace
+
+        from postgrest.exceptions import APIError, generate_default_error_message
+
+        response = SimpleNamespace(
+            status_code=status, content=b'{"message":"name resolution failed"}'
+        )
+        return APIError(generate_default_error_message(response))
+
+    @pytest.mark.parametrize("status", [502, 503, 504])
+    def test_gateway_without_upstream_is_db_unavailable(self, status):
+        """
+        Regressão (prod, 27/11/2026): com o serviço `rest` do Supabase fora do ar,
+        o Kong responde 503 "name resolution failed". O runner deixava o
+        APIError escapar, saía com 1 e o entrypoint abortava o container.
+        """
+        import db.migrate as migrate
+
+        client = Mock()
+        client.rpc.return_value.execute.side_effect = self._kong_error(status)
+
+        with pytest.raises(migrate.BancoIndisponivel, match=f"HTTP {status}"):
+            migrate.BackendPostgREST(client).verificar()
+        with pytest.raises(migrate.BancoIndisponivel):
+            migrate.BackendPostgREST(client).executar("SELECT 1")
+
+    def test_network_failure_is_db_unavailable(self):
+        import httpx
+
+        import db.migrate as migrate
+
+        client = Mock()
+        client.rpc.return_value.execute.side_effect = httpx.ConnectError("dns")
+
+        with pytest.raises(migrate.BancoIndisponivel, match="ConnectError"):
+            migrate.BackendPostgREST(client).verificar()
+
+    def test_sql_error_stays_a_migration_failure(self):
+        """Não pode virar 'banco fora': migration quebrada tem de abortar o arranque."""
+        from postgrest.exceptions import APIError
+
+        import db.migrate as migrate
+
+        client = Mock()
+        client.rpc.return_value.execute.side_effect = APIError(
+            {"message": 'syntax error at or near "CRATE"', "code": "42601"}
+        )
+
+        with pytest.raises(APIError):
+            migrate.BackendPostgREST(client).executar("CRATE TABLE x ()")
+
+    def test_main_exits_2_when_gateway_has_no_upstream(self, monkeypatch):
+        """O código de saída é o contrato com o entrypoint: 2 sobe a API degradada."""
+        import db.migrate as migrate
+
+        client = Mock()
+        client.rpc.return_value.execute.side_effect = self._kong_error()
+        monkeypatch.setattr(migrate, "criar_backend", lambda: migrate.BackendPostgREST(client))
+
+        assert migrate.main(["up"]) == 2
+
     def test_tabela_de_controle_ausente_e_schema_virgem(self):
         """O caso legítimo de {}: o banco respondeu, a tabela é que não existe."""
         import db.migrate as migrate
