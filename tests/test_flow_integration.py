@@ -279,34 +279,45 @@ class TestRegeneracao:
         assert FlowManager._motivos_de_bloqueio(None) == ["nenhuma questão produzida"]
 
 
+def _flow_isolado():
+    """Flow sem `__init__`, com o mínimo que o passo de pesquisa usa."""
+    flow = QuestaoFlow.__new__(QuestaoFlow)
+    flow.logger = Mock(spec=FlowLogger)
+    flow.execution_context = Mock()
+    # O passo mede a etapa e correlaciona o log; ambos vêm do __init__,
+    # que estes testes ignoram de propósito para isolar a degradação.
+    flow.trace = ExecutionTrace()
+    flow.research_log = ResearchLog()
+    flags = Mock()
+    flow.execution_context.get_flags.return_value = flags
+    return flow, flags
+
+
 @pytest.mark.unit
-class TestContextoBloqueiaAntesDaGeracao:
-    def test_contexto_sem_lastro_interrompe_antes_da_crew(self):
-        """Sem bundle pronto, nenhuma crew pode completar lacunas de memória."""
-        from src.oral_question_generation.context_preparer import (
-            ContextNotReadyError,
-            GenerationContextPreparer,
-        )
+class TestContextoNaoBloqueiaAGeracao:
+    """
+    A geração segue mesmo sem lastro suficiente.
+
+    Antes, contexto não pronto levantava `ContextNotReadyError` e nenhuma questão
+    nascia. Agora a falta de lastro vira erro registrado nas flags (que pesa no
+    veredicto), e as crews rodam com as ferramentas de pesquisa destravadas.
+    """
+
+    def test_contexto_sem_lastro_segue_para_as_crews(self):
+        from src.oral_question_generation.context_preparer import GenerationContextPreparer
         from src.oral_question_generation.models.generation_context import (
             ContextReadiness,
             GenerationContext,
         )
 
-        flow = QuestaoFlow.__new__(QuestaoFlow)
-        flow.logger = Mock(spec=FlowLogger)
-        flow.execution_context = Mock()
-        # O passo mede a etapa e correlaciona o log; ambos vêm do __init__,
-        # que este teste ignora de propósito para isolar a degradação.
-        flow.trace = ExecutionTrace()
-        flow.research_log = ResearchLog()
-        flags = Mock()
-        flow.execution_context.get_flags.return_value = flags
+        flow, flags = _flow_isolado()
         blocked = GenerationContext(
             context_id="ctx-blocked",
             discipline="Direito Civil",
             research_query="responsabilidade civil",
             readiness=ContextReadiness(ready=False, reasons=["sem evidência"]),
         )
+        estado_mock = Mock(context_id="", tema="", evidence_bundle=None)
 
         with (
             patch.dict(os.environ, {"USE_EVIDENCE_PIPELINE": "true"}),
@@ -314,8 +325,88 @@ class TestContextoBloqueiaAntesDaGeracao:
             patch.object(QuestaoFlow, "_formular_consulta_jurisprudencia", return_value="x"),
             patch.object(GenerationContextPreparer, "prepare", return_value=blocked),
         ):
-            estado.return_value = Mock(context_id="", tema="", evidence_bundle=None)
-            with pytest.raises(ContextNotReadyError, match="sem evidência"):
-                flow.pesquisar_e_verificar_fontes("Direito Civil")
+            estado.return_value = estado_mock
+            assert flow.pesquisar_e_verificar_fontes("Direito Civil") == "Direito Civil"
 
         flags.add_error.assert_called_once()
+        assert "sem evidência" in flags.add_error.call_args.kwargs["details"]
+        # Sem bundle, nada de âncora inventada.
+        assert estado_mock.evidence_bundle is None
+
+    def test_falha_na_preparacao_nao_derruba_a_geracao(self):
+        from src.oral_question_generation.context_preparer import GenerationContextPreparer
+
+        flow, flags = _flow_isolado()
+
+        with (
+            patch.dict(os.environ, {"USE_EVIDENCE_PIPELINE": "true"}),
+            patch.object(QuestaoFlow, "state", new_callable=PropertyMock) as estado,
+            patch.object(QuestaoFlow, "_formular_consulta_jurisprudencia", return_value="x"),
+            patch.object(
+                GenerationContextPreparer, "prepare", side_effect=RuntimeError("fontes fora")
+            ),
+        ):
+            estado.return_value = Mock(context_id="", tema="", evidence_bundle=None)
+            assert flow.pesquisar_e_verificar_fontes("Direito Civil") == "Direito Civil"
+
+        assert "fontes fora" in flags.add_error.call_args.kwargs["details"]
+
+    def test_context_id_inexistente_prepara_contexto_novo(self):
+        from src.oral_question_generation.context_preparer import GenerationContextPreparer
+        from src.oral_question_generation.models.generation_context import GenerationContext
+
+        flow, flags = _flow_isolado()
+        novo = GenerationContext(discipline="Direito Civil", research_query="x")
+
+        with (
+            patch(
+                "src.oral_question_generation.flow.questao_flow.context_store.get",
+                return_value=None,
+            ),
+            patch.object(QuestaoFlow, "state", new_callable=PropertyMock) as estado,
+            patch.object(QuestaoFlow, "_formular_consulta_jurisprudencia", return_value="x"),
+            patch.object(GenerationContextPreparer, "prepare", return_value=novo) as preparar,
+        ):
+            estado.return_value = Mock(context_id="ctx-sumiu", tema="")
+            assert flow._obter_contexto_de_geracao("Direito Civil", flags) is novo
+
+        preparar.assert_called_once()
+        assert "ctx-sumiu" in flags.add_warning.call_args.args[0]
+
+
+@pytest.mark.unit
+class TestQuestionOutputNaoBloqueia:
+    """Pisos de qualidade do output da Question Crew viram aviso, não aborto."""
+
+    @staticmethod
+    def _normalizar(output):
+        flow, flags = _flow_isolado()
+        with patch.object(QuestaoFlow, "state", new_callable=PropertyMock) as estado:
+            estado.return_value = Mock(disciplina="Direito Civil", id_materia="CIV001")
+            flow._normalizar_question_output(output, flags)
+        return flags
+
+    def test_texto_curto_e_metadados_ausentes_seguem_com_aviso(self):
+        from src.oral_question_generation.models.crew_outputs import QuestionCrewOutput
+
+        output = QuestionCrewOutput.model_validate(
+            {"texto_apoio": "Caso curto.", "perguntas": ["Pergunta única?"]}
+        )
+        flags = self._normalizar(output)
+
+        assert output.disciplina == "Direito Civil"
+        assert output.id_materia == "CIV001"
+        assert output.tipo_texto_apoio == "situação hipotética"
+        avisos = " | ".join(c.args[0] for c in flags.add_warning.call_args_list)
+        assert "palavras" in avisos
+        assert "1 pergunta(s)" in avisos
+
+    def test_perguntas_excedentes_sao_cortadas_para_duas(self):
+        from src.oral_question_generation.models.crew_outputs import QuestionCrewOutput
+
+        output = QuestionCrewOutput.model_validate(
+            {"texto_apoio": texto_apoio_valido(), "perguntas": ["A?", "B?", "C?"]}
+        )
+        self._normalizar(output)
+
+        assert output.perguntas == ["A?", "B?"]
