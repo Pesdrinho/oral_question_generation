@@ -8,7 +8,7 @@ from crewai.flow.flow import Flow, listen, start
 
 # Imports locais
 from ..config import MATERIAS, MATERIAS_OPCOES
-from ..context_preparer import ContextNotReadyError, GenerationContextPreparer
+from ..context_preparer import GenerationContextPreparer
 from ..context_store import context_store
 from ..crews.answer_crew.answer_crew import AnswerCrew
 from ..crews.question_crew.question_crew import QuestionCrew
@@ -16,7 +16,13 @@ from ..formatador_deterministico import formatar_questao_juridica_deterministica
 from ..gerador_quesitos_llm import gerar_quesitos_via_llm
 from ..log_utils.flow_logger import FlowLogger, global_logger
 from ..log_utils.research_logger import ResearchLog
-from ..models.crew_outputs import AnswerCrewOutput, QuestionCrewOutput
+from ..models.crew_outputs import (
+    EXPECTED_QUESTION_COUNT,
+    AnswerCrewOutput,
+    QuestionCrewOutput,
+    answer_pattern_issues,
+    support_text_issues,
+)
 from ..models.error_flags import ErrorSeverity, ErrorSource, FlowExecutionContext
 from ..models.flow_state import ContextoExtraidoModel, QuestaoFlowState
 from ..models.inaceitabilidade import (
@@ -128,10 +134,9 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         self.logger.info(f"Fluxo inicializado para: {disciplina}")
         return disciplina
 
-    # Minimum word count for texto_apoio (below 200 target, but hard floor)
+    # Minimum word count for texto_apoio: below it, the Question Crew runs once
+    # more. The result never blocks generation.
     _MIN_TEXTO_APOIO_WORDS = 150
-    # Minimum word count for padrao_resposta (well below 1500 target, but catches garbage)
-    _MIN_PADRAO_RESPOSTA_WORDS = 200
 
     @listen(inicializar_fluxo)
     def pesquisar_e_verificar_fontes(self, disciplina: str) -> str:
@@ -159,45 +164,38 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             return disciplina
 
         flags = self.execution_context.get_flags()
-        with self.trace.etapa("preparacao_contexto"):
-            existing_context_id = (
-                self.state.context_id if isinstance(self.state.context_id, str) else ""
+        try:
+            with self.trace.etapa("preparacao_contexto"):
+                generation_context = self._obter_contexto_de_geracao(disciplina, flags)
+        except Exception as e:  # noqa: BLE001 - pesquisa sem contexto não impede a geração
+            self.logger.warning(f"⚠️ Preparação de contexto falhou; geração segue sem ela: {e}")
+            flags.add_error(
+                source=ErrorSource.CONTEXT_PREPARATION,
+                message="Preparação de contexto falhou; geração seguiu sem material preparado",
+                severity=ErrorSeverity.ERROR,
+                details=f"{type(e).__name__}: {e}",
             )
-            if existing_context_id:
-                generation_context = context_store.get(existing_context_id)
-                if generation_context is None:
-                    raise ValueError(f"context_id '{existing_context_id}' não encontrado")
-                if generation_context.discipline != disciplina:
-                    raise ValueError(
-                        f"contexto de '{generation_context.discipline}' não pode gerar "
-                        f"questão de '{disciplina}'"
-                    )
-            else:
-                query = self.state.tema.strip() or self._formular_consulta_jurisprudencia(
-                    disciplina
-                )
-                self.state.consulta_jurisprudencia = query
-                generation_context = GenerationContextPreparer().prepare(
-                    disciplina,
-                    theme=self.state.tema,
-                    research_query=query,
-                    request_id=self.trace.request_id,
-                    research_log=self.research_log,
-                )
+            return disciplina
 
         self.state.generation_context = generation_context
         self.state.context_id = generation_context.context_id
         self.state.consulta_jurisprudencia = generation_context.research_query
         self.logger.info("\n" + generation_context.manifest)
 
+        # Contexto sem lastro suficiente não bloqueia mais a geração. Com o
+        # contexto destravado, as crews recebem as ferramentas de pesquisa e o
+        # material que houver (bundle parcial ou nenhum); a falta de lastro fica
+        # registrada e pesa no veredicto da questão, em vez de impedir que ela
+        # exista.
         if not generation_context.readiness.ready or generation_context.bundle is None:
+            motivos = "; ".join(generation_context.readiness.reasons) or "sem motivo registrado"
+            self.logger.warning(f"⚠️ Contexto sem lastro suficiente; geração segue: {motivos}")
             flags.add_error(
                 source=ErrorSource.CONTEXT_PREPARATION,
-                message="Contexto bloqueado antes da geração",
-                severity=ErrorSeverity.CRITICAL,
-                details="; ".join(generation_context.readiness.reasons),
+                message="Contexto sem lastro suficiente; geração seguiu sem bloqueio",
+                severity=ErrorSeverity.ERROR,
+                details=motivos,
             )
-            raise ContextNotReadyError(generation_context)
 
         if any(
             result.tool == "supabase_rag" and result.accepted_count > 0
@@ -213,16 +211,20 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             if rag_preparation.status == "failed":
                 flags.rag_tool_success = False
 
+        for result in generation_context.tool_results:
+            if result.error:
+                self.trace.fontes_com_falha[result.tool] = result.error
+                flags.add_warning(f"Fonte '{result.tool}' indisponível: {result.error}")
+
         bundle = generation_context.bundle
+        if bundle is None:
+            return disciplina
+
         self.state.evidence_bundle = bundle
         self.trace.bundle_id = bundle.bundle_id
         self.state.jurisprudencia_recuperada = [
             item for item in bundle.items if item.source_type == "judgment"
         ]
-        for result in generation_context.tool_results:
-            if result.error:
-                self.trace.fontes_com_falha[result.tool] = result.error
-                flags.add_warning(f"Fonte '{result.tool}' indisponível: {result.error}")
 
         self.logger.info(bundle.resumo_auditoria())
         anchor = bundle.anchor
@@ -235,6 +237,41 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         )
 
         return disciplina
+
+    def _obter_contexto_de_geracao(self, disciplina: str, flags):
+        """
+        Reusa o contexto informado pelo chamador ou prepara um novo.
+
+        Contexto informado que não existe mais, ou que é de outra disciplina, não
+        aborta a geração: vira aviso, e um contexto novo é preparado para a
+        disciplina pedida.
+        """
+        existing_context_id = (
+            self.state.context_id if isinstance(self.state.context_id, str) else ""
+        )
+        if existing_context_id:
+            generation_context = context_store.get(existing_context_id)
+            if generation_context is None:
+                flags.add_warning(
+                    f"context_id '{existing_context_id}' não encontrado; preparando contexto novo"
+                )
+            elif generation_context.discipline != disciplina:
+                flags.add_warning(
+                    f"context_id '{existing_context_id}' é de '{generation_context.discipline}', "
+                    f"não de '{disciplina}'; preparando contexto novo"
+                )
+            else:
+                return generation_context
+
+        query = self.state.tema.strip() or self._formular_consulta_jurisprudencia(disciplina)
+        self.state.consulta_jurisprudencia = query
+        return GenerationContextPreparer().prepare(
+            disciplina,
+            theme=self.state.tema,
+            research_query=query,
+            request_id=self.trace.request_id,
+            research_log=self.research_log,
+        )
 
     @listen(pesquisar_e_verificar_fontes)
     def gerar_questao_base(self, disciplina: str):
@@ -271,6 +308,8 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                             f"⚠️ Retry não melhorou ({retry_words} palavras). "
                             f"Mantendo output original."
                         )
+
+        self._normalizar_question_output(question_output, flags)
 
         # Salvar no state tipado
         self.state.question_output = question_output
@@ -474,25 +513,11 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 ao_repetir=self._registrar_repeticao("Answer Crew", flags),
             )
 
-            # Rede de segurança: o contrato Pydantic pode passar e ainda assim o
-            # texto ser curto demais para servir de padrão de resposta.
-            word_count = len(answer_output.padrao_resposta.split())
-            if word_count < self._MIN_PADRAO_RESPOSTA_WORDS:
-                self.logger.error(
-                    f"padrao_resposta com apenas {word_count} palavras "
-                    f"(mínimo: {self._MIN_PADRAO_RESPOSTA_WORDS}) — abortando"
-                )
-                flags.add_error(
-                    source=ErrorSource.ANSWER_CREW,
-                    message=(
-                        f"Answer Crew gerou padrao_resposta curto ({word_count} palavras, "
-                        f"mínimo {self._MIN_PADRAO_RESPOSTA_WORDS})"
-                    ),
-                    severity=ErrorSeverity.CRITICAL,
-                )
-                raise EssentialStepFailedError(
-                    "Answer Crew", f"padrão de resposta com apenas {word_count} palavras"
-                )
+            # Padrão de resposta curto ou fora do formato não aborta mais: fica
+            # registrado e a questão sai marcada para revisão.
+            for issue in answer_pattern_issues(answer_output.padrao_resposta):
+                self.logger.warning(f"⚠️ Answer Crew: {issue}")
+                flags.add_warning(f"Answer Crew: {issue}")
 
             # Garantia determinística: o padrão de resposta deve trazer a
             # referência escrita do material usado como documento-âncora.
@@ -563,7 +588,9 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             perguntas = self.state.question_output.perguntas or []
             texto_apoio = self.state.question_output.texto_apoio
 
-        if not perguntas or len(perguntas) != 2:
+        # Com uma pergunta só, o gerador de quesitos completa o par; as perguntas
+        # padrão entram apenas quando não há pergunta nenhuma.
+        if not perguntas:
             perguntas = [
                 "Discorra sobre os principais aspectos da matéria.",
                 "Analise a aplicação prática dos institutos jurídicos.",
@@ -1480,6 +1507,39 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             "resultados efetivamente retornados pelas tools."
         )
 
+    def _normalizar_question_output(
+        self, question_output: QuestionCrewOutput | None, flags
+    ) -> None:
+        """
+        Completa metadados e registra problemas de qualidade, sem bloquear.
+
+        Os pisos de tamanho e as marcas de meta-descrição saíram do contrato
+        Pydantic para cá: lá eles reprovavam o output e derrubavam a geração;
+        aqui viram avisos nas flags e a questão segue para revisão.
+        """
+        if question_output is None:
+            return
+
+        # Metadados que o fluxo já conhece: não dependem do modelo.
+        question_output.disciplina = question_output.disciplina or self.state.disciplina
+        question_output.id_materia = question_output.id_materia or self.state.id_materia
+        question_output.tipo_texto_apoio = question_output.tipo_texto_apoio or "situação hipotética"
+
+        for issue in support_text_issues(question_output.texto_apoio or ""):
+            self.logger.warning(f"⚠️ Question Crew: {issue}")
+            flags.add_warning(f"Question Crew: {issue}")
+
+        total = len(question_output.perguntas or [])
+        if total != EXPECTED_QUESTION_COUNT:
+            self.logger.warning(
+                f"⚠️ Question Crew gerou {total} pergunta(s) (esperado {EXPECTED_QUESTION_COUNT})"
+            )
+            flags.add_warning(
+                f"Question Crew gerou {total} pergunta(s) (esperado {EXPECTED_QUESTION_COUNT})"
+            )
+            if total > EXPECTED_QUESTION_COUNT:
+                question_output.perguntas = question_output.perguntas[:EXPECTED_QUESTION_COUNT]
+
     def _executar_question_crew(self, flags) -> QuestionCrewOutput | None:
         """
         Executa a Question Crew e retorna o output validado.
@@ -1514,8 +1574,10 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
 
             question_output = extrair_resultado_crew(result, QuestionCrewOutput, self.logger)
 
+            # `disciplina` não é exigida: o fluxo a completa em
+            # `_normalizar_question_output`.
             if not question_output or not validar_output_crew(
-                question_output, ["disciplina", "texto_apoio", "perguntas"], self.logger
+                question_output, ["texto_apoio", "perguntas"], self.logger
             ):
                 raise RuntimeError("output não estruturado ou campos obrigatórios ausentes")
 

@@ -202,6 +202,44 @@ class TestAnswerCrew:
         assert "padrao_resposta" in parsed
 
 
+class TestPisosDeQualidadeNaoBloqueiam:
+    """
+    Output curto ou fora do formato precisa ser aceito pelo contrato.
+
+    Quando esses pisos eram validadores Pydantic, a reprovação virava erro de
+    conversão do CrewAI, a crew rodava três vezes e a geração abortava. Agora o
+    contrato aceita, e os mesmos critérios viram aviso no fluxo.
+    """
+
+    def test_question_output_curto_e_aceito(self):
+        output = QuestionCrewOutput.model_validate(
+            {"texto_apoio": "Caso curto.", "perguntas": ["Uma pergunta?"]}
+        )
+        assert output.perguntas == ["Uma pergunta?"]
+
+    def test_answer_output_curto_e_aceito(self):
+        output = AnswerCrewOutput.model_validate({"padrao_resposta": "Resposta breve."})
+        assert output.padrao_resposta == "Resposta breve."
+
+    def test_sem_texto_ou_sem_pergunta_ainda_e_rejeitado(self):
+        """Ausência total de conteúdo não é questão ruim, é questão inexistente."""
+        with pytest.raises(ValueError):
+            QuestionCrewOutput.model_validate({"texto_apoio": "Caso.", "perguntas": []})
+        with pytest.raises(ValueError):
+            QuestionCrewOutput.model_validate({"perguntas": ["Pergunta?"]})
+
+    def test_criterios_viram_avisos(self):
+        from src.oral_question_generation.models.crew_outputs import (
+            answer_pattern_issues,
+            support_text_issues,
+        )
+
+        assert support_text_issues("Os resultados de pesquisa mostram algo.")
+        assert answer_pattern_issues("✅ sim, tudo certo")
+        assert support_text_issues(_texto_apoio_valido()) == []
+        assert answer_pattern_issues(_padrao_resposta_valido()) == []
+
+
 class TestCrewIntegration:
     """Testes de integração entre crews simplificados."""
 
