@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mapa da Geração Oral</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<link rel="stylesheet" href="diagramas.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="index.html">Geração Oral · mapa do sistema</a>
+    <nav aria-label="Diagramas">
+      <a href="index.html" aria-current="page">Índice</a>
+      <a href="macro-geracao.html">Macro</a>
+      <a href="micro-agentes-ia.html">Agentes de IA</a>
+      <a href="sistema-completo.html">Sistema</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>Mapa da geração de questões orais</h1>
+  <p class="meta">Retrato do código em <span class="mono">main @ 823fe7b</span> (28/11/2026). Mapeado em 30/11/2026.</p>
+  <p class="lede">Três diagramas, em três níveis de profundidade, do mesmo sistema: o serviço que recebe uma disciplina jurídica e devolve uma questão de prova oral com texto de apoio, duas perguntas, padrão de resposta, quesitos e a auditoria de onde cada afirmação veio.</p>
+
+  <ul class="maps">
+    <li>
+      <a href="macro-geracao.html">Macro da geração</a>
+      <div>
+        <p>Todos os passos de uma geração, do pedido ao JSON final: pesquisa, as duas crews, quesitos, scoring, validações e formatação.</p>
+        <p class="scope">Responde: em que ordem as coisas acontecem, o que cada passo grava no estado e o que pode abortar a geração.</p>
+      </div>
+    </li>
+    <li>
+      <a href="micro-agentes-ia.html">Agentes de IA</a>
+      <div>
+        <p>Só as quatro chamadas de modelo: o que cada uma recebe, que ferramentas pode usar, com que limites, e o que devolve.</p>
+        <p class="scope">Responde: onde o LLM entra, com que contexto e sob quais regras de lastro.</p>
+      </div>
+    </li>
+    <li>
+      <a href="sistema-completo.html">Sistema completo</a>
+      <div>
+        <p>Interfaces, o container da API, os serviços externos, onde o estado fica guardado e a esteira de deploy.</p>
+        <p class="scope">Responde: quem fala com quem, onde o estado vive e como uma mudança chega à produção.</p>
+      </div>
+    </li>
+  </ul>
+
+  <h2>Regra para quem altera o código</h2>
+  <p>Estes diagramas descrevem o comportamento vigente e são a referência para qualquer mudança. Eles, e o que eles mostram (passos do fluxo, agentes, prompts, ferramentas, fontes, infraestrutura), só mudam com pedido explícito. Se uma tarefa tornar necessário mudar algo que aparece aqui, a mudança é explicada em linguagem simples e aprovada antes de ser feita; depois, o diagrama afetado é atualizado no mesmo commit.</p>
+  <p>A regra completa, que os agentes de codificação seguem, está em <span class="mono">CLAUDE.md</span> e <span class="mono">AGENTS.md</span>, na seção “Diagramas de referência”.</p>
+
+  <h2>Codificação usada nos três diagramas</h2>
+  <ul class="legend" style="margin-top:16px">
+    <li><span class="sw sw-det"></span>código determinístico</li>
+    <li><span class="sw sw-ia"></span>chamada de LLM</li>
+    <li><span class="sw sw-ext"></span>serviço externo</li>
+    <li><span class="sw sw-flag"></span>vira flag e a geração segue</li>
+    <li><span class="sw sw-risk"></span>aborta a geração</li>
+    <li><span class="sw sw-ghost"></span>condicional ou fora do caminho principal</li>
+  </ul>
+</main>
+
+<footer>
+  <div class="wrap">Fonte da verdade: o código em <span class="mono">src/oral_question_generation/</span>. Se o diagrama e o código divergirem, o código vale e o diagrama está desatualizado.</div>
+</footer>
+
+</body>
+</html>

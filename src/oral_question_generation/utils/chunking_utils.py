@@ -106,7 +106,7 @@ class MetadataExtractor:
                 "LLM não está disponível. Verifique se OPENROUTER_API_KEY está configurada"
             )
 
-        self.llm_config = llm_config or get_llm("gemini_flash")
+        self.llm_config = llm_config or get_llm("gemini_3_8_flash")
         self.model = self.llm_config.model
         self.api_base = self.llm_config.base_url
         self.api_key = self.llm_config.api_key
