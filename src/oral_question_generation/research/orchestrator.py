@@ -75,6 +75,9 @@ class RelatorioPesquisa:
     # Os campos `jurisprudencias_ai_*` acima guardam a trilha da busca de
     # jurisprudência qualquer que seja a fonte; o nome ficou por compatibilidade.
     jurisprudencia_fonte: dict[str, Any] = field(default_factory=dict)
+    # Outras ementas do mesmo ranking, já pagas na busca, que ficariam
+    # descartadas. Entram no bundle como apoio; a âncora continua única.
+    jurisprudencia_complementar: list[EvidenceItem] = field(default_factory=list)
 
     @property
     def tem_material(self) -> bool:
@@ -253,6 +256,9 @@ class ResearchOrchestrator:
                     ranking_final = ranquear_candidatos(detalhados, consulta_enviada)
                     selecionado = (
                         ranking_final[0].item if ranking_final else ranking_inicial[0].item
+                    )
+                    relatorio.jurisprudencia_complementar = self._complementares(
+                        ranking_inicial, selecionado
                     )
                     relatorio.jurisprudencias_ai_itens = self._debug_ranking(
                         ranking_inicial,
@@ -440,6 +446,7 @@ class ResearchOrchestrator:
                 selecionado,
                 discipline,
             )
+            relatorio.itens.extend(relatorio.jurisprudencia_complementar)
         else:
             cortes_da_rota = {rota.primario, rota.fallback}
             if "stj" in cortes_da_rota:
@@ -489,6 +496,44 @@ class ResearchOrchestrator:
         bloco.resumo = f"{len(relatorio.itens)} item(ns) · {relatorio.palavras} palavras"
 
         return relatorio
+
+    # Quantas ementas extras do ranking seguem para o bundle. Duas bastam para
+    # dar contraponto sem convidar o gerador a misturar casos.
+    MAX_COMPLEMENTARES = 2
+
+    @classmethod
+    def _complementares(
+        cls, ranking: list[CandidatoRanqueado], selecionado: EvidenceItem
+    ) -> list[EvidenceItem]:
+        """
+        Até `MAX_COMPLEMENTARES` candidatos que passaram no ranking, sem custo extra.
+
+        Só itens com texto e identificação, de processo diferente do escolhido
+        e marcados como complementares: nunca disputam a âncora com o vencedor.
+        """
+        escolhidos: list[EvidenceItem] = []
+        processos = {selecionado.process_number, selecionado.evidence_id}
+        for candidato in ranking:
+            item = candidato.item
+            if item.evidence_id in processos or item.process_number in processos:
+                continue
+            if not item.full_text.strip():
+                continue
+            escolhidos.append(
+                item.model_copy(
+                    update={
+                        "metadata": {
+                            **item.metadata,
+                            "papel_no_bundle": "complementar",
+                            "ranking_score": round(candidato.score, 2),
+                        }
+                    }
+                )
+            )
+            processos.update({item.process_number, item.evidence_id})
+            if len(escolhidos) >= cls.MAX_COMPLEMENTARES:
+                break
+        return escolhidos
 
     def _nome_fonte_juris(self) -> str:
         """Nome no log e no relatório: a fonte que respondeu, ou a principal."""
