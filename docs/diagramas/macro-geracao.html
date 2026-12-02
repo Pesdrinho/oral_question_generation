@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Macro da Geração Oral</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<link rel="stylesheet" href="diagramas.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="index.html">Geração Oral · mapa do sistema</a>
+    <nav aria-label="Diagramas">
+      <a href="index.html">Índice</a>
+      <a href="macro-geracao.html" aria-current="page">Macro</a>
+      <a href="micro-agentes-ia.html">Agentes de IA</a>
+      <a href="sistema-completo.html">Sistema</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>Macro da geração</h1>
+  <p class="meta">Retrato de <span class="mono">main @ 823fe7b</span> (28/11/2026) · nível 1 de 3</p>
+  <p class="lede">Uma geração é uma única execução do <span class="mono">QuestaoFlow</span>: oito passos encadeados por <span class="mono">@listen</span>, que leem e escrevem um estado Pydantic compartilhado. Os passos 3, 5 e 6 são de IA; o passo 2 chama o modelo uma vez, só para formular a consulta de jurisprudência. O resto é código determinístico.</p>
+
+  <figure>
+    <div class="fig-scroll fig-wide">
+      <svg class="dg" viewBox="0 0 1100 860" role="img" aria-label="Fluxo macro da geração: o pedido entra pela API ou CLI, passa pelo FlowManager e pelos sete passos do QuestaoFlow. Os passos 3 e 5 rodam as crews de IA e o passo 6 gera os quesitos por LLM; a falha esgotada dessas duas crews é o único caminho que aborta. Os demais problemas viram flags e a questão sai com veredicto apta, revisar ou inaceitável.">
+        <defs>
+          <marker id="mc-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m"/></marker>
+          <marker id="mc-ai" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-ia"/></marker>
+          <marker id="mc-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-risk"/></marker>
+          <marker id="mc-af" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-flag"/></marker>
+        </defs>
+
+        <!-- Entrada -->
+        <rect x="20" y="20" width="230" height="58" rx="6" class="n"/>
+        <text x="34" y="43" class="t-name">POST /gerar-questao</text>
+        <text x="34" y="62" class="t-sub">API · também -async e CLI kickoff</text>
+
+        <rect x="290" y="20" width="224" height="58" rx="6" class="n"/>
+        <text x="304" y="43" class="t-name">executar_fluxo_por_payload</text>
+        <text x="304" y="62" class="t-sub">valida disciplina (16 opções)</text>
+
+        <rect x="554" y="20" width="226" height="58" rx="6" class="n"/>
+        <text x="568" y="43" class="t-name">FlowManager</text>
+        <text x="568" y="62" class="t-sub">monta FlowInput · kickoff</text>
+
+        <line x1="250" y1="49" x2="286" y2="49" class="e" marker-end="url(#mc-a)"/>
+        <line x1="514" y1="49" x2="550" y2="49" class="e" marker-end="url(#mc-a)"/>
+
+        <!-- Fronteira do flow -->
+        <rect x="20" y="104" width="760" height="608" rx="10" class="frame"/>
+        <text x="36" y="126" class="t-zone">QUESTAOFLOW · CREWAI FLOW · ESTADO: QuestaoFlowState</text>
+        <line x1="655" y1="78" x2="655" y2="100" class="e" marker-end="url(#mc-a)"/>
+        <text x="663" y="95" class="t-lbl">kickoff(inputs)</text>
+
+        <!-- Coluna de passos: x=50, w=330 -->
+        <!-- 1 -->
+        <rect x="50" y="140" width="330" height="48" rx="6" class="n"/>
+        <text x="64" y="160" class="t-name">1 · inicializar_fluxo</text>
+        <text x="64" y="177" class="t-sub">normaliza disciplina, abre contexto das tools</text>
+        <line x1="215" y1="188" x2="215" y2="206" class="e" marker-end="url(#mc-a)"/>
+
+        <!-- 2 -->
+        <rect x="50" y="208" width="330" height="76" rx="6" class="n"/>
+        <text x="64" y="228" class="t-name">2 · pesquisar_e_verificar_fontes</text>
+        <text x="64" y="245" class="t-sub">GenerationContextPreparer.prepare()</text>
+        <text x="64" y="262" class="t-sub">RAG + Senado/Planalto + STJ + jurisprudencias.ai</text>
+        <text x="64" y="278" class="t-sub">→ EvidenceBundle congelado com 1 âncora</text>
+        <line x1="215" y1="284" x2="215" y2="302" class="e" marker-end="url(#mc-a)"/>
+
+        <!-- 3 IA -->
+        <rect x="50" y="304" width="330" height="62" rx="6" class="n-ia"/>
+        <text x="64" y="325" class="t-name t-ia">3 · gerar_questao_base</text>
+        <text x="64" y="342" class="t-sub">Question Crew → texto de apoio + 2 perguntas</text>
+        <text x="64" y="358" class="t-sub">EnunciadoValidator (anti-spoiler)</text>
+        <line x1="215" y1="366" x2="215" y2="384" class="e" marker-end="url(#mc-a)"/>
+
+        <!-- 4 -->
+        <rect x="50" y="386" width="330" height="48" rx="6" class="n"/>
+        <text x="64" y="406" class="t-name">4 · extrair_contexto_para_busca</text>
+        <text x="64" y="423" class="t-sub">temas, palavras-chave e queries por regex</text>
+        <line x1="215" y1="434" x2="215" y2="452" class="e" marker-end="url(#mc-a)"/>
+
+        <!-- 5 IA -->
+        <rect x="50" y="454" width="330" height="62" rx="6" class="n-ia"/>
+        <text x="64" y="475" class="t-name t-ia">5 · gerar_respostas_avaliacao</text>
+        <text x="64" y="492" class="t-sub">Answer Crew → padrão de resposta</text>
+        <text x="64" y="508" class="t-sub">garante a citação escrita da âncora</text>
+        <line x1="215" y1="516" x2="215" y2="534" class="e" marker-end="url(#mc-a)"/>
+
+        <!-- 6 IA -->
+        <rect x="50" y="536" width="330" height="48" rx="6" class="n-ia"/>
+        <text x="64" y="556" class="t-name t-ia">6 · gerar_quesitos_especificos</text>
+        <text x="64" y="573" class="t-sub">1 chamada LiteLLM por pergunta</text>
+        <line x1="215" y1="584" x2="215" y2="602" class="e" marker-end="url(#mc-a)"/>
+
+        <!-- 7 -->
+        <rect x="50" y="604" width="330" height="48" rx="6" class="n"/>
+        <text x="64" y="624" class="t-name">7 · executar_quality_scoring</text>
+        <text x="64" y="641" class="t-sub">recolhe fontes jurídicas · 20 gates · 6 dimensões</text>
+        <line x1="215" y1="652" x2="215" y2="670" class="e" marker-end="url(#mc-a)"/>
+
+        <!-- 8 -->
+        <rect x="50" y="672" width="330" height="30" rx="6" class="n"/>
+        <text x="64" y="692" class="t-name">8 · formatar_questao_final</text>
+
+        <!-- Coluna da direita: o que alimenta cada passo -->
+        <rect x="430" y="208" width="320" height="76" rx="6" class="n-ia"/>
+        <text x="444" y="228" class="t-title t-ia">LLM formula a consulta</text>
+        <text x="444" y="245" class="t-sub">3 a 7 palavras, quando não há tema</text>
+        <text x="444" y="262" class="t-sub">_formular_consulta_jurisprudencia</text>
+        <text x="444" y="278" class="t-sub">falha → usa o nome da disciplina</text>
+        <line x1="430" y1="246" x2="384" y2="246" class="e e-ia" marker-end="url(#mc-ai)"/>
+
+        <rect x="430" y="304" width="320" height="62" rx="6" class="n"/>
+        <text x="444" y="325" class="t-title">contexto travado?</text>
+        <text x="444" y="342" class="t-sub">sim: crews sem tools, só o material-âncora</text>
+        <text x="444" y="358" class="t-sub">não: tools RAG, web, legislação, jurisprudência</text>
+        <line x1="430" y1="335" x2="384" y2="335" class="e" marker-end="url(#mc-a)"/>
+        <line x1="590" y1="366" x2="590" y2="456" class="e e-cond"/>
+        <line x1="590" y1="456" x2="384" y2="485" class="e e-cond" marker-end="url(#mc-a)"/>
+        <text x="598" y="414" class="t-lbl">mesma regra</text>
+
+        <rect x="430" y="604" width="320" height="98" rx="6" class="n"/>
+        <text x="444" y="624" class="t-title">validações no passo 8</text>
+        <text x="444" y="642" class="t-sub">Citation Validator: citação existe no lastro?</text>
+        <text x="444" y="658" class="t-sub">Document Scope: extrapolou a âncora?</text>
+        <text x="444" y="674" class="t-sub">RAG não usado → bloqueante</text>
+        <text x="444" y="690" class="t-sub">→ inaceitabilidades + auditoria_qualidade</text>
+        <line x1="430" y1="687" x2="384" y2="687" class="e" marker-end="url(#mc-a)"/>
+
+        <!-- Trilho de flags (direita) -->
+        <rect x="810" y="140" width="270" height="292" rx="8" class="rail"/>
+        <text x="826" y="164" class="t-zone t-flag">VIRA FLAG E A GERAÇÃO SEGUE</text>
+        <text x="826" y="188" class="v">• contexto sem lastro suficiente</text>
+        <text x="826" y="207" class="v">• fonte oficial fora do ar</text>
+        <text x="826" y="226" class="v">• texto de apoio &lt; 150 palavras</text>
+        <text x="836" y="242" class="t-note">(roda a Question Crew 1 vez mais)</text>
+        <text x="826" y="262" class="v">• número de perguntas ≠ 2</text>
+        <text x="826" y="281" class="v">• spoiler no enunciado</text>
+        <text x="826" y="300" class="v">• padrão de resposta curto</text>
+        <text x="826" y="319" class="v">• quesito falhou → quesito genérico</text>
+        <text x="826" y="338" class="v">• scoring ou validador lançou erro</text>
+        <text x="826" y="364" class="t-note">Destino: ExecutionFlags e</text>
+        <text x="826" y="380" class="t-note">inaceitabilidades, ambos no JSON.</text>
+        <text x="826" y="396" class="t-note">Pesam no veredicto, não impedem</text>
+        <text x="826" y="412" class="t-note">a questão de existir.</text>
+
+        <!-- Abort -->
+        <rect x="810" y="456" width="270" height="128" rx="8" class="n-risk"/>
+        <text x="826" y="480" class="t-zone t-risk">ABORTA A GERAÇÃO</text>
+        <text x="826" y="502" class="v">Question Crew ou Answer Crew</text>
+        <text x="826" y="520" class="v">falham depois de 3 tentativas</text>
+        <text x="826" y="538" class="v">(erro de API do LLM ou saída</text>
+        <text x="826" y="556" class="v">sem os campos obrigatórios)</text>
+        <text x="826" y="574" class="t-note mono">EssentialStepFailedError</text>
+        <path d="M380,358 L398,376 L795,376 L795,480 L806,480" class="e e-risk" marker-end="url(#mc-ar)"/>
+        <path d="M380,508 L396,524 L806,524" class="e e-risk" marker-end="url(#mc-ar)"/>
+        <text x="640" y="392" class="t-lbl t-risk">3 falhas</text>
+        <text x="610" y="518" class="t-lbl t-risk">3 falhas</text>
+
+        <!-- Saída -->
+        <line x1="215" y1="702" x2="215" y2="738" class="e" marker-end="url(#mc-a)"/>
+        <rect x="20" y="740" width="520" height="100" rx="8" class="n-out"/>
+        <text x="36" y="764" class="t-name">QuestaoJuridica (JSON)</text>
+        <text x="36" y="784" class="t-sub">texto_apoio · perguntas · padrao_resposta · quesitos_fixos</text>
+        <text x="36" y="801" class="t-sub">quesitos_especificos · referencias_rag · execution_flags</text>
+        <text x="36" y="818" class="t-sub">inaceitabilidades · auditoria_qualidade · trace</text>
+        <text x="36" y="834" class="t-note">salvo em outputs/questao_&lt;disciplina&gt;_&lt;timestamp&gt;.json</text>
+
+        <rect x="570" y="740" width="510" height="100" rx="8" class="n"/>
+        <text x="586" y="764" class="t-title">veredicto (propriedade calculada)</text>
+        <text x="586" y="786" class="v"><tspan class="b t-risk">inaceitavel</tspan> · há inaceitabilidade bloqueante, ou zero consultas RAG</text>
+        <text x="586" y="806" class="v"><tspan class="b t-flag">revisar</tspan> · há qualquer aviso ou citação não verificada</text>
+        <text x="586" y="826" class="v"><tspan class="b">apta</tspan> · nada disso; o score de 0 a 100 roda em shadow e não decide</text>
+        <line x1="540" y1="790" x2="566" y2="790" class="e" marker-end="url(#mc-a)"/>
+      </svg>
+    </div>
+    <figcaption>Oito passos em sequência, sem desvios: nenhum passo pula outro. Só uma falha das duas crews, depois de três tentativas, impede a questão de existir; todo o resto é registrado e pesa no veredicto. As linhas vermelhas tracejadas são o único caminho de aborto.</figcaption>
+  </figure>
+
+  <ul class="legend">
+    <li><span class="sw sw-det"></span>código determinístico</li>
+    <li><span class="sw sw-ia"></span>chamada de LLM</li>
+    <li><span class="sw sw-flag"></span>vira flag e segue</li>
+    <li><span class="sw sw-risk"></span>aborta</li>
+  </ul>
+
+  <div class="invariant">
+    <div class="label">Invariante · decisão de 28/11/2026</div>
+    <p>A geração só aborta por falha esgotada da Question Crew ou da Answer Crew, que é erro de API do LLM ou saída sem os campos obrigatórios. Critério de qualidade reprovado vira flag e pesa no veredicto. Não reintroduzir <span class="mono">raise</span> por critério de qualidade, nem validadores Pydantic de tamanho nos outputs das crews (o CrewAI transforma isso em erro de conversão e aborta).</p>
+  </div>
+
+  <h2>Passo a passo</h2>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th>Passo</th><th>Tipo</th><th>Lê do estado</th><th>Grava no estado</th><th>Se falhar</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="mono">1 inicializar_fluxo</span></td>
+          <td><span class="pill pill-det">código</span></td>
+          <td>disciplina, id_materia</td>
+          <td>started_at; <span class="mono">set_tool_context</span> com a disciplina</td>
+          <td>disciplina desconhecida já foi recusada antes, no <span class="mono">FlowManager</span></td>
+        </tr>
+        <tr>
+          <td><span class="mono">2 pesquisar_e_verificar_fontes</span></td>
+          <td><span class="pill pill-det">código</span> <span class="pill pill-ia">LLM</span></td>
+          <td>tema, context_id</td>
+          <td>generation_context, evidence_bundle, documento_ancora_*, jurisprudencia_recuperada</td>
+          <td><span class="pill pill-flag">flag</span> segue sem bundle, pelo RAG das crews</td>
+        </tr>
+        <tr>
+          <td><span class="mono">3 gerar_questao_base</span></td>
+          <td><span class="pill pill-ia">LLM</span></td>
+          <td>material-âncora, política de pesquisa</td>
+          <td>question_output; âncora pelo RAG se não houver bundle</td>
+          <td><span class="pill pill-risk">aborta</span> após 3 tentativas</td>
+        </tr>
+        <tr>
+          <td><span class="mono">4 extrair_contexto_para_busca</span></td>
+          <td><span class="pill pill-det">código</span></td>
+          <td>texto de apoio, perguntas</td>
+          <td>contexto_extraido; contexto das tools preservando a âncora</td>
+          <td><span class="pill pill-flag">flag</span> contexto vazio</td>
+        </tr>
+        <tr>
+          <td><span class="mono">5 gerar_respostas_avaliacao</span></td>
+          <td><span class="pill pill-ia">LLM</span></td>
+          <td>question_output, contexto_extraido, material-âncora</td>
+          <td>answer_output</td>
+          <td><span class="pill pill-risk">aborta</span> após 3 tentativas</td>
+        </tr>
+        <tr>
+          <td><span class="mono">6 gerar_quesitos_especificos</span></td>
+          <td><span class="pill pill-ia">LLM</span></td>
+          <td>perguntas, texto de apoio, padrão de resposta, âncora</td>
+          <td>quesitos_especificos (sempre 2)</td>
+          <td><span class="pill pill-flag">flag</span> quesito genérico ou conservador</td>
+        </tr>
+        <tr>
+          <td><span class="mono">7 executar_quality_scoring</span></td>
+          <td><span class="pill pill-det">código</span></td>
+          <td>tudo o que veio antes</td>
+          <td>legislacao_consultada, quality_report</td>
+          <td><span class="pill pill-flag">flag</span> segue sem relatório</td>
+        </tr>
+        <tr>
+          <td><span class="mono">8 formatar_questao_final</span></td>
+          <td><span class="pill pill-det">código</span></td>
+          <td>outputs das crews, quesitos, referências</td>
+          <td>formatter_output, execution_flags, trace</td>
+          <td>a questão sai como <span class="mono">None</span> e o <span class="mono">FlowManager</span> levanta <span class="mono">FormattingFailedError</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>O que muda o comportamento sem mexer no código</h2>
+  <p>Interruptores lidos do ambiente a cada execução. Os valores são os padrões do código e coincidem com os da stack de produção.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Variável</th><th>Padrão</th><th>Efeito</th></tr></thead>
+      <tbody>
+        <tr><td><span class="mono">USE_EVIDENCE_PIPELINE</span></td><td class="mono">true</td><td>Liga o passo 2. Desligado, as crews escolhem o tema pelo RAG, sem âncora oficial.</td></tr>
+        <tr><td><span class="mono">USE_QUALITY_SCORING</span></td><td class="mono">true</td><td>Liga gates e score no passo 7. A recolha das fontes jurídicas roda de qualquer forma.</td></tr>
+        <tr><td><span class="mono">USE_REGENERATION</span></td><td class="mono">false</td><td>Se ligado, o <span class="mono">FlowManager</span> refaz a geração do zero até 2 vezes quando o veredicto sai inaceitável.</td></tr>
+        <tr><td><span class="mono">USE_DOCUMENT_ANCHOR</span></td><td class="mono">true</td><td>Sem bundle, escolhe como âncora o resultado RAG de maior similaridade da Question Crew.</td></tr>
+        <tr><td><span class="mono">EVIDENCE_POLICY</span></td><td class="mono">corpus_anchored</td><td>Como a âncora é escolhida. <span class="mono">strict</span> aceita só fonte oficial primária com inteiro teor verificado.</td></tr>
+        <tr><td><span class="mono">ANCHOR_SCOPE</span></td><td class="mono">documento</td><td>O que o RAG trata como “o próprio documento-âncora” ao filtrar trechos.</td></tr>
+        <tr><td><span class="mono">RAG_MAX_RESULTS</span></td><td class="mono num">1</td><td>Resultados por consulta RAG (princípio da fonte única).</td></tr>
+        <tr><td><span class="mono">GENERATION_MAX_WORKERS</span></td><td class="mono num">1</td><td>Gerações simultâneas na API. Precisa ficar em 1: ver a nota em <a href="sistema-completo.html">Sistema</a>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Onde está no código</h2>
+  <ul class="plain">
+    <li>Flow e passos: <span class="mono">src/oral_question_generation/flow/questao_flow.py</span></li>
+    <li>Orquestração e regeneração: <span class="mono">flow/flow_manager.py:28</span> e <span class="mono">:121</span></li>
+    <li>Repetição de erro transitório (3 tentativas, espera de 2 s que triplica): <span class="mono">flow/retry.py:97</span></li>
+    <li>Preparação de contexto: <span class="mono">context_preparer.py:272</span></li>
+    <li>Validações finais: <span class="mono">flow/questao_flow.py:909</span></li>
+    <li>Regra do veredicto: <span class="mono">models/final_output.py:118</span></li>
+    <li>Formatação determinística: <span class="mono">formatador_deterministico.py:13</span></li>
+  </ul>
+</main>
+
+<footer>
+  <div class="wrap">Fonte da verdade: o código. Mudou o fluxo, atualize este diagrama no mesmo commit.</div>
+</footer>
+
+</body>
+</html>
