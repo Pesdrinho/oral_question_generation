@@ -41,8 +41,8 @@ except ImportError:  # pragma: no cover - ambiente sem crewai
 
 from ..log_utils.research_logger import ResearchLog
 from ..models.evidence import EvidenceItem
+from ..research.fonte_jurisprudencia import FonteJurisprudencia
 from ..research.jurisprudence_ranking import rotear_tribunais
-from ..research.sources.jurisprudencias_ai import JurisprudenciasAIClient
 from ..research.sources.planalto import PlanaltoClient
 from ..research.sources.senado_legis import (
     SenadoLegisClient,
@@ -196,7 +196,10 @@ def resolver_tribunal_da_busca(consulta: str, tribunal: str, disciplina: str) ->
 async def _consultar_jurisprudencia(
     consulta: str, tribunal: str, limite: int, disciplina: str
 ) -> list[EvidenceItem]:
-    cliente = JurisprudenciasAIClient(usar_cache=False)
+    # Mesma seleção de fonte do passo 2 (principal, reserva e orçamento).
+    # O orçamento é por chamada da ferramenta, que já tem o seu próprio limite
+    # de usos por agente.
+    cliente = FonteJurisprudencia(usar_cache=False)
     try:
         return await cliente.buscar_decisoes(
             consulta, tribunal=tribunal, limite=limite, discipline=disciplina or None
@@ -286,8 +289,8 @@ class BuscaJurisprudenciaInput(BaseModel):
         default="auto",
         description=(
             "Use 'auto' para escolher por competência jurídica ou informe uma sigla "
-            "minúscula: stj, stf, tst, trf3, trf4, tjmg, tjpr, tjrj, tjce, "
-            "tjgo, tjma, tjmt. Tribunal explícito prevalece sobre o roteamento."
+            "minúscula: stj, stf, tst, trf1, trf4, tjmg, tjpr, tjrj, tjce, "
+            "tjgo, tjma. Tribunal explícito prevalece sobre o roteamento."
         ),
     )
 
@@ -308,14 +311,15 @@ class BuscaLegislacaoInput(BaseModel):
 if CREWAI_AVAILABLE:
 
     class BuscarJurisprudenciaTool(BaseTool):
-        """Busca jurisprudência real por texto livre em 16 tribunais."""
+        """Busca jurisprudência real por texto livre (Exordial ou jurisprudencias.ai)."""
 
         name: str = "Buscar Jurisprudencia"
         description: str = (
             "Busca acórdãos REAIS e atualizados em tribunais brasileiros (STJ, STF, TST, "
             "TRFs e TJs) por termos livres. Use no INÍCIO, para ancorar a questão em um "
-            "julgado concreto. Retorna número do processo, órgão, relator, data e ementa, "
-            "com URL oficial. Só é permitido citar julgado que apareça no retorno desta "
+            "julgado concreto. Retorna número do processo, órgão, relator, data e ementa "
+            "(ementa de agregador, não inteiro teor). Use de 3 a 6 palavras combinando "
+            "tema e fato. Só é permitido citar julgado que apareça no retorno desta "
             "ferramenta — nunca cite acórdão de memória."
         )
         args_schema: type[BaseModel] = BuscaJurisprudenciaInput

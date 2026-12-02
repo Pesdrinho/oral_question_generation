@@ -196,6 +196,7 @@ VARIAVEIS_SECRETAS: tuple[str, ...] = (
     "DATABASE_URL",  # traz a senha do Postgres embutida
     "SERPER_API_KEY",
     "JURISPRUDENCIA_AI_API_KEY",
+    "EXORDIAL_API_KEY",
     "DATAJUD_API_KEY",
     "QDRANT_API_KEY",
     "CHROMA_OPENAI_API_KEY",
@@ -221,6 +222,9 @@ VARIAVEIS_DE_CONFIG: dict[str, str] = {
     "API_CONTEXTS_DIR": ".contexts",
     "RESEARCH_CACHE_DIR": ".cache/research",
     "GENERATION_MAX_WORKERS": "1",
+    "JURISPRUDENCIA_FONTE_PRINCIPAL": "jurisprudencias_ai",
+    "JURISPRUDENCIA_FONTE_RESERVA": "nenhuma",
+    "EXORDIAL_MAX_CHAMADAS_POR_GERACAO": "3",
 }
 
 

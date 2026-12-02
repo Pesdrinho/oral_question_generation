@@ -24,7 +24,7 @@ Implemente por etapas em branch derivada de `develop`. Valide as referências de
 ### O que Pedro precisa fazer
 
 1. Disponibilizar **uma pasta privada** com provas e espelhos, se houver. Não precisa renomear, converter ou classificar. Começar com 5–10 itens representativos e depois ~30–50 questões autorizadas de dois temas. Indicar apenas restrições de uso de serviços externos. Não commitar PDF, DOCX, texto extraído nem exemplos reais.
-2. Indicar o **Supabase para a tabela privada de homologação**, que pode ficar em um ambiente separado ou na mesma instância com isolamento de schema e papéis. Liberar o acesso de migração separado do acesso normal e configurar credenciais do provedor de embeddings no ambiente. O agente prepara pasta, OCR, extração, relatório, vetorização e carga. A chave da Exordial é opcional; chamadas pagas só após aprovação do teto e uso dos dados. Não copiar segredos para chat, repo ou logs.
+2. Indicar o **Supabase para a tabela privada de homologação**, que pode ficar em um ambiente separado ou na mesma instância com isolamento de schema e papéis. Liberar o acesso de migração separado do acesso normal e configurar credenciais do provedor de embeddings no ambiente. O agente prepara pasta, OCR, extração, relatório, vetorização e carga. A chave da Exordial (`EXORDIAL_API_KEY`) já está no `.env` local; falta o Swarm secret de produção e a aprovação do teto por geração (proposta: 3 chamadas, R$ 0,45) e do saldo pré-pago. Não copiar segredos para chat, repo ou logs.
 3. Designar quem fará a **revisão jurídica cega** e aprovar a ativação. Ajudar só nas exceções de extração ou classificação que o agente não resolver com o original. Não precisa corrigir documentos ou preencher metadados em massa.
 
 ## 2. Fluxo e contratos
@@ -55,7 +55,60 @@ flowchart LR
 
 Reutilizar orquestrador, verificadores e legislação existentes. Extrair da base instituto, controvérsia, termos curtos, dispositivos candidatos, data de corte, tribunal por competência e UF quando relevante. Consultar a legislação atual em fontes primárias; não tratar espelho histórico como prova. Priorizar uma âncora materialmente relevante e evidências complementares distintas; não misturar fatos de decisões diferentes.
 
-Adicionar **Exordial REST opcional** como adaptador separado de jurisprudencias.ai, preservando fontes atuais. Descobrir tribunal habilitado, separar busca de detalhe, limitar tempo e custo; começar com teto de 3 chamadas faturáveis por pacote incluindo detalhe/tentativas (até R$ 0,45 à tarifa pública, sem tokens/infra; confirmar custo da chave). Registrar timeout, 401/402/429/503, resultado vazio e fonte desativada. Refinar termos em vez de paginar. Reusar pacote verificado em variantes do mesmo recorte enquanto a verificação permanecer adequada. Rodar com fontes existentes sem Exordial. [API v2](https://jurisprudencia.exordial.ai/documentacao-api) · [Termos](https://jurisprudencia.exordial.ai/legal/terms) · [Busca híbrida no Supabase](https://supabase.com/docs/guides/ai/hybrid-search).
+### Exordial como fonte principal de jurisprudência
+
+**Decisão (Pedro, 02/12/2026):** a Exordial passa a ser a **fonte principal** de jurisprudência do oral e do subjetivo. A jurisprudencias.ai deixa de ser a primeira consulta e fica como reserva atrás de flag até ser aposentada. O que não muda: fontes oficiais (STJ Dados Abertos, Senado, Planalto) continuam vencendo a disputa por âncora quando trazem inteiro teor verificado, e o julgado da Exordial nasce `secondary`, como qualquer agregador. "Principal" quer dizer *primeira e preferida para descobrir o julgado*, não *mais autoritativa que a fonte oficial*.
+
+**Contrato verificado em 02/12/2026** ([documentação](https://jurisprudencia.exordial.ai/documentacao-api), [OpenAPI](https://jurisprudencia.exordial.ai/openapi.json) `Exordial Public Jurisprudence API 0.1.0`, [termos](https://jurisprudencia.exordial.ai/legal/terms) de 28/05/2026). Confirmar de novo antes de implementar: a API é `0.x`.
+
+| Item | Valor |
+| --- | --- |
+| Base | `https://jurisprudencia.exordial.ai/api/v2/public` |
+| Autenticação | `Authorization: Bearer <chave>` (alternativa `X-API-Key`). Variável `EXORDIAL_API_KEY`: já existe no `.env` local dos dois repos; em produção, Swarm secret com o mesmo nome |
+| `GET /tribunals` | catálogo de tribunais habilitados, **sem custo e sem chave**. Em 02/12: 69 códigos (STF, STJ, STM, TST, TSE, TNU, TRF1/2/4/5/6, 23 TJs, 24 TRTs, 9 tribunais de contas, CNMP, CSJT). **Não há TRF3, TJMT nem TCU** |
+| `GET /tribunals/{code}/collections` | coleções do tribunal (STF e STJ têm só `jurisprudencias`) |
+| `GET /tribunals/{code}/jurisprudencias?q=…` | busca por relevância **na ementa**; até 20 itens, **sem paginação** (`page>1` volta vazio e não cobra). Também aceita `process_number` |
+| `GET /tribunals/{code}/jurisprudencias/{id}` | detalhe: ementa integral, `dedupe_key`, `additional_fields` |
+| Campos | `id, tribunal_code, collection_key, tribunal, instancia, numero_numero, departamento_do_tribunal, nome_do_julgador, ementa, data_publicacao, first_seen_at, last_seen_at, additional_fields[]` |
+| **Não traz** | inteiro teor, link oficial, data de julgamento, classe processual, filtros por data, órgão ou relator |
+| Custo | R$ 0,15 por busca e por detalhe **com status 200**; catálogo grátis; saldo pré-pago em BRL, sem reembolso do consumido; sem limite diário ou mensal |
+| Erros | `401` chave ausente ou inválida, `402` saldo insuficiente, `429` limite da janela, `503` proteção indisponível, `422` validação. **A busca recusa consulta curta com 422** ("use três ou mais palavras, combinando tema e fato"), observado em 02/12 |
+| Cabeçalhos | `X-RateLimit-Limit/Remaining/Reset`, `X-Billable-Units`, `X-Credit-Cost-Per-Unit`, `X-Credits-Charged` |
+
+**Observado na primeira chamada real (02/12/2026, implementação em `feature/exordial-jurisprudencia`):**
+
+- A cobrança vem em **créditos**: `X-Credits-Charged: 1` e `X-Credit-Cost-Per-Unit: 1` por busca. O valor em reais depende do pacote comprado; o código conta créditos.
+- **Busca que volta sem itens também cobra** (respondeu 200 com lista vazia e debitou 1 crédito). Isso reforça não repetir a mesma pergunta na reserva quando a principal veio vazia.
+- Limite da janela: `X-RateLimit-Limit: 600`.
+- Ementa da busca e do detalhe: 387 a 835 palavras nas amostras do STJ, acima do mínimo de 100 do `source_verifier`.
+- Passo 2 real com a Exordial principal ("dispensa de licitação emergencial prorrogação contrato", Direito Administrativo): contexto `ready`, âncora `secondary` da Exordial com ementa integral (532 palavras), 2 créditos (1 busca + 1 detalhe), enriquecimento STJ por número de processo sem resultado (ementa mantida).
+
+**Consequências para o desenho:**
+
+1. **Ementa não é inteiro teor.** O item vem com `source_type="judgment"`, `authority_level="secondary"`, `verification_status="retrieved"` e rótulo explícito "ementa (Exordial)". Ementa curta pode não passar o mínimo de 100 palavras do `source_verifier`. Quando o tribunal é o STJ, reaproveitar o enriquecimento que já existe (`STJ Dados Abertos (íntegra exata)` por número de processo) para trocar a ementa pelo inteiro teor oficial. Para os demais, a questão se apoia na ementa e o espelho não pode cobrar o que ela não diz.
+2. **Sem link oficial.** `official_url` fica nulo; a referência renderizada mostra tribunal, órgão, relator, número e data de publicação. O link só existe se uma fonte oficial confirmar a identidade.
+3. **Termos de uso:** conteúdo é informativo, não pode ser apresentado como posição oficial ou endossada pelo tribunal, e não pode ser redistribuído em massa. O prompt e o JSON final chamam o trecho de "ementa recuperada de agregador", e a questão gerada não reproduz a ementa como texto oficial.
+4. **Consulta de 3 a 6 palavras com tema e fato.** O formulador atual (`_formular_consulta_jurisprudencia` + `planejar_consultas`) já produz isso; consulta com menos de 3 palavras de conteúdo não é enviada (o 422 não é cobrado, mas gasta tentativa e latência).
+5. **Roteamento de tribunal.** O catálogo é lido uma vez por processo, com cache de 24 h, e `rotear_tribunais` só escolhe código que está nele (hoje STF, STJ e TST; disciplinas com tribunal estadual ou de contas ficam para depois, ver ordem abaixo). Tribunal fora do catálogo é pulado com motivo, não vira erro de rede.
+
+**Implementação no oral:**
+
+- Novo cliente `research/sources/exordial.py`, subclasse de `FonteOficial` (reaproveita `requisitar`, cache, `CircuitBreaker` e classificação de erro), **sem import de CrewAI**, porque o módulo é copiado para o subjetivo (invariante de `sistema-completo.html`). Métodos: `listar_tribunais()`, `buscar_decisoes(consulta, tribunal, limite, discipline)` e `consultar_decisao(id, tribunal)`, com a mesma interface que o orquestrador já usa da `JurisprudenciasAIClient`, para a troca ser de adaptador e não de fluxo.
+- `ResearchOrchestrator._selecionar_jurisprudencia` passa a receber a fonte por configuração: `JURISPRUDENCIA_FONTE_PRINCIPAL=exordial|jurisprudencias_ai` (padrão `jurisprudencias_ai` até a homologação, depois `exordial`) e `JURISPRUDENCIA_FONTE_RESERVA=jurisprudencias_ai|nenhuma`. A reserva só é consultada quando a principal fica **indisponível** (rede, `401`, `402`, `429`, `503`, circuito aberto). Resultado **vazio** não aciona a reserva: vazio é informação, e consultar outra base com a mesma pergunta mascara o vazio e dobra custo.
+- A ferramenta do agente `Buscar Jurisprudencia` (`tools/legal_sources_tools.py`) usa a mesma seleção de fonte. Ela só existe com contexto destravado; os limites de chamada do diagrama de agentes continuam.
+- **Orçamento por geração** (configurável, `EXORDIAL_MAX_CHAMADAS_POR_GERACAO=3`): até 2 buscas (consulta original e a relaxada de `planejar_consultas`, ou tribunal de fallback da rota) e 1 detalhe, só do candidato escolhido. Hoje o orquestrador detalha os 3 primeiros do ranking: com a Exordial isso passa a 1, porque a listagem já traz a ementa e cada detalhe custa. Teto: R$ 0,45 por geração (preço público; conferir `X-Credit-Cost-Per-Unit` na primeira chamada real). Estourou o teto, para e registra; não há "mais uma tentativa".
+- **Cache:** `TTL_CACHE` de 24 h por `(tribunal, consulta normalizada)` e por `(tribunal, id)` no volume `.cache/research` que já existe. O cache não serve para economizar sobre o mesmo contexto congelado: quem reusa `context_id` já não pesquisa.
+- **Auditoria aditiva** em `tool_results` e no `ResearchLog`: fonte, tribunal, consulta enviada, status HTTP, candidatos, ID escolhido, `X-Credits-Charged` e saldo restante quando o cabeçalho vier. Chave nunca em log.
+- **Status no relatório:** `ok`, `empty`, `failed` (com o código) e `skipped` (sem chave, tribunal fora do catálogo, orçamento esgotado), no mesmo formato do `ToolResult` atual. `402` vira alerta operacional ("saldo insuficiente"), não erro de geração.
+- O passo 2 continua não bloqueando: Exordial fora, sem saldo ou sem resultado leva a geração adiante pelo que houver (STJ Dados Abertos, Senado, reserva), registrado nas flags. Ver o invariante "geração nunca bloqueia" no diagrama macro.
+
+**Testes obrigatórios (sem rede, com `respx`):** catálogo e cache do catálogo; busca com 0, 1 e 20 itens; detalhe; `401`, `402`, `422` (consulta curta), `429` com `X-RateLimit-Reset`, `503` e timeout; tribunal fora do catálogo; orçamento esgotado no meio; reserva acionada por indisponibilidade e **não** acionada por vazio; ementa abaixo do mínimo de palavras; enriquecimento STJ por número de processo; item sem `numero_numero`; nenhuma chave em log; paridade com a flag em `jurisprudencias_ai` (mesma saída de hoje). Smoke real só autorizado: uma geração por disciplina piloto, com custo lido dos cabeçalhos.
+
+**Ordem de ativação:** (1) cliente + testes com a flag em `jurisprudencias_ai`; (2) smoke real em Direito Administrativo, Constitucional e do Trabalho (STJ, STF, TST), comparando lado a lado com a jurisprudencias.ai nos mesmos temas: taxa de acórdão aceito pela coerência de assunto, palavras de ementa, custo e latência; (3) virar o padrão para `exordial` com a jurisprudencias.ai como reserva; (4) depois de duas semanas sem reserva acionada por mais de 5% das gerações, desligar a reserva. Tribunais estaduais, de contas e regionais entram só quando o roteamento souber escolhê-los (hoje ele só pontua STF, STJ e TST).
+
+**Mudanças de arquitetura que exigem aprovação antes do código** (regra dos diagramas): troca da fonte principal no passo 2 e na ferramenta do agente, nova variável de ambiente e novo serviço externo em `sistema-completo.html`, e a redução de 3 para 1 detalhe por geração. A aprovação de "Exordial como principal" (02/12/2026) cobre a troca de fonte; o resto é confirmado ao abrir o PR de implementação.
+
+Reusar pacote verificado em variantes do mesmo recorte enquanto a verificação permanecer adequada. [Busca híbrida no Supabase](https://supabase.com/docs/guides/ai/hybrid-search).
 
 ### Tabela de homologação → tabela oficial
 
@@ -73,8 +126,8 @@ Adicionar **Exordial REST opcional** como adaptador separado de jurisprudencias.
 | 0. Linha de base | Registrar ref Git, schema, CI e contratos de API/CLI. Rodar geração antiga na modalidade do piloto. Se faltar acesso, salvar baseline de contrato com fixtures e marcar medição real como pendente. | Flag desligada conserva comportamento e schema. Falhas prévias são separadas. |
 | 1. Novo caminho por ID | Selecionar 1–3 referências revisadas, sem depender de embedding. Rodar base → recorte → fontes → snapshot → geração → saída auditável, primeiro com fixtures e depois em homologação. | Uma questão revisável e rastreável no caminho novo e um caso inválido retido. |
 | 2. Ingestão e busca | Implementar ou integrar importador de pasta, dry-run, carga e retomada. Comparar lexical e vetor após filtros e registrar noção de cobertura. | Idempotência e auto-busca na tabela de homologação; exclusão de holdout, nível C e modalidade diferente; erro não vira zero silencioso. |
-| 3. Avaliação | Rodar A legado, B manual e C automático em 20–30 pedidos pareados, mesma configuração/modelo e mesmos adaptadores. Comparar lexical/vetorial com mesmos candidatos; isolar Exordial mudando apenas o adaptador e congelando referências. | Parecer cego jurídico, relevância no top 3, cobertura de quesitos, originalidade, latência p95, custo por aprovado e motivos de fallback. |
-| 4. Homologação | Rodar CI e smoke real em homologação; preparar e verificar a promoção para a tabela oficial; ensaiar desligar seletor e Exordial e voltar à versão oficial anterior sem apagar dados. | Sem regressão de contrato e zero itens aprovados com citação inventada/superada como atual ou quesito obrigatório sem suporte no lote. Produção desligada até aprovação. |
+| 3. Avaliação | Rodar A legado, B manual e C automático em 20–30 pedidos pareados, mesma configuração/modelo e mesmos adaptadores. Comparar lexical/vetorial com mesmos candidatos; isolar a fonte de jurisprudência (Exordial × jurisprudencias.ai) mudando só `JURISPRUDENCIA_FONTE_PRINCIPAL` e congelando referências. | Parecer cego jurídico, relevância no top 3, cobertura de quesitos, originalidade, latência p95, custo por aprovado e motivos de fallback. |
+| 4. Homologação | Rodar CI e smoke real em homologação; preparar e verificar a promoção para a tabela oficial; ensaiar desligar o seletor, voltar `JURISPRUDENCIA_FONTE_PRINCIPAL` para `jurisprudencias_ai` e voltar à versão oficial anterior sem apagar dados. | Sem regressão de contrato e zero itens aprovados com citação inventada/superada como atual ou quesito obrigatório sem suporte no lote. Produção desligada até aprovação. |
 
 **Casos obrigatórios**: PDF pesquisável, escaneado e página mista, DOCX, TXT/MD, várias questões e espelho em arquivo separado, duplicata e reimportação, retomada após falha, incompatibilidade de modelo/dimensão, ID incompatível, filtro sem candidato, acesso negado a papel público, query com artigo/sigla, citação desconhecida, ID real sem trecho que sustente o quesito, fonte superada, conflito não resolvido, solução só com lei, fonte indisponível, repetição do mesmo snapshot e reversão. Testes locais sem rede por padrão; rede só no smoke autorizado. Teste o positivo e o negativo também no JSON/API.
 
