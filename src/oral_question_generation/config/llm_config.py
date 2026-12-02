@@ -44,6 +44,8 @@ OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 _MODEL_SPECS: dict[str, tuple[str, dict]] = {
     "deepseek_chat": ("openrouter/deepseek/deepseek-chat-v3-0324:free", {}),
     "gemini_pro": ("openrouter/google/gemini-2.5-pro-exp-03-25:free", {}),
+    # Retirado do OpenRouter em nov/2026 ("no provider serves this model
+    # anymore"). Fica registrado só para leitura de traces antigos.
     "gemini_flash": ("openrouter/google/gemini-2.5-flash", {"temperature": 0.5}),
     "gemini_flash_thinking": ("openrouter/google/gemini-2.5-flash:thinking", {}),
     "gpt4_1_nano": ("openrouter/openai/gpt-4.1-nano", {}),
@@ -53,6 +55,12 @@ _MODEL_SPECS: dict[str, tuple[str, dict]] = {
     # hoje. O porquê está no bloco de aliases logo abaixo.
     "gemini_3_pro": ("openrouter/google/gemini-3.1-pro-preview", {"temperature": 0.5}),
     "claude_sonnet": ("openrouter/anthropic/claude-sonnet-5", {"temperature": 0.5}),
+    # Geração atual (01/12/2026). Ver aliases abaixo.
+    "gemini_3_8_flash": ("openrouter/google/gemini-3.8-flash", {"temperature": 0.5}),
+    "claude_haiku": ("openrouter/anthropic/claude-haiku-5.5", {}),
+    "gpt6_luna": ("openrouter/openai/gpt-6-luna", {}),
+    "gpt5_4_mini": ("openrouter/openai/gpt-5.4-mini", {}),
+    "deepseek_v4_flash": ("openrouter/deepseek/deepseek-v4.1-flash", {}),
 }
 
 # Aliases resolvidos para o mesmo objeto do modelo subjacente.
@@ -73,7 +81,8 @@ _MODEL_SPECS: dict[str, tuple[str, dict]] = {
 #                                  prefill"), que é como o CrewAI o envia.
 #   gemini-3.1-pro-preview    1/3  respostas vazias intermitentes (200 OK com
 #                                  conteúdo em branco) no meio do laço.
-#   gemini-2.5-flash          ok   é o que está em produção.
+#   gemini-2.5-flash          ok   produção até nov/2026, quando saiu do
+#                                  OpenRouter.
 #
 # Como a Question Crew é etapa essencial e não admite fallback, uma resposta
 # vazia derruba a geração inteira. 33% de aproveitamento não vai para produção.
@@ -83,15 +92,28 @@ _MODEL_SPECS: dict[str, tuple[str, dict]] = {
 # novos recusam. O registro completo da medição está em
 # `docs/DECISAO_MODELO_GERACAO.md`.
 #
+# Repartição em vigor desde 01/12/2026, forçada pela retirada do 2.5-flash e
+# pela saída do laço ReAct do CrewAI (B e C agora usam tool calling nativo, em
+# `crews/agente_tool_calling.py`, que aceita qualquer família):
+#
+#   B e C (elaboração e padrão de resposta)  gpt-5.4-mini — US$ 0,75 / 4,50,
+#       entre o gpt-6-luna e o gpt-6.1-terra.
+#   D (quesitos, litellm direto)             claude-haiku-5.5 — outra família
+#       que a do gerador, para não premiar o próprio estilo.
+#   A (consulta, ~20 tokens)                 gpt-6-luna.
+#
+# A tabela de bloqueio acima registra o laço ReAct; ela não vale mais para B e
+# C desde que eles saíram do CrewAI.
+#
 # O juiz semântico não entra nesta tabela de propósito. `llm_judge` exige
 # família diferente da do gerador — um modelo tende a premiar o próprio estilo,
 # e usar a mesma família mediria fluência, não qualidade.
 _ALIASES: dict[str, str] = {
-    "DEFAULT_QUESTION_CREW_LLM": "gemini_flash",
-    "DEFAULT_ANSWER_CREW_LLM": "gemini_flash",
-    "DEFAULT_QUESITOS_LLM": "gemini_flash",
+    "DEFAULT_QUESTION_CREW_LLM": "gpt5_4_mini",
+    "DEFAULT_ANSWER_CREW_LLM": "gpt5_4_mini",
+    "DEFAULT_QUESITOS_LLM": "claude_haiku",
     # Mecânico: formulação da consulta de jurisprudência (saída de ~20 tokens).
-    "DEFAULT_CONSULTA_LLM": "gemini_flash",
+    "DEFAULT_CONSULTA_LLM": "gpt6_luna",
 }
 
 _cache: dict[str, LLM] = {}

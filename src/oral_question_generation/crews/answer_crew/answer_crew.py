@@ -4,23 +4,21 @@ from typing import Any
 
 # Imports de terceiros
 import yaml
-from crewai import Agent, Crew, Process, Task
 
 # Imports locais
-from ...config import get_llm, usa_system_prompt
 from ...models.crew_outputs import AnswerCrewOutput
 from ...tools import RESILIENT_TOOLS_AVAILABLE, get_resilient_tools
 from ...tools.legal_sources_tools import criar_ferramentas_juridicas
+from ..agente_tool_calling import executar_agente, montar_instrucao_sistema, montar_tarefa
 
 
 class AnswerCrew:
     """
     Crew responsável pela geração de padrões de resposta para questões jurídicas.
 
-    - Simplificada para 1 agente e 1 task
-    - Usa output_pydantic para garantir JSON estruturado
+    - 1 agente e 1 task, via `agente_tool_calling.executar_agente` (tool
+      calling nativo, sem o laço ReAct do CrewAI)
     - Integra ferramentas RESILIENTES de RAG (Supabase) e Web Search
-    - Usa memória compartilhada para manter contexto entre execuções
 
     IMPORTANTE: As ferramentas resilientes permitem que o fluxo continue
     mesmo quando há erros, registrando os problemas nas flags de execução.
@@ -29,17 +27,14 @@ class AnswerCrew:
     def __init__(self, *, enable_tools: bool = True):
         config_dir = os.path.join(os.path.dirname(__file__), "config")
 
-        # Garante que a chave CHROMA_OPENAI_API_KEY esteja configurada para a memória
-        if not os.environ.get("CHROMA_OPENAI_API_KEY") and os.environ.get("OPENROUTER_API_KEY"):
-            os.environ["CHROMA_OPENAI_API_KEY"] = os.environ.get("OPENROUTER_API_KEY")
-
         with open(f"{config_dir}/agents.yaml", encoding="utf-8") as f:
             self.agents_config = yaml.safe_load(f)
         with open(f"{config_dir}/tasks.yaml", encoding="utf-8") as f:
             self.tasks_config = yaml.safe_load(f)
 
         # Inicializar ferramentas resilientes com limites
-        self.memory_enabled = enable_tools
+        # Mantido por compatibilidade: a memória do CrewAI saiu com o laço ReAct.
+        self.memory_enabled = False
         self.tools = self._initialize_tools() if enable_tools else []
 
     def _initialize_tools(self) -> list[Any]:
@@ -90,77 +85,14 @@ class AnswerCrew:
 
         return tools
 
-    def redator_juridico(self) -> Agent:
-        """
-        Agente único responsável por elaborar o padrão de resposta completo.
-
-        Este agente DEVE usar as ferramentas de busca antes de citar
-        qualquer dispositivo legal, súmula ou jurisprudência.
-
-        IMPORTANTE: As queries de busca devem estar contextualizadas
-        com o tema do texto de apoio!
-        """
-        config = self.agents_config["redator_juridico"]
-        llm = get_llm("DEFAULT_ANSWER_CREW_LLM")
-        return Agent(
-            role=config["role"],
-            goal=config["goal"],
-            backstory=config["backstory"],
-            llm=llm,
-            tools=self.tools,
-            verbose=False,
-            allow_delegation=False,
-            # Memória individual do agente
-            memory=self.memory_enabled,
-            # Ver `config.usa_system_prompt`.
-            use_system_prompt=usa_system_prompt(llm),
-        )
-
-    def elaborar_padrao_resposta_task(self) -> Task:
-        """
-        Task única que gera o padrão de resposta estruturado.
-
-        IMPORTANTE: Usa output_pydantic=AnswerCrewOutput para garantir
-        que o LLM retorne JSON estruturado conforme o modelo.
-        """
-        config = self.tasks_config["elaborar_padrao_resposta"]
-        return Task(
-            description=config["description"],
-            expected_output=config["expected_output"],
-            agent=self.redator_juridico(),
-            output_pydantic=AnswerCrewOutput,
-        )
-
-    def crew(self) -> Crew:
-        """
-        Cria a crew com memória compartilhada habilitada.
-
-        MEMÓRIA COMPARTILHADA:
-        - Mantém contexto entre execuções
-        - Usa embeddings para busca semântica na memória
-        - Ajuda a manter coerência entre texto de apoio e resposta
-
-        Returns:
-            Crew configurada para geração de padrões de resposta
-        """
-        elaborar_task = self.elaborar_padrao_resposta_task()
-
-        crew_options: dict[str, Any] = {
-            "agents": [self.redator_juridico()],
-            "tasks": [elaborar_task],
-            "verbose": True,
-            "process": Process.sequential,
-            "memory": self.memory_enabled,
-        }
-        if self.memory_enabled:
-            crew_options["embedder"] = {
-                "provider": "openai",
-                "config": {
-                    "model": "text-embedding-3-small",
-                    "api_key": os.environ.get("OPENROUTER_API_KEY"),
-                    "api_base": "https://openrouter.ai/api/v1",
-                },
-            }
-        return Crew(
-            **crew_options,
+    def executar(self, inputs: dict[str, Any]) -> AnswerCrewOutput:
+        """Roda o redator jurídico e devolve o output validado."""
+        return executar_agente(
+            llm_alias="DEFAULT_ANSWER_CREW_LLM",
+            instrucao_sistema=montar_instrucao_sistema(
+                self.agents_config["redator_juridico"], inputs
+            ),
+            tarefa=montar_tarefa(self.tasks_config["elaborar_padrao_resposta"], inputs),
+            saida=AnswerCrewOutput,
+            ferramentas=self.tools,
         )

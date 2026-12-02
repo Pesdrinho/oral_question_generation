@@ -1,19 +1,28 @@
 import os
 import traceback
 from datetime import datetime
+from typing import Any
 
 # Imports de terceiros
 from crewai.flow.flow import Flow, listen, start
 
 # Imports locais
 from ..config import MATERIAS, MATERIAS_OPCOES
+from ..context_preparer import GenerationContextPreparer
+from ..context_store import context_store
 from ..crews.answer_crew.answer_crew import AnswerCrew
 from ..crews.question_crew.question_crew import QuestionCrew
 from ..formatador_deterministico import formatar_questao_juridica_deterministicamente
 from ..gerador_quesitos_llm import gerar_quesitos_via_llm
 from ..log_utils.flow_logger import FlowLogger, global_logger
 from ..log_utils.research_logger import ResearchLog
-from ..models.crew_outputs import AnswerCrewOutput, QuestionCrewOutput
+from ..models.crew_outputs import (
+    EXPECTED_QUESTION_COUNT,
+    AnswerCrewOutput,
+    QuestionCrewOutput,
+    answer_pattern_issues,
+    support_text_issues,
+)
 from ..models.error_flags import ErrorSeverity, ErrorSource, FlowExecutionContext
 from ..models.flow_state import ContextoExtraidoModel, QuestaoFlowState
 from ..models.inaceitabilidade import (
@@ -33,6 +42,7 @@ from ..tools import (
 from ..tools.legal_sources_tools import (
     clear_fontes_juridicas,
     definir_log_de_pesquisa,
+    formatar_julgados,
     get_jurisprudencia_capturada,
     get_legislacao_capturada,
     verificar_citacoes_do_texto,
@@ -41,7 +51,7 @@ from ..utils.citation_validator import validar_citacoes
 from ..utils.context_extractor import (
     extrair_contexto_juridico,
 )
-from ..utils.crew_utils import extrair_resultado_crew, validar_output_crew
+from ..utils.crew_utils import validar_output_crew
 from ..utils.document_classifier import (
     detectar_tipo_documento,
     identificador_ancora,
@@ -52,6 +62,7 @@ from ..utils.step_debugger import StepDebugger
 from ..validation import avaliar_gates, avaliar_questao, resumo_gates
 from ..validation.base import ContextoAvaliacao
 from .exceptions import EssentialStepFailedError
+from .retry import executar_com_retry
 
 
 class QuestaoFlow(Flow[QuestaoFlowState]):
@@ -123,10 +134,9 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         self.logger.info(f"Fluxo inicializado para: {disciplina}")
         return disciplina
 
-    # Minimum word count for texto_apoio (below 200 target, but hard floor)
+    # Minimum word count for texto_apoio: below it, the Question Crew runs once
+    # more. The result never blocks generation.
     _MIN_TEXTO_APOIO_WORDS = 150
-    # Minimum word count for padrao_resposta (well below 1500 target, but catches garbage)
-    _MIN_PADRAO_RESPOSTA_WORDS = 200
 
     @listen(inicializar_fluxo)
     def pesquisar_e_verificar_fontes(self, disciplina: str) -> str:
@@ -154,59 +164,114 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             return disciplina
 
         flags = self.execution_context.get_flags()
-
         try:
-            with self.trace.etapa("pesquisa_fontes_oficiais"):
-                self.state.consulta_jurisprudencia = self._formular_consulta_jurisprudencia(
-                    disciplina
-                )
-                bundle, relatorio = self._pesquisar_fontes_oficiais(
-                    disciplina, self.state.consulta_jurisprudencia
-                )
-            self.state.evidence_bundle = bundle
-            self.trace.bundle_id = bundle.bundle_id
-
-            # A jurisprudência fica no estado, não só no bundle: cada etapa
-            # posterior consome a fatia que lhe cabe.
-            self.state.jurisprudencia_recuperada = relatorio.jurisprudencia
-            # Só marca como consultada se a fonte respondeu com sucesso —
-            # falhas (429, timeout, sem token) vão para fontes_com_falha.
-            self.state.jurisprudencias_ai_consultada = (
-                "jurisprudencias.ai" in relatorio.fontes_consultadas
-                and "jurisprudencias.ai" not in relatorio.fontes_com_falha
-                and "jurisprudencias.ai" not in relatorio.fontes_vazias
+            with self.trace.etapa("preparacao_contexto"):
+                generation_context = self._obter_contexto_de_geracao(disciplina, flags)
+        except Exception as e:  # noqa: BLE001 - pesquisa sem contexto não impede a geração
+            self.logger.warning(f"⚠️ Preparação de contexto falhou; geração segue sem ela: {e}")
+            flags.add_error(
+                source=ErrorSource.CONTEXT_PREPARATION,
+                message="Preparação de contexto falhou; geração seguiu sem material preparado",
+                severity=ErrorSeverity.ERROR,
+                details=f"{type(e).__name__}: {e}",
             )
-            self.state.jurisprudencias_ai_debug = {
-                "query": relatorio.jurisprudencias_ai_query,
-                "roteamento": relatorio.jurisprudencias_ai_roteamento,
-                "tentativas": relatorio.jurisprudencias_ai_tentativas,
-                "itens": relatorio.jurisprudencias_ai_itens,
-                "erro": relatorio.jurisprudencias_ai_erro or None,
-            }
-            self.trace.fontes_com_falha.update(relatorio.fontes_com_falha)
+            return disciplina
 
-            self.logger.info(bundle.resumo_auditoria())
+        self.state.generation_context = generation_context
+        self.state.context_id = generation_context.context_id
+        self.state.consulta_jurisprudencia = generation_context.research_query
+        self.logger.info("\n" + generation_context.manifest)
 
-            # A âncora passa a vir do bundle, decidida antes da geração e sobre
-            # material verificado — não mais do top-1 de similaridade do que o
-            # agente por acaso buscou.
-            ancora = bundle.anchor
-            self.state.documento_ancora_titulo = ancora.title or ancora.evidence_id
-            self.state.documento_ancora_id = ancora.evidence_id
-            self.state.documento_ancora_fonte = ancora.official_url
-            self.state.documento_ancora_referencia = ancora.process_number
-            self.state.tipo_documento_alvo = (
-                "jurisprudencia" if ancora.source_type == "judgment" else None
+        # Contexto sem lastro suficiente não bloqueia mais a geração. Com o
+        # contexto destravado, as crews recebem as ferramentas de pesquisa e o
+        # material que houver (bundle parcial ou nenhum); a falta de lastro fica
+        # registrada e pesa no veredicto da questão, em vez de impedir que ela
+        # exista.
+        if not generation_context.readiness.ready or generation_context.bundle is None:
+            motivos = "; ".join(generation_context.readiness.reasons) or "sem motivo registrado"
+            self.logger.warning(f"⚠️ Contexto sem lastro suficiente; geração segue: {motivos}")
+            flags.add_error(
+                source=ErrorSource.CONTEXT_PREPARATION,
+                message="Contexto sem lastro suficiente; geração seguiu sem bloqueio",
+                severity=ErrorSeverity.ERROR,
+                details=motivos,
             )
 
-            for fonte, motivo in relatorio.fontes_com_falha.items():
-                flags.add_warning(f"Fonte '{fonte}' indisponível: {motivo}")
+        if any(
+            result.tool == "supabase_rag" and result.accepted_count > 0
+            for result in generation_context.tool_results
+        ):
+            flags.used_rag_sources = True
+        rag_preparation = next(
+            (result for result in generation_context.tool_results if result.tool == "supabase_rag"),
+            None,
+        )
+        if rag_preparation is not None:
+            flags.rag_tool_invoked = True
+            if rag_preparation.status == "failed":
+                flags.rag_tool_success = False
 
-        except Exception as e:
-            self.logger.warning(f"Pesquisa de fontes oficiais falhou: {e}")
-            flags.add_warning(f"Pesquisa de fontes oficiais falhou: {str(e)}")
+        for result in generation_context.tool_results:
+            if result.error:
+                self.trace.fontes_com_falha[result.tool] = result.error
+                flags.add_warning(f"Fonte '{result.tool}' indisponível: {result.error}")
+
+        bundle = generation_context.bundle
+        if bundle is None:
+            return disciplina
+
+        self.state.evidence_bundle = bundle
+        self.trace.bundle_id = bundle.bundle_id
+        self.state.jurisprudencia_recuperada = [
+            item for item in bundle.items if item.source_type == "judgment"
+        ]
+
+        self.logger.info(bundle.resumo_auditoria())
+        anchor = bundle.anchor
+        self.state.documento_ancora_titulo = anchor.title or anchor.evidence_id
+        self.state.documento_ancora_id = anchor.evidence_id
+        self.state.documento_ancora_fonte = anchor.official_url
+        self.state.documento_ancora_referencia = anchor.process_number
+        self.state.tipo_documento_alvo = (
+            "jurisprudencia" if anchor.source_type == "judgment" else anchor.source_type
+        )
 
         return disciplina
+
+    def _obter_contexto_de_geracao(self, disciplina: str, flags):
+        """
+        Reusa o contexto informado pelo chamador ou prepara um novo.
+
+        Contexto informado que não existe mais, ou que é de outra disciplina, não
+        aborta a geração: vira aviso, e um contexto novo é preparado para a
+        disciplina pedida.
+        """
+        existing_context_id = (
+            self.state.context_id if isinstance(self.state.context_id, str) else ""
+        )
+        if existing_context_id:
+            generation_context = context_store.get(existing_context_id)
+            if generation_context is None:
+                flags.add_warning(
+                    f"context_id '{existing_context_id}' não encontrado; preparando contexto novo"
+                )
+            elif generation_context.discipline != disciplina:
+                flags.add_warning(
+                    f"context_id '{existing_context_id}' é de '{generation_context.discipline}', "
+                    f"não de '{disciplina}'; preparando contexto novo"
+                )
+            else:
+                return generation_context
+
+        query = self.state.tema.strip() or self._formular_consulta_jurisprudencia(disciplina)
+        self.state.consulta_jurisprudencia = query
+        return GenerationContextPreparer().prepare(
+            disciplina,
+            theme=self.state.tema,
+            research_query=query,
+            request_id=self.trace.request_id,
+            research_log=self.research_log,
+        )
 
     @listen(pesquisar_e_verificar_fontes)
     def gerar_questao_base(self, disciplina: str):
@@ -244,6 +309,8 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                             f"Mantendo output original."
                         )
 
+        self._normalizar_question_output(question_output, flags)
+
         # Salvar no state tipado
         self.state.question_output = question_output
         self.logger.info("Question Crew concluída")
@@ -251,12 +318,17 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         # Validar se RAG foi usado na Question Crew
         rag_results_after_question = get_rag_results()
         if not rag_results_after_question:
-            self.logger.warning(
-                "⚠️ Question Crew NÃO usou busca RAG! Isto será registrado nas flags."
-            )
-            flags.add_warning(
-                "Question Crew não realizou busca RAG - texto de apoio sem base vetorial"
-            )
+            if self.state.generation_context and self.state.generation_context.readiness.ready:
+                self.logger.info(
+                    "Question Crew usou o GenerationContext preparado; nova busca RAG dispensada"
+                )
+            else:
+                self.logger.warning(
+                    "⚠️ Question Crew NÃO usou busca RAG! Isto será registrado nas flags."
+                )
+                flags.add_warning(
+                    "Question Crew não realizou busca RAG - texto de apoio sem base vetorial"
+                )
         else:
             total_docs = sum(len(r.get("results", [])) for r in rag_results_after_question)
             self.logger.info(
@@ -266,7 +338,9 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         # Seleção do documento-âncora (estratégia da fonte única).
         # Ativada por padrão. Setar USE_DOCUMENT_ANCHOR=false para desligar
         # em testes A/B ou em rollback de emergência.
-        if os.getenv("USE_DOCUMENT_ANCHOR", "true").lower() in ("true", "1", "yes"):
+        if self.state.evidence_bundle is None and os.getenv(
+            "USE_DOCUMENT_ANCHOR", "true"
+        ).lower() in ("true", "1", "yes"):
             self._selecionar_documento_ancora(rag_results_after_question, flags)
 
         # Validação anti-spoiler do enunciado (observabilidade — não bloqueia o fluxo)
@@ -289,11 +363,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         # Log step
         self.step_debugger.log_step(
             "1_question_crew",
-            inputs={
-                "disciplina": self.state.disciplina,
-                "id_materia": self.state.id_materia,
-                "jurisprudencia_n": len(self.state.jurisprudencia_recuperada),
-            },
+            inputs={"disciplina": self.state.disciplina, "id_materia": self.state.id_materia},
             outputs=question_output,
             metadata={"flags": flags.get_error_summary()},
         )
@@ -380,7 +450,10 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
 
         try:
             # Executar Answer Crew
-            answer_crew = AnswerCrew()
+            context_locked = bool(
+                self.state.generation_context and self.state.generation_context.readiness.ready
+            )
+            answer_crew = AnswerCrew(enable_tools=not context_locked)
 
             # Usar métodos do state para obter dicts formatados
             question_output_dict = self.state.get_question_output_dict()
@@ -399,8 +472,12 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 "query_sugerida_web": contexto_dict.get("query_sugerida_web", ""),
                 # Contexto RAG da etapa anterior (Question Crew)
                 "contexto_rag_anterior": self._formatar_contexto_rag_anterior(),
-                # Jurisprudência pré-buscada (jurisprudencias.ai / STJ)
-                "jurisprudencia_recuperada": self.state.get_jurisprudencia_para_prompt(),
+                "research_policy": self._research_policy(context_locked),
+                # O mesmo julgado que ancorou a questão, para que pergunta e
+                # resposta citem a mesma decisão.
+                "material_ancora": self._material_ancora(),
+                # Os prompts da develop leem o mesmo material por este nome.
+                "jurisprudencia_recuperada": self._material_ancora(),
             }
 
             # DEBUG: Log dos dados passados
@@ -422,44 +499,30 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             # Registrar quantidade de RAG results antes da Answer Crew
             rag_before_answer = len(get_rag_results())
 
-            result = answer_crew.crew().kickoff(inputs=crew_inputs)
+            # Output fora do formato é repetível: variação de amostragem do
+            # modelo, não erro de contrato. Vira erro de etapa essencial só
+            # depois de esgotadas as tentativas.
+            def _tentativa_answer() -> AnswerCrewOutput:
+                saida = answer_crew.executar(crew_inputs)
+                if not saida or not validar_output_crew(saida, ["padrao_resposta"], self.logger):
+                    raise RuntimeError("output não estruturado ou padrão de resposta ausente")
+                return saida
 
-            # Processar resultado
-            answer_output = extrair_resultado_crew(result, AnswerCrewOutput, self.logger)
+            answer_output = executar_com_retry(
+                "Answer Crew",
+                _tentativa_answer,
+                ao_repetir=self._registrar_repeticao("Answer Crew", flags),
+            )
 
-            # Sem padrão de resposta não há questão: abortar em vez de inventar.
-            if not answer_output or not validar_output_crew(
-                answer_output, ["padrao_resposta"], self.logger
-            ):
-                self.logger.error("Answer Crew devolveu output inválido — abortando")
-                flags.add_error(
-                    source=ErrorSource.ANSWER_CREW,
-                    message="Answer Crew devolveu output não estruturado ou incompleto",
-                    severity=ErrorSeverity.CRITICAL,
-                )
-                raise EssentialStepFailedError(
-                    "Answer Crew", "output não estruturado ou padrão de resposta ausente"
-                )
+            # Padrão de resposta curto ou fora do formato não aborta mais: fica
+            # registrado e a questão sai marcada para revisão.
+            for issue in answer_pattern_issues(answer_output.padrao_resposta):
+                self.logger.warning(f"⚠️ Answer Crew: {issue}")
+                flags.add_warning(f"Answer Crew: {issue}")
 
-            # Rede de segurança: o contrato Pydantic pode passar e ainda assim o
-            # texto ser curto demais para servir de padrão de resposta.
-            word_count = len(answer_output.padrao_resposta.split())
-            if word_count < self._MIN_PADRAO_RESPOSTA_WORDS:
-                self.logger.error(
-                    f"padrao_resposta com apenas {word_count} palavras "
-                    f"(mínimo: {self._MIN_PADRAO_RESPOSTA_WORDS}) — abortando"
-                )
-                flags.add_error(
-                    source=ErrorSource.ANSWER_CREW,
-                    message=(
-                        f"Answer Crew gerou padrao_resposta curto ({word_count} palavras, "
-                        f"mínimo {self._MIN_PADRAO_RESPOSTA_WORDS})"
-                    ),
-                    severity=ErrorSeverity.CRITICAL,
-                )
-                raise EssentialStepFailedError(
-                    "Answer Crew", f"padrão de resposta com apenas {word_count} palavras"
-                )
+            # Garantia determinística: o padrão de resposta deve trazer a
+            # referência escrita do material usado como documento-âncora.
+            answer_output = self._garantir_referencia_ancora_no_padrao(answer_output)
 
         except EssentialStepFailedError:
             raise
@@ -486,14 +549,14 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         rag_after_answer = get_rag_results()
         answer_rag_count = len(rag_after_answer) - rag_before_answer
         if answer_rag_count <= 0:
-            if self._obter_referencias_documento_ancora():
-                self.logger.warning(
-                    "⚠️ Answer Crew não fez nova busca RAG, mas recebeu o "
-                    "documento-âncora da etapa anterior como contexto obrigatório"
+            if self.state.generation_context and self.state.generation_context.readiness.ready:
+                self.logger.info(
+                    "Answer Crew usou o GenerationContext preparado; nova busca RAG dispensada"
                 )
-                flags.add_warning(
-                    "Answer Crew não realizou nova busca RAG; padrão de resposta "
-                    "ancorado no material vetorial da Question Crew"
+            elif self._obter_referencias_documento_ancora():
+                self.logger.info(
+                    "Answer Crew recebeu o documento-âncora da etapa anterior; "
+                    "nova busca RAG dispensada"
                 )
             else:
                 self.logger.warning("⚠️ Answer Crew NÃO usou busca RAG!")
@@ -526,7 +589,9 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             perguntas = self.state.question_output.perguntas or []
             texto_apoio = self.state.question_output.texto_apoio
 
-        if not perguntas or len(perguntas) != 2:
+        # Com uma pergunta só, o gerador de quesitos completa o par; as perguntas
+        # padrão entram apenas quando não há pergunta nenhuma.
+        if not perguntas:
             perguntas = [
                 "Discorra sobre os principais aspectos da matéria.",
                 "Analise a aplicação prática dos institutos jurídicos.",
@@ -543,14 +608,18 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 or self.state.documento_ancora_id
                 or None
             )
-            quesitos_especificos = gerar_quesitos_via_llm(
-                perguntas=perguntas,
-                disciplina=self.state.disciplina,
-                texto_apoio=texto_apoio,
-                padrao_resposta=(answer_output.padrao_resposta if answer_output else None),
-                documento_ancora=documento_ancora,
-                conteudo_ancora=conteudo_ancora or None,
-                logger=self.logger,
+            quesitos_especificos = executar_com_retry(
+                "Quesitos",
+                lambda: gerar_quesitos_via_llm(
+                    perguntas=perguntas,
+                    disciplina=self.state.disciplina,
+                    texto_apoio=texto_apoio,
+                    padrao_resposta=(answer_output.padrao_resposta if answer_output else None),
+                    documento_ancora=documento_ancora,
+                    conteudo_ancora=conteudo_ancora or None,
+                    logger=self.logger,
+                ),
+                ao_repetir=self._registrar_repeticao("Quesitos", flags),
             )
         except Exception as e:
             self.logger.error(f"Erro ao gerar quesitos: {e}")
@@ -617,6 +686,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                     for resultado in entrada.get("results", [])
                 ],
                 legislacao_consultada=self.state.legislacao_consultada,
+                jurisprudencia_recuperada=self.state.jurisprudencia_recuperada,
             )
 
             gates = avaliar_gates(contexto)
@@ -861,33 +931,17 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 severidade=Severidade.WARNING,
             )
 
-        # Detectar RAG não utilizado.
-        #
-        # Só é bloqueante quando não há bundle: aí a geração de fato correu sem
-        # lastro documental algum. Com o EvidenceBundle congelado, o acórdão e o
-        # texto oficial das normas sustentam a questão, e o corpus vetorial é
-        # complemento — matérias sem documento indexado geram sem ele, e marcar
-        # isso como inaceitável reprovaria toda questão de Direito Agrário.
+        # Detectar RAG não utilizado — bloqueante por padrão
         total_consultas = referencias_rag.total_consultas_realizadas if referencias_rag else 0
         if total_consultas == 0:
-            tem_lastro_documental = self.state.evidence_bundle is not None
             colecao.adicionar(
                 codigo=InaceitabilidadeCodigo.RAG_NOT_USED,
                 descricao=(
-                    (
-                        "Nenhuma chamada RAG foi feita durante a geração; o lastro veio "
-                        "do EvidenceBundle preparado (jurisprudência e normas oficiais). "
-                        "Registrado para auditoria, não invalida a questão."
-                    )
-                    if tem_lastro_documental
-                    else (
-                        "Nenhuma chamada RAG foi feita durante a geração e nenhum "
-                        "EvidenceBundle foi montado. A questão foi construída "
-                        "inteiramente a partir do conhecimento pré-treinado do LLM — "
-                        "risco crítico de alucinação. Não usar sem revisão."
-                    )
+                    "Nenhuma chamada RAG foi feita durante a geração. A questão foi "
+                    "construída inteiramente a partir do conhecimento pré-treinado "
+                    "do LLM — risco crítico de alucinação. Não usar sem revisão."
                 ),
-                severidade=(Severidade.INFO if tem_lastro_documental else Severidade.BLOQUEANTE),
+                severidade=Severidade.BLOQUEANTE,
             )
 
         # Citation Validator
@@ -900,6 +954,11 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 colecao_inaceitabilidade=colecao,
                 documento_ancora_titulo=self.state.documento_ancora_titulo,
                 legislacao_verificada=self.state.legislacao_consultada,
+                jurisprudencia_verificada=self.state.jurisprudencia_recuperada,
+                documento_ancora_e_jurisprudencia=bool(
+                    self.state.evidence_bundle is None
+                    or self.state.evidence_bundle.anchor.e_julgado
+                ),
             )
             self.logger.info(
                 f"📋 Citation Validator: {resultado_citacoes.verificadas}/{resultado_citacoes.total_citacoes} "
@@ -929,6 +988,8 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 ),
                 quesitos_especificos=(questao_final.quesitos_especificos if questao_final else []),
                 referencias_rag=referencias_rag,
+                jurisprudencia=self.state.jurisprudencia_recuperada,
+                legislacao=self.state.legislacao_consultada,
             )
             if not resultado_escopo.is_valid:
                 self.logger.warning(
@@ -974,6 +1035,11 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             "tipo_documento_alvo": getattr(self.state, "tipo_documento_alvo", None),
             "fontes_web": self._resumir_fontes_web(),
             "fontes_juridicas": self._resumir_fontes_juridicas(),
+            "generation_context": (
+                self.state.generation_context.summary()
+                if self.state.generation_context is not None
+                else None
+            ),
             "quality_report": self._projetar_quality_report(),
         }
 
@@ -981,6 +1047,19 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         try:
             questao_final.auditoria_qualidade["veredicto"] = questao_final.veredicto
             questao_final.auditoria_qualidade["motivos_veredicto"] = questao_final.motivos_veredicto
+            if questao_final.execution_flags is not None:
+                questao_final.execution_flags["quality_audit"] = {
+                    "veredicto": questao_final.veredicto,
+                    "total_findings": colecao.total,
+                    "blocking_findings": colecao.resumo().get("bloqueantes", 0),
+                    "warnings": colecao.resumo().get("warnings", 0),
+                    "scope_issues": (
+                        resultado_escopo.total_issues if resultado_escopo is not None else 0
+                    ),
+                    "unverified_citations": (
+                        resultado_citacoes.nao_verificadas if resultado_citacoes is not None else 0
+                    ),
+                }
         except Exception:
             pass
 
@@ -1016,8 +1095,6 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         """
         return {
             "consulta_jurisprudencia": self.state.consulta_jurisprudencia,
-            "jurisprudencias_ai_consultada": self.state.jurisprudencias_ai_consultada,
-            "jurisprudencias_ai_debug": self.state.jurisprudencias_ai_debug,
             "jurisprudencia": [
                 {
                     "id": getattr(item, "evidence_id", None),
@@ -1028,6 +1105,9 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                     "processo": getattr(item, "process_number", None),
                     "url": getattr(item, "official_url", None),
                     "palavras": getattr(item, "palavras", 0),
+                    "aderencia_materia_tema": dict(
+                        (getattr(item, "metadata", {}) or {}).get("subject_coherence") or {}
+                    ),
                 }
                 for item in self.state.jurisprudencia_recuperada
             ],
@@ -1046,6 +1126,76 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             "dispositivos_revogados": self.state.dispositivos_revogados,
         }
 
+    # Aviso entregue às crews quando a pesquisa em fonte oficial não produziu
+    # âncora. Precisa ser instrução, não string vazia: vazio é lido pelo modelo
+    # como licença para completar de memória.
+    _SEM_ANCORA_OFICIAL = (
+        "⚠️ NENHUM MATERIAL OFICIAL FOI RECUPERADO NESTA EXECUÇÃO.\n"
+        "Use a base vetorial para escolher o tema e ancorar a questão, como de praxe.\n"
+        "NÃO cite acórdão, súmula ou informativo que não apareça no material recuperado — "
+        "não invente número de processo."
+    )
+
+    # Teto de palavras do inteiro teor da âncora dentro do prompt.
+    #
+    # O texto completo continua no bundle, que é o que os validadores conferem;
+    # aqui o que importa é o recorte que o agente precisa ler para identificar a
+    # controvérsia. O acórdão do STJ que ancorou a validação tem 2.102 palavras,
+    # e o laço do agente reenvia o prompt inteiro a cada volta: a geração passou
+    # de 48 s para 291 s. Mil palavras cobrem ementa e fundamentação sem pagar
+    # o inteiro teor cinco vezes.
+    _MAX_PALAVRAS_ANCORA = 1000
+
+    def _material_ancora(self) -> str:
+        """
+        O documento-âncora, renderizado para entrar no prompt das crews.
+
+        Esta é a peça que liga a pesquisa à questão. A âncora já era escolhida
+        antes da geração — `pesquisar_e_verificar_fontes` congela o bundle e
+        preenche `documento_ancora_*` —, mas o material nunca chegava ao agente:
+        a crew recebia só a disciplina e escolhia o tema por conta própria, na
+        base vetorial.
+
+        O efeito, medido em duas execuções reais de 10/08/2026, era a pesquisa
+        oficial trazer acórdão sobre um assunto e a questão sair sobre outro.
+        Numa delas a consulta foi sobre coisa julgada e a questão versou sobre
+        proteção animal; `fontes_jurisprudenciais_usadas` voltou vazio nas duas.
+
+        Reusa `formatar_julgados`, a mesma renderização que as ferramentas
+        entregam ao agente — identificação verificável em primeiro plano e
+        instrução de escopo explícita.
+        """
+        generation_context = getattr(self.state, "generation_context", None)
+        if generation_context and generation_context.readiness.ready:
+            return generation_context.prompt_context
+
+        bundle = self.state.evidence_bundle
+        if bundle is None:
+            return self._SEM_ANCORA_OFICIAL
+
+        try:
+            ancora = bundle.anchor
+        except (StopIteration, AttributeError):
+            return self._SEM_ANCORA_OFICIAL
+
+        if not (ancora.full_text or "").strip():
+            return self._SEM_ANCORA_OFICIAL
+
+        palavras = ancora.full_text.split()
+        if len(palavras) > self._MAX_PALAVRAS_ANCORA:
+            recorte = " ".join(palavras[: self._MAX_PALAVRAS_ANCORA])
+            # Cópia efêmera, só para renderizar: o `sha256` dela não corresponde
+            # mais ao texto e por isso ela não pode voltar ao bundle. O item
+            # íntegro segue lá, e é ele que os validadores conferem.
+            ancora = ancora.model_copy(
+                update={
+                    "full_text": f"{recorte}\n[...] (texto truncado; "
+                    f"{len(palavras)} palavras no total)"
+                }
+            )
+
+        return formatar_julgados([ancora], bundle.research_query or self.state.disciplina)
+
     def _recolher_fontes_juridicas(self) -> None:
         """
         Move para o estado o que as ferramentas jurídicas trouxeram.
@@ -1057,15 +1207,26 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         Os julgados são somados aos da pré-busca sem duplicar: o agente pode
         muito bem aprofundar um acórdão que já estava no bundle.
         """
-        # Verificação determinística antes de recolher: garante o requisito
-        # "toda lei citada é conferida" mesmo quando o agente não chamou a
-        # ferramenta — e ele não chama de forma confiável.
-        try:
-            verificar_citacoes_do_texto(self._texto_gerado())
-        except Exception as e:  # noqa: BLE001 - verificação não derruba a geração
-            self.logger.warning(f"Verificação de legislação citada falhou: {e}")
+        contexto_travado = bool(
+            self.state.generation_context and self.state.generation_context.readiness.ready
+        )
+        legislacao_preparada = self._legislacao_preparada_no_bundle()
 
-        self.state.legislacao_consultada = get_legislacao_capturada()
+        # Com contexto travado, toda I/O jurídica deve ter terminado antes das
+        # crews. Citações externas ao bundle serão rejeitadas pelos validadores,
+        # sem disparar uma pesquisa tardia que alteraria o contexto auditado.
+        if not contexto_travado:
+            try:
+                verificar_citacoes_do_texto(self._texto_gerado())
+            except Exception as e:  # noqa: BLE001 - verificação não derruba a geração
+                self.logger.warning(f"Verificação de legislação citada falhou: {e}")
+
+        capturada = get_legislacao_capturada()
+        por_chave = {
+            (item.get("numero"), item.get("ano"), item.get("artigo")): item
+            for item in [*legislacao_preparada, *capturada]
+        }
+        self.state.legislacao_consultada = list(por_chave.values())
 
         conhecidos = {getattr(i, "evidence_id", None) for i in self.state.jurisprudencia_recuperada}
         for item in get_jurisprudencia_capturada():
@@ -1083,6 +1244,33 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 f"{len(self.state.jurisprudencia_recuperada)} julgado(s), "
                 f"{len(self.state.legislacao_consultada)} consulta(s) de legislação"
             )
+
+    def _legislacao_preparada_no_bundle(self) -> list[dict[str, Any]]:
+        """Project verified statute evidence into the legacy audit schema."""
+        bundle = self.state.evidence_bundle
+        if not bundle:
+            return []
+
+        prepared: list[dict[str, Any]] = []
+        for item in bundle.items:
+            if item.source_type != "statute" or item.verification_status != "content_verified":
+                continue
+            metadata = dict(item.metadata)
+            prepared.append(
+                {
+                    "norma": metadata.get("norma") or item.title.split(" — ", 1)[0],
+                    "sigla": metadata.get("sigla"),
+                    "numero": metadata.get("numero"),
+                    "ano": metadata.get("ano"),
+                    "artigo": metadata.get("artigo"),
+                    "texto": metadata.get("texto") or item.full_text,
+                    "url_texto": metadata.get("url_texto") or item.official_url,
+                    "situacao": metadata.get("situacao"),
+                    "revogado": metadata.get("revogado", False),
+                    "fonte": metadata.get("fonte") or "generation_context",
+                }
+            )
+        return prepared
 
     def _formular_consulta_jurisprudencia(self, disciplina: str) -> str:
         """
@@ -1115,7 +1303,9 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         )
 
         try:
-            resposta = get_llm("gemini_flash").call([{"role": "user", "content": instrucao}])
+            resposta = get_llm("DEFAULT_CONSULTA_LLM").call(
+                [{"role": "user", "content": instrucao}]
+            )
             consulta = " ".join(str(resposta).strip().splitlines()[0].split())
             consulta = consulta.strip().strip(".")
             # Um modelo que devolve um parágrafo não formulou uma consulta.
@@ -1298,40 +1488,121 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
 
         return "\n\n".join(partes)
 
+    def _registrar_repeticao(self, etapa: str, flags):
+        """
+        Devolve o callback que anota uma nova tentativa de etapa essencial.
+
+        Retry silencioso esconde provedor degradando. A repetição precisa
+        aparecer no log, nas flags e no rastro — é o dado que diz se um modelo
+        serve para uma etapa que não admite substituto.
+        """
+
+        def anotar(tentativa: int, erro: BaseException) -> None:
+            motivo = f"{type(erro).__name__}: {str(erro)[:160]}"
+            self.logger.warning(
+                f"🔁 {etapa}: tentativa {tentativa} após falha transitória — {motivo}"
+            )
+            flags.add_warning(f"{etapa} repetida (tentativa {tentativa}): {motivo}")
+            self.trace.repeticoes[etapa] = self.trace.repeticoes.get(etapa, 0) + 1
+
+        return anotar
+
+    @staticmethod
+    def _research_policy(context_locked: bool) -> str:
+        """Describe whether crews may perform additional research."""
+        if context_locked:
+            return (
+                "CONTEXTO TRAVADO. O pipeline já executou e auditou todas as pesquisas. "
+                "Não chame tools, não simule buscas e não invente resultados. Use somente "
+                "o material-âncora e o contexto fornecidos."
+            )
+        return (
+            "FERRAMENTAS HABILITADAS. Faça as buscas exigidas pela task e use somente "
+            "resultados efetivamente retornados pelas tools."
+        )
+
+    def _normalizar_question_output(
+        self, question_output: QuestionCrewOutput | None, flags
+    ) -> None:
+        """
+        Completa metadados e registra problemas de qualidade, sem bloquear.
+
+        Os pisos de tamanho e as marcas de meta-descrição saíram do contrato
+        Pydantic para cá: lá eles reprovavam o output e derrubavam a geração;
+        aqui viram avisos nas flags e a questão segue para revisão.
+        """
+        if question_output is None:
+            return
+
+        # Metadados que o fluxo já conhece: não dependem do modelo.
+        question_output.disciplina = question_output.disciplina or self.state.disciplina
+        question_output.id_materia = question_output.id_materia or self.state.id_materia
+        question_output.tipo_texto_apoio = question_output.tipo_texto_apoio or "situação hipotética"
+
+        for issue in support_text_issues(question_output.texto_apoio or ""):
+            self.logger.warning(f"⚠️ Question Crew: {issue}")
+            flags.add_warning(f"Question Crew: {issue}")
+
+        total = len(question_output.perguntas or [])
+        if total != EXPECTED_QUESTION_COUNT:
+            self.logger.warning(
+                f"⚠️ Question Crew gerou {total} pergunta(s) (esperado {EXPECTED_QUESTION_COUNT})"
+            )
+            flags.add_warning(
+                f"Question Crew gerou {total} pergunta(s) (esperado {EXPECTED_QUESTION_COUNT})"
+            )
+            if total > EXPECTED_QUESTION_COUNT:
+                question_output.perguntas = question_output.perguntas[:EXPECTED_QUESTION_COUNT]
+
     def _executar_question_crew(self, flags) -> QuestionCrewOutput | None:
         """
         Executa a Question Crew e retorna o output validado.
 
+        Repete quando o erro é transitório (ver `flow/retry.py`). O output
+        inválido levanta `RuntimeError` em vez de `EssentialStepFailedError`
+        justamente para ser repetível: resposta fora do formato é variação de
+        amostragem do modelo, e a segunda tentativa costuma acertar. A conversão
+        para erro de etapa essencial acontece só depois de esgotadas.
+
         Returns:
-            QuestionCrewOutput validado ou fallback se falhar.
+            QuestionCrewOutput validado.
+
+        Raises:
+            EssentialStepFailedError: todas as tentativas falharam.
         """
-        try:
-            question_crew = QuestionCrew()
+
+        def _tentativa() -> QuestionCrewOutput:
+            context_locked = bool(
+                self.state.generation_context and self.state.generation_context.readiness.ready
+            )
+            question_crew = QuestionCrew(enable_tools=not context_locked)
             crew_inputs = {
                 "disciplina": self.state.disciplina,
                 "id_materia": self.state.id_materia,
-                "jurisprudencia_recuperada": self.state.get_jurisprudencia_para_prompt(),
+                "material_ancora": self._material_ancora(),
+                "research_policy": self._research_policy(context_locked),
+                # Os prompts da develop leem o mesmo material por este nome.
+                "jurisprudencia_recuperada": self._material_ancora(),
             }
 
             self.logger.info("Executando Question Crew...")
-            result = question_crew.crew().kickoff(inputs=crew_inputs)
+            question_output = question_crew.executar(crew_inputs)
 
-            question_output = extrair_resultado_crew(result, QuestionCrewOutput, self.logger)
-
+            # `disciplina` não é exigida: o fluxo a completa em
+            # `_normalizar_question_output`.
             if not question_output or not validar_output_crew(
-                question_output, ["disciplina", "texto_apoio", "perguntas"], self.logger
+                question_output, ["texto_apoio", "perguntas"], self.logger
             ):
-                self.logger.error("Question Crew devolveu output inválido — abortando")
-                flags.add_error(
-                    source=ErrorSource.QUESTION_CREW,
-                    message="Question Crew devolveu output não estruturado ou incompleto",
-                    severity=ErrorSeverity.CRITICAL,
-                )
-                raise EssentialStepFailedError(
-                    "Question Crew", "output não estruturado ou campos obrigatórios ausentes"
-                )
+                raise RuntimeError("output não estruturado ou campos obrigatórios ausentes")
 
             return question_output
+
+        try:
+            return executar_com_retry(
+                "Question Crew",
+                _tentativa,
+                ao_repetir=self._registrar_repeticao("Question Crew", flags),
+            )
 
         except EssentialStepFailedError:
             raise
@@ -1363,8 +1634,42 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         rag_data = get_rag_results()
         collection = ReferenciasRAGCollection()
 
+        bundle = self.state.evidence_bundle
+        if bundle and bundle.items:
+            collection.adicionar_resultados(
+                bundle.research_query,
+                [
+                    {
+                        "content": item.full_text,
+                        "similarity": item.metadata.get("similarity", 0.0),
+                        "metadata": {
+                            **item.metadata,
+                            "ano": (
+                                str(item.metadata["ano"])
+                                if item.metadata.get("ano") is not None
+                                else None
+                            ),
+                            "artigo": (
+                                str(item.metadata["artigo"])
+                                if item.metadata.get("artigo") is not None
+                                else None
+                            ),
+                            "disciplina": item.discipline or bundle.discipline,
+                            "document_name": item.title or item.evidence_id,
+                            "source": item.official_url or item.title or item.evidence_id,
+                            "tribunal": item.tribunal,
+                            "process_number": item.process_number,
+                            "source_type": item.source_type,
+                            "verification_status": item.verification_status,
+                        },
+                    }
+                    for item in bundle.items
+                ],
+            )
+
         if not rag_data:
-            self.logger.info("📚 Nenhuma referência RAG capturada para esta questão")
+            if not collection.referencias:
+                self.logger.info("📚 Nenhuma referência RAG capturada para esta questão")
             return collection
 
         for entry in rag_data:
@@ -1491,6 +1796,28 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         if not (ancora_id or ancora_titulo):
             return []
 
+        bundle = self.state.evidence_bundle
+        if bundle and bundle.anchor:
+            anchor = bundle.anchor
+            aliases = [anchor.title or ""]
+            sigla = anchor.metadata.get("sigla")
+            numero = anchor.metadata.get("numero")
+            ano = anchor.metadata.get("ano")
+            if sigla and numero and ano:
+                aliases.append(f"{sigla} {numero}/{ano}")
+            aliases.append(anchor.full_text)
+            return [
+                {
+                    "query": bundle.research_query,
+                    "content": "\n".join(alias for alias in aliases if alias),
+                    "metadata": {
+                        **anchor.metadata,
+                        "document_name": anchor.title or anchor.evidence_id,
+                        "source": anchor.official_url or anchor.evidence_id,
+                    },
+                }
+            ]
+
         referencias = []
         for entry in get_rag_results():
             for result in entry.get("results", []):
@@ -1506,6 +1833,70 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                         }
                     )
         return referencias
+
+    def _formatar_referencia_ancora_para_resposta(self) -> str:
+        """Monta bloco determinístico de fonte principal para o padrão de resposta."""
+        if not (self.state.documento_ancora_id or self.state.documento_ancora_titulo):
+            return ""
+
+        titulo = self.state.documento_ancora_titulo or self.state.documento_ancora_id
+        referencia = self.state.documento_ancora_referencia
+        secao = self.state.documento_ancora_secao
+        fonte = self.state.documento_ancora_fonte
+
+        partes = [f"Fonte principal: {titulo}"]
+        if referencia:
+            partes.append(f"Referência oficial: {referencia}")
+        if secao:
+            partes.append(f"Seção: {secao}")
+        if fonte:
+            partes.append(f"Origem: {fonte}")
+
+        refs_ancora = self._obter_referencias_documento_ancora()
+        trecho = ""
+        if refs_ancora:
+            conteudo = refs_ancora[0].get("content", "").strip()
+            if conteudo:
+                trecho = conteudo[:600] + ("..." if len(conteudo) > 600 else "")
+
+        linhas = [
+            "FONTE PRINCIPAL DE FUNDAMENTAÇÃO:",
+            "; ".join(partes) + ".",
+        ]
+        if trecho:
+            linhas.append(f"Trecho-base da fonte: [...] {trecho} [...]")
+
+        return "\n".join(linhas)
+
+    def _garantir_referencia_ancora_no_padrao(
+        self,
+        answer_output: AnswerCrewOutput | None,
+    ) -> AnswerCrewOutput | None:
+        """
+        Garante que o padrão de resposta contenha a referência escrita do
+        documento-âncora. Se a crew já citou a fonte, não altera o texto.
+        """
+        if not answer_output or not answer_output.padrao_resposta:
+            return answer_output
+
+        bloco = self._formatar_referencia_ancora_para_resposta()
+        if not bloco:
+            return answer_output
+
+        padrao = answer_output.padrao_resposta
+        referencias_candidatas = [
+            self.state.documento_ancora_titulo,
+            self.state.documento_ancora_referencia,
+            self.state.documento_ancora_fonte,
+        ]
+        ja_citado = any(
+            ref and ref.strip().lower() in padrao.lower() for ref in referencias_candidatas
+        )
+        if ja_citado:
+            return answer_output
+
+        answer_output.padrao_resposta = f"{padrao.rstrip()}\n\n{bloco}"
+        return answer_output
 
     # Os antigos `_create_fallback_question_output`, `_create_fallback_answer_output`,
     # `_gerar_padrao_personalizado` e `_gerar_padrao_disciplina` foram removidos.
