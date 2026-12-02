@@ -536,8 +536,12 @@ class TestOrquestradorComExordial:
         detalhes = [c for c in principal.chamadas if c[0] == "detalhe"]
         assert len(detalhes) == 1
         assert isinstance(detalhes[0][1][0], int)  # ID da base, não número do processo
-        assert len(rel.jurisprudencia) == 1
-        assert rel.jurisprudencia[0].metadata["fonte"] == "exordial"
+        principais = [
+            i for i in rel.jurisprudencia if i.metadata.get("papel_no_bundle") != "complementar"
+        ]
+        assert len(principais) == 1
+        assert principais[0].metadata["fonte"] == "exordial"
+        assert len(rel.jurisprudencia_complementar) == 2  # do mesmo ranking, sem custo
         assert fonte.orcamento.usadas == 2  # 1 busca + 1 detalhe
         assert rel.jurisprudencia_fonte["fonte_que_respondeu"] == EXORDIAL
         assert "Exordial" in rel.fontes_consultadas

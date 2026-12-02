@@ -26,7 +26,7 @@
 
 <main class="wrap">
   <h1>Agentes de IA da geração</h1>
-  <p class="meta">Retrato de <span class="mono">feature/exordial-jurisprudencia @ 28b8c3b</span> (02/12/2026) · nível 2 de 3 · só as etapas de IA</p>
+  <p class="meta">Retrato de <span class="mono">feature/contexto-pesquisa-otimizado @ COMMIT_PENDENTE</span> (02/12/2026) · nível 2 de 3 · só as etapas de IA</p>
   <p class="lede">Uma geração faz quatro chamadas de modelo via OpenRouter: <span class="mono">gpt-5.4-mini</span> em B e C, <span class="mono">claude-haiku-5.5</span> em D e <span class="mono">gpt-6-luna</span> em A. Duas são agentes com ferramentas, conduzidos por tool calling nativo (sem CrewAI); duas são chamadas diretas, sem ferramentas. O que liga as quatro é o documento-âncora: a mesma fonte entra no prompt de todas, para que pergunta, resposta e quesitos falem do mesmo julgado.</p>
 
   <figure>
@@ -224,6 +224,7 @@
 
   <h3>O que o código faz antes e depois de cada agente</h3>
   <ul class="plain">
+    <li>Material-âncora (contexto pronto): além da âncora (até 1.000 palavras), o prompt recebe o material complementar da mesma pesquisa, em ordem e com teto de 900 palavras: normas conferidas no Senado/Planalto (texto vigente), depois até 2 ementas complementares rotuladas como "outro julgado; não misture os fatos". Material de apoio nunca vira âncora.</li>
     <li>Depois de B: se o texto de apoio tiver menos de 150 palavras, a Question Crew roda mais uma vez e fica a versão mais longa. Mais de 2 perguntas são cortadas para 2.</li>
     <li>Entre B e C: <span class="mono">extrair_contexto_juridico</span> tira temas, palavras-chave e queries do texto de apoio por regex, sem LLM. São esses termos que o prompt de C exige nas buscas.</li>
     <li>Depois de C: <span class="mono">_garantir_referencia_ancora_no_padrao</span> acrescenta a citação escrita da âncora se o agente não a incluiu.</li>

@@ -564,8 +564,13 @@ class TestOrquestrador:
         assert busca_kwargs["limite"] == 10
         assert busca_kwargs["tribunal"] == "stf"
         assert len(jurisprudencias.consultas) == 4  # uma busca + três lookups
-        assert len(rel.jurisprudencia) == 1
-        assert rel.jurisprudencia[0].process_number == "7"
+        principais = [
+            i for i in rel.jurisprudencia if i.metadata.get("papel_no_bundle") != "complementar"
+        ]
+        assert len(principais) == 1
+        assert principais[0].process_number == "7"
+        # Até duas ementas do mesmo ranking seguem como apoio, sem custo extra.
+        assert len(rel.jurisprudencia_complementar) <= 2
 
     async def test_relaxa_consulta_vazia_e_audita_cada_tentativa(self):
         original = (

@@ -85,6 +85,10 @@ def _forca_da_ancora(item: EvidenceItem) -> tuple[int, float, int]:
     return (nivel, similarity_score, item.palavras)
 
 
+# Itens marcados com estes papéis entram no bundle, mas não disputam a âncora.
+PAPEIS_DE_APOIO = frozenset({"complementar", "apoio_normativo"})
+
+
 def escolher_ancora(
     itens: list[EvidenceItem],
     politica: EvidencePolicy,
@@ -112,6 +116,13 @@ def escolher_ancora(
     sem_metadado = [i for i in candidatos if i.source_type != "process_metadata"]
     if sem_metadado:
         candidatos = sem_metadado
+
+    # Material de apoio nunca é âncora: ementa complementar (o desempate por
+    # volume trocaria o vencedor do ranking por outro caso) e norma citada pelo
+    # julgado (a questão nasce do acórdão; a norma que ele cita o fundamenta).
+    principais = [i for i in candidatos if i.metadata.get("papel_no_bundle") not in PAPEIS_DE_APOIO]
+    if principais:
+        candidatos = principais
 
     return max(candidatos, key=_forca_da_ancora)
 
