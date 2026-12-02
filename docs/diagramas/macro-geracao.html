@@ -26,7 +26,7 @@
 
 <main class="wrap">
   <h1>Macro da geração</h1>
-  <p class="meta">Retrato de <span class="mono">main @ 823fe7b</span> (28/11/2026) · nível 1 de 3</p>
+  <p class="meta">Retrato de <span class="mono">feature/contexto-pesquisa-otimizado @ 54a76a9</span> (02/12/2026) · nível 1 de 3</p>
   <p class="lede">Uma geração é uma única execução do <span class="mono">QuestaoFlow</span>: oito passos encadeados por <span class="mono">@listen</span>, que leem e escrevem um estado Pydantic compartilhado. Os passos 3, 5 e 6 são de IA; o passo 2 chama o modelo uma vez, só para formular a consulta de jurisprudência. O resto é código determinístico.</p>
 
   <figure>
@@ -72,7 +72,7 @@
         <rect x="50" y="208" width="330" height="76" rx="6" class="n"/>
         <text x="64" y="228" class="t-name">2 · pesquisar_e_verificar_fontes</text>
         <text x="64" y="245" class="t-sub">GenerationContextPreparer.prepare()</text>
-        <text x="64" y="262" class="t-sub">RAG + Senado/Planalto + STJ + jurisprudencias.ai</text>
+        <text x="64" y="262" class="t-sub">RAG + Senado/Planalto + STJ + Exordial ou j.ai</text>
         <text x="64" y="278" class="t-sub">→ EvidenceBundle congelado com 1 âncora</text>
         <line x1="215" y1="284" x2="215" y2="302" class="e" marker-end="url(#mc-a)"/>
 
@@ -217,7 +217,7 @@
           <td><span class="mono">2 pesquisar_e_verificar_fontes</span></td>
           <td><span class="pill pill-det">código</span> <span class="pill pill-ia">LLM</span></td>
           <td>tema, context_id</td>
-          <td>generation_context, evidence_bundle, documento_ancora_*, jurisprudencia_recuperada</td>
+          <td>generation_context, evidence_bundle (âncora + até 2 ementas complementares do mesmo ranking + normas citadas pelos julgados, conferidas no Senado/Planalto e marcadas como apoio), documento_ancora_*, jurisprudencia_recuperada</td>
           <td><span class="pill pill-flag">flag</span> segue sem bundle, pelo RAG das crews</td>
         </tr>
         <tr>
@@ -273,6 +273,8 @@
       <thead><tr><th>Variável</th><th>Padrão</th><th>Efeito</th></tr></thead>
       <tbody>
         <tr><td><span class="mono">USE_EVIDENCE_PIPELINE</span></td><td class="mono">true</td><td>Liga o passo 2. Desligado, as crews escolhem o tema pelo RAG, sem âncora oficial.</td></tr>
+        <tr><td><span class="mono">JURISPRUDENCIA_FONTE_PRINCIPAL</span></td><td class="mono">jurisprudencias_ai</td><td>Base de jurisprudência do passo 2 e da ferramenta do agente. <span class="mono">exordial</span> busca na ementa (1 crédito por busca ou detalhe), detalha só o candidato escolhido e respeita o teto <span class="mono">EXORDIAL_MAX_CHAMADAS_POR_GERACAO</span> (3). Falha ou saldo zerado vira flag; a geração segue.</td></tr>
+        <tr><td><span class="mono">JURISPRUDENCIA_FONTE_RESERVA</span></td><td class="mono">nenhuma</td><td>Consultada só quando a principal fica indisponível. Resultado vazio não aciona a reserva.</td></tr>
         <tr><td><span class="mono">USE_QUALITY_SCORING</span></td><td class="mono">true</td><td>Liga gates e score no passo 7. A recolha das fontes jurídicas roda de qualquer forma.</td></tr>
         <tr><td><span class="mono">USE_REGENERATION</span></td><td class="mono">false</td><td>Se ligado, o <span class="mono">FlowManager</span> refaz a geração do zero até 2 vezes quando o veredicto sai inaceitável.</td></tr>
         <tr><td><span class="mono">USE_DOCUMENT_ANCHOR</span></td><td class="mono">true</td><td>Sem bundle, escolhe como âncora o resultado RAG de maior similaridade da Question Crew.</td></tr>

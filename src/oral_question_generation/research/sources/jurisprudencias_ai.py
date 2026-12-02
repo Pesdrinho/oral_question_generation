@@ -28,12 +28,10 @@ from __future__ import annotations
 import os
 import re
 import time
-import unicodedata
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
 
-from ...config.constants import TERMOS_POR_MATERIA
 from ...models.evidence import EvidenceItem
 from ...tools.exceptions import (
     SourceEmptyError,
@@ -59,142 +57,212 @@ TTL_CACHE_SEGUNDOS = 12 * 3600
 
 TRIBUNAL_PADRAO = "stj"
 
-# Tribunais varridos pela pesquisa, em ordem de autoridade. A varredura para no
-# primeiro que devolver resultado: a questão é construída sobre **uma** decisão,
-# e cada tribunal a mais custa uma requisição de uma cota diária de cinco.
-#
-# O STF vem primeiro porque a fonte anterior da cadeia (STJ Dados Abertos) já
-# cobre o STJ; consultar o STF é o que esta fonte acrescenta de fato.
-TRIBUNAIS_PADRAO = ("stf", "stj")
+# Termos técnicos que realmente aparecem nos acórdãos de cada disciplina.
+# Substituem o prefixo literal "Direito X" (que não aparece no corpo dos julgados)
+# por expressões que o índice de busca do jurisprudencias.ai efetivamente indexa.
+# Formato: cada valor é um fragmento pronto para ser inserido no `q` como filtro OR.
+_FILTRO_DISCIPLINA: dict[str, str] = {
+    "Direito Constitucional": (
+        "constitucional"
+        ' OR "controle de constitucionalidade"'
+        ' OR "direitos fundamentais"'
+        ' OR "repercussao geral"'
+        ' OR "mandado de seguranca"'
+        ' OR "habeas corpus"'
+        ' OR "acao direta de inconstitucionalidade"'
+        ' OR "clausula petrea"'
+        ' OR "mandado de injuncao"'
+        ' OR "separacao de poderes"'
+    ),
+    "Direito Administrativo": (
+        "administrativo"
+        ' OR "improbidade administrativa"'
+        ' OR "servidor publico"'
+        ' OR "ato administrativo"'
+        ' OR "poder de policia"'
+        ' OR "licitacao"'
+        ' OR "concurso publico"'
+        ' OR "desapropriacao"'
+        ' OR "concessao de servico publico"'
+        ' OR "agente publico"'
+    ),
+    "Direito Processual Civil": (
+        '"processo civil"'
+        ' OR "coisa julgada"'
+        ' OR "tutela provisoria"'
+        ' OR "agravo de instrumento"'
+        ' OR "litisconsorcio"'
+        ' OR "cumprimento de sentenca"'
+        ' OR "embargos de declaracao"'
+        ' OR "legitimidade ativa"'
+        ' OR "prescricao intercorrente"'
+        ' OR "competencia absoluta"'
+    ),
+    "Direito Tributário": (
+        "tributario"
+        ' OR "credito tributario"'
+        ' OR "lancamento tributario"'
+        ' OR "isenção fiscal"'
+        ' OR "fato gerador"'
+        ' OR "base de calculo"'
+        ' OR "obrigacao tributaria"'
+        ' OR "execucao fiscal"'
+        ' OR "imunidade tributaria"'
+        ' OR "contribuicao social"'
+    ),
+    "Direito Penal": (
+        "penal"
+        " OR tipicidade"
+        ' OR "dosimetria da pena"'
+        ' OR "crime doloso"'
+        ' OR "concurso de crimes"'
+        ' OR "extincao da punibilidade"'
+        ' OR "prescricao penal"'
+        ' OR "regime de cumprimento de pena"'
+        ' OR "autoria e participacao"'
+        ' OR "ilicitude"'
+    ),
+    "Direito Financeiro": (
+        "financeiro"
+        " OR orcamentario"
+        ' OR "responsabilidade fiscal"'
+        ' OR "lei de responsabilidade fiscal"'
+        ' OR "despesa publica"'
+        ' OR "receita publica"'
+        ' OR "precatorio"'
+        ' OR "credito adicional"'
+        ' OR "transferencia constitucional"'
+        ' OR "controle externo"'
+    ),
+    "Direito Ambiental": (
+        "ambiental"
+        ' OR "licenciamento ambiental"'
+        ' OR "dano ambiental"'
+        ' OR "area de preservacao permanente"'
+        ' OR "reserva legal"'
+        ' OR "poluicao"'
+        ' OR "estudo de impacto ambiental"'
+        ' OR "reparacao do dano ambiental"'
+        ' OR "unidade de conservacao"'
+        ' OR "responsabilidade ambiental"'
+    ),
+    "Direito Civil": (
+        '"responsabilidade civil"'
+        ' OR "dano moral"'
+        " OR contratual"
+        ' OR "usucapiao"'
+        ' OR "posse e propriedade"'
+        ' OR "obrigacao de fazer"'
+        ' OR "direito de familia"'
+        ' OR "sucessao hereditaria"'
+        ' OR "enriquecimento sem causa"'
+        ' OR "teoria do risco"'
+    ),
+    "Direito do Trabalho": (
+        "trabalhista"
+        ' OR "vinculo empregaticio"'
+        " OR rescisao"
+        ' OR "jornada de trabalho"'
+        ' OR "salario"'
+        ' OR "horas extras"'
+        ' OR "aviso previo"'
+        ' OR "fgts"'
+        ' OR "assedio moral"'
+        ' OR "equiparacao salarial"'
+    ),
+    "Direito Processual do Trabalho": (
+        '"processo do trabalho"'
+        ' OR "reclamacao trabalhista"'
+        " OR TST"
+        ' OR "execucao trabalhista"'
+        ' OR "recurso ordinario trabalhista"'
+        ' OR "dissidio coletivo"'
+        ' OR "mandado de seguranca trabalhista"'
+        ' OR "acao anulatoria trabalhista"'
+        ' OR "competencia da justica do trabalho"'
+    ),
+    "Direito Previdenciário": (
+        "previdenciario"
+        ' OR "beneficio previdenciario"'
+        " OR aposentadoria"
+        ' OR "auxilio-doenca"'
+        ' OR "pensao por morte"'
+        ' OR "salario de contribuicao"'
+        ' OR "carencia previdenciaria"'
+        ' OR "segurado especial"'
+        ' OR "regime geral de previdencia"'
+        ' OR "inss"'
+    ),
+    "Direito Urbanístico": (
+        "urbanistico"
+        ' OR "plano diretor"'
+        ' OR "estatuto da cidade"'
+        ' OR "parcelamento do solo"'
+        ' OR "zoneamento urbano"'
+        ' OR "uso e ocupacao do solo"'
+        ' OR "desapropriacao urbanistica"'
+        ' OR "direito de preempcao"'
+        ' OR "operacao urbana consorciada"'
+    ),
+    "Direito Empresarial": (
+        "empresarial"
+        ' OR "recuperacao judicial"'
+        " OR falencia"
+        ' OR "sociedade anonima"'
+        ' OR "titulo de credito"'
+        ' OR "desconsideracao da personalidade juridica"'
+        ' OR "contrato empresarial"'
+        ' OR "marca registrada"'
+        ' OR "dissolucao societaria"'
+        ' OR "estabelecimento comercial"'
+    ),
+    "Direitos Difusos e Coletivos": (
+        '"acao civil publica"'
+        ' OR "interesse difuso"'
+        " OR coletivo"
+        ' OR "direito do consumidor"'
+        ' OR "codigo de defesa do consumidor"'
+        ' OR "termo de ajustamento de conduta"'
+        ' OR "dano coletivo"'
+        ' OR "legitimidade para acao coletiva"'
+        ' OR "tutela coletiva"'
+    ),
+    "Direito Econômico": (
+        "economico"
+        ' OR "livre concorrencia"'
+        ' OR "agencia reguladora"'
+        ' OR "antitruste"'
+        ' OR "abuso do poder economico"'
+        ' OR "regulacao economica"'
+        ' OR "ordem economica"'
+        ' OR "pratica anticoncorrencial"'
+        ' OR "cade"'
+        ' OR "infração à ordem economica"'
+    ),
+    "Direito Agrário": (
+        "agrario"
+        ' OR "reforma agraria"'
+        ' OR "imovel rural"'
+        ' OR "funcao social da propriedade rural"'
+        ' OR "desapropriacao por interesse social"'
+        ' OR "posse agraria"'
+        ' OR "incra"'
+        ' OR "assentamento rural"'
+        ' OR "usucapiao rural"'
+        ' OR "dominio rural"'
+    ),
+}
 
-# Quantos termos de conteúdo sobrevivem à normalização da consulta.
-#
-# A API trata termos justapostos como **conjunção**, e o agente formula em
-# linguagem natural. Medido contra a API real:
-#
-#     'liberdade de expressão discurso de ódio limites' → 0 resultados
-#     'liberdade de expressão'                          → 3 resultados
-#
-# Três termos é o ponto em que a busca ainda discrimina o tema sem exigir que
-# todos apareçam no mesmo acórdão.
-MAX_TERMOS_CONSULTA = 3
 
-# Palavras que não discriminam acórdão nenhum e só apertam a conjunção.
-_TERMOS_VAZIOS = frozenset(
-    {
-        "a",
-        "ao",
-        "aos",
-        "as",
-        "à",
-        "às",
-        "com",
-        "como",
-        "da",
-        "das",
-        "de",
-        "do",
-        "dos",
-        "e",
-        "em",
-        "entre",
-        "na",
-        "nas",
-        "no",
-        "nos",
-        "o",
-        "os",
-        "ou",
-        "para",
-        "pela",
-        "pelo",
-        "por",
-        "que",
-        "se",
-        "sob",
-        "sobre",
-        "um",
-        "uma",
-        "acerca",
-        "análise",
-        "analise",
-        "aspectos",
-        "caso",
-        "conceito",
-        "limites",
-        "natureza",
-        "questão",
-        "questao",
-        "regime",
-        "sentido",
-        "tema",
-        "teoria",
-    }
-)
-
-
-def _tribunais_configurados() -> tuple[str, ...]:
-    """
-    Tribunais a varrer, de `JURISPRUDENCIA_AI_TRIBUNAIS` ('stf,stj,tst').
-
-    Configurável porque a ordem útil depende da disciplina: constitucional
-    pende para o STF, infraconstitucional para o STJ.
-    """
-    bruto = (os.getenv("JURISPRUDENCIA_AI_TRIBUNAIS") or "").strip()
-    if not bruto:
-        return TRIBUNAIS_PADRAO
-    escolhidos = tuple(t.strip().lower() for t in bruto.split(",") if t.strip())
-    return escolhidos or TRIBUNAIS_PADRAO
-
-
-def normalizar_consulta(consulta: str, *, max_termos: int = MAX_TERMOS_CONSULTA) -> str:
-    """
-    Encurta a consulta para o que a busca conjuntiva desta API consegue casar.
-
-    Preserva a ordem original: o agente escreve o tema primeiro e as
-    qualificações depois, então os termos iniciais são os que importam.
-
-    Devolve a consulta original quando não sobra nada — é melhor mandar algo
-    que talvez não case do que uma string vazia, que a API rejeita.
-    """
-    termos = [t for t in re.split(r"\s+", (consulta or "").strip()) if t]
-    conteudo = [t for t in termos if len(t) > 2 and t.lower() not in _TERMOS_VAZIOS]
-    escolhidos = (conteudo or termos)[:max_termos]
-    return " ".join(escolhidos) or (consulta or "").strip()
-
-
-def termos_da_materia(disciplina: str | None) -> tuple[str, ...]:
-    """
-    Vocabulário da matéria, ou vazio quando não há entrada.
-
-    Vazio significa "não filtrar": uma matéria nova sem vocabulário cadastrado
-    deve continuar recebendo acórdãos, ainda que sem a trava. Barrar tudo
-    silenciosamente seria pior — a fonte pareceria fora do ar.
-    """
-    if not disciplina:
-        return ()
-    return TERMOS_POR_MATERIA.get(disciplina.strip(), ())
-
-
-def _sem_acento(texto: str) -> str:
-    decomposto = unicodedata.normalize("NFKD", texto or "")
-    return "".join(c for c in decomposto if not unicodedata.combining(c)).lower()
-
-
-def decisao_e_da_materia(decisao: dict[str, Any], termos: tuple[str, ...]) -> bool:
-    """
-    A decisão trata da matéria da questão?
-
-    Confere sobre tudo o que a busca devolve — ementa, trecho, classe processual
-    e órgão julgador —, porque o `excerpt` sozinho é curto e recortado em volta
-    do termo buscado, e barrar por causa disso descartaria acórdão pertinente.
-    """
+def _filtro_disciplina(discipline: str | None) -> str:
+    """Retorna o fragmento OR de termos técnicos para inserir no `q`."""
+    if not discipline:
+        return ""
+    termos = _FILTRO_DISCIPLINA.get(discipline)
     if not termos:
-        return True
-
-    campos = ("summary", "excerpt", "process_type", "adjudicating_body", "process_number")
-    texto = _sem_acento(" ".join(str(decisao.get(c) or "") for c in campos))
-    return any(termo in texto for termo in termos)
+        # Fallback: usa o nome literal entre aspas se a disciplina não estiver mapeada.
+        return f'"{discipline}"'
+    return f"({termos})"
 
 
 def _token() -> str:
@@ -299,16 +367,9 @@ class JurisprudenciasAIClient(FonteOficial):
     nome = "jurisprudencias.ai"
     timeout = 40.0
 
-    def __init__(
-        self,
-        *args: Any,
-        token: str | None = None,
-        tribunais: tuple[str, ...] | None = None,
-        **kwargs: Any,
-    ) -> None:
+    def __init__(self, *args: Any, token: str | None = None, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self.token = token if token is not None else _token()
-        self.tribunais = tribunais or _tribunais_configurados()
         self.cota = CotaAPI()
 
     @property
@@ -377,8 +438,13 @@ class JurisprudenciasAIClient(FonteOficial):
         consulta: str,
         *,
         tribunal: str = TRIBUNAL_PADRAO,
-        limite: int = 5,
+        limite: int = 10,
+        pagina: int = 0,
+        ordenar_por: str = "publication_date",
         pub_desde: str | None = None,
+        pub_ate: str | None = None,
+        julgamento_desde: str | None = None,
+        julgamento_ate: str | None = None,
         discipline: str | None = None,
     ) -> list[EvidenceItem]:
         """
@@ -395,16 +461,31 @@ class JurisprudenciasAIClient(FonteOficial):
         if not consulta:
             raise ValueError("consulta vazia para jurisprudencias.ai")
 
-        # Encurtar antes de montar a chave do cache: consultas longas que
-        # colapsam nos mesmos termos passam a compartilhar entrada, o que
-        # estica a cota diária de cinco buscas.
-        consulta = normalizar_consulta(consulta)
+        # A consulta já é formulada para o ponto jurídico concreto. Acrescentar
+        # um grande OR por disciplina dilui o recorte e torna a auditoria do que
+        # foi efetivamente pesquisado pouco transparente.
+        q = consulta
+        if ordenar_por not in {"publication_date", "trial_date"}:
+            raise ValueError(f"ordenação inválida para jurisprudencias.ai: {ordenar_por!r}")
 
-        params: dict[str, Any] = {"q": consulta}
+        params: dict[str, Any] = {
+            "q": q,
+            "page": max(0, pagina),
+            "sort_by": ordenar_por,
+        }
         if pub_desde:
             params["pub_from"] = pub_desde
+        if pub_ate:
+            params["pub_to"] = pub_ate
+        if julgamento_desde:
+            params["trial_from"] = julgamento_desde
+        if julgamento_ate:
+            params["trial_to"] = julgamento_ate
 
-        chave = f"busca:{tribunal}:{consulta}:{pub_desde or ''}"
+        chave = (
+            f"busca:{tribunal}:{q}:{pagina}:{ordenar_por}:"
+            f"{pub_desde or ''}:{pub_ate or ''}:{julgamento_desde or ''}:{julgamento_ate or ''}"
+        )
         if (cache := self._ler_cache_valido(chave)) is not None:
             decisoes = cache
         else:
@@ -418,26 +499,9 @@ class JurisprudenciasAIClient(FonteOficial):
         if not decisoes:
             raise SourceEmptyError(self.nome, consulta)
 
-        # Filtrar a página inteira **antes** de cortar em `limite`: a API não
-        # tem filtro de assunto, e cortar primeiro descartaria o acórdão da
-        # matéria certa que veio em terceiro lugar. Como a página já foi paga
-        # nesta requisição, filtrar aqui não custa nada da cota.
-        termos = termos_da_materia(discipline)
-        pertinentes = [d for d in decisoes if decisao_e_da_materia(d, termos)]
-
-        if not pertinentes:
-            # Nenhum resultado da matéria é ausência de material, não falha.
-            # Devolver o acórdão de outra matéria ancoraria a questão em
-            # fundamento alheio — pior do que não ter jurisprudência alguma.
-            raise SourceEmptyError(
-                self.nome,
-                consulta,
-                f"{len(decisoes)} decisão(ões) encontrada(s), nenhuma de {discipline}",
-            )
-
         return [
             decisao_para_evidencia(d, tribunal=tribunal, discipline=discipline)
-            for d in pertinentes[:limite]
+            for d in decisoes[:limite]
         ]
 
     async def consultar_decisao(

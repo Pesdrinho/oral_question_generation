@@ -6,14 +6,6 @@ elaborar_padrao_resposta:
   description: |
     Elabore um padrão de resposta COERENTE com o texto de apoio, respondendo
     ESPECIFICAMENTE às perguntas formuladas.
-
-    POLÍTICA DE PESQUISA DESTA EXECUÇÃO:
-    {research_policy}
-
-    Esta política tem prioridade sobre qualquer instrução posterior de busca.
-    Em CONTEXTO TRAVADO, todas as pesquisas já foram executadas e auditadas.
-    Não chame ferramentas, não narre uma suposta chamada e não invente nem
-    simule resultados. Use exclusivamente o contexto e o documento-âncora.
     
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  CONTEXTO OBRIGATÓRIO - LEIA ANTES DE FAZER QUALQUER BUSCA!  ██
@@ -44,18 +36,24 @@ elaborar_padrao_resposta:
     - Para base vetorial: {query_sugerida_rag}
     - Para Web: {query_sugerida_web}
     
-    CONTEXTO DA ETAPA ANTERIOR (use como base adicional):
+    JURISPRUDÊNCIA PRÉ-PESQUISADA (DOCUMENTO-ÂNCORA VERIFICADO):
+    ---
+    {jurisprudencia_recuperada}
+    ---
+
+    SE A SEÇÃO ACIMA CONTIVER UM JULGADO:
+    - Este é o DOCUMENTO-ÂNCORA desta questão e deve ser a fonte principal da resposta.
+    - Cite-o explicitamente pelo nome/tribunal/data na seção REFERÊNCIAS.
+    - Não substitua este julgado por outro encontrado em buscas adicionais.
+
+    CONTEXTO DA ETAPA ANTERIOR — chunks RAG do corpus vetorial (use como complemento):
     {contexto_rag_anterior}
 
-    DOCUMENTO-ÂNCORA DESTA QUESTÃO (a mesma fonte que originou o enunciado):
-    {material_ancora}
-
     REGRA DE LASTRO MATERIAL:
-    O documento-âncora acima é o material principal de fundamentação da
-    resposta, complementado pela busca vetorial. A resposta deve derivar dele,
-    citar essa fonte por escrito — com número do processo, tribunal e relator
-    quando for julgado — e não substituir a fundamentação por teoria geral,
-    inferências ou hipóteses.
+    O conteúdo da busca vetorial usado para criar o texto de apoio é o material
+    principal de fundamentação da resposta. Se houver DOCUMENTO-ÂNCORA no
+    contexto acima, a resposta deve derivar dele, citar essa fonte por escrito
+    e não substituir a fundamentação por teoria geral, inferências ou hipóteses.
     Se algum ponto da pergunta não estiver sustentado pelo material fornecido,
     responda de forma mais simples e limitada ao que a fonte permite.
 
@@ -89,9 +87,7 @@ elaborar_padrao_resposta:
     ██  PASSO 2: BUSCA NA BASE VETORIAL OBRIGATÓRIA (PRIMEIRA AÇÃO DE BUSCA!)  ██
     ═══════════════════════════════════════════════════════════════════════════════════
     
-    Somente em FERRAMENTAS HABILITADAS, sua primeira ação de busca deve ser usar
-    "Supabase Legal RAG Tool". Em CONTEXTO TRAVADO, pule integralmente este
-    passo e use o material já fornecido.
+    ⚠️⚠️⚠️ SUA PRIMEIRA AÇÃO DE BUSCA deve ser usar "Supabase Legal RAG Tool" ⚠️⚠️⚠️
     
     Use a query sugerida ou crie uma baseada nos temas do texto de apoio:
     - Query: "{query_sugerida_rag}"
@@ -171,7 +167,9 @@ elaborar_padrao_resposta:
 
     REFERÊNCIAS:
     Fonte principal de fundamentação:
-    - [Título/referência/seção/fonte retornados pelo material vetorial]
+    - [Nome exato do documento-âncora ou fonte retornada: ex. "Informativo nº 123 do STF", "REsp 1.234.567/SP — STJ, 2ª Turma", "Lei nº 8.666/1993", "MELLO, Celso Antônio Bandeira de. Curso de Direito Administrativo, cap. X"]
+    - NÃO use aqui rótulos temáticos como "Coisa Julgada em Matéria Tributária", "Foro por Prerrogativa de Função" ou descrições de institutos
+    - NÃO inclua números de tema de repercussão geral ou tema repetitivo (ex.: "Tema 881", "Temas 881 e 885") — esses identificadores servem para busca interna, não são referência bibliográfica
     Legislação:
     - [Cada lei/artigo citado na resposta 1]
     Jurisprudência:
@@ -192,7 +190,9 @@ elaborar_padrao_resposta:
 
     REFERÊNCIAS:
     Fonte principal de fundamentação:
-    - [Título/referência/seção/fonte retornados pelo material vetorial]
+    - [Nome exato do documento-âncora ou fonte retornada: ex. "Informativo nº 123 do STF", "REsp 1.234.567/SP — STJ, 2ª Turma", "Lei nº 8.666/1993", "MELLO, Celso Antônio Bandeira de. Curso de Direito Administrativo, cap. X"]
+    - NÃO use aqui rótulos temáticos como "Coisa Julgada em Matéria Tributária", "Foro por Prerrogativa de Função" ou descrições de institutos
+    - NÃO inclua números de tema de repercussão geral ou tema repetitivo (ex.: "Tema 881", "Temas 881 e 885") — esses identificadores servem para busca interna, não são referência bibliográfica
     Legislação:
     - [Cada lei/artigo citado na resposta 2]
     Jurisprudência:
@@ -278,6 +278,8 @@ elaborar_padrao_resposta:
     - Usar metalinguagem como "Este padrão de resposta visa...", "A resposta aborda...". Escreva DIRETO O CONTEÚDO.
     - UTILIZAR QUALQUER DOCUMENTO OU INFORMAÇÃO RETORNADA PELO RAG SE A "ÁREA" OU "DISCIPLINA DO DOC" FOR DIFERENTE DA DISCIPLINA ATUAL DA QUESTÃO ({disciplina}).
     - COPIAR E COLAR a formatação crua das ferramentas de busca (Ex: gerar blocos repetitivos com "RESULTADO 1...", "FONTE: ...", "CONTEÚDO: ..."). As referências devem ser listadas de forma natural, orgânica e limpa sem metadados de máquina. Em hipótese alguma gere longas sequências numéricas (como RESULTADO 4, 5, 6...).
+    - Usar rótulos temáticos ou descrições de instituto como "Fonte principal de fundamentação" (ex.: "Coisa Julgada em Matéria Tributária", "Responsabilidade Civil do Estado", "Foro por Prerrogativa de Função"). A fonte principal deve ser o nome do documento (informativo, acórdão, lei, obra), não o tema jurídico abordado.
+    - Incluir números de tema de repercussão geral ou repetitivo (ex.: "Tema 881", "Temas 881 e 885", "RE 123.456 — Tema 999") no campo "Fonte principal de fundamentação". Números de tema são identificadores internos de busca, não referências bibliográficas.
     
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  OBJETIVO GERAL DO PADRÃO DE RESPOSTA ██
@@ -362,8 +364,7 @@ elaborar_padrao_resposta:
     guia interno de revisão.
 
     ITENS DE VERIFICAÇÃO:
-    - A política de pesquisa foi respeitada; em CONTEXTO TRAVADO nenhuma busca
-      adicional foi chamada ou simulada
+    - A ferramenta "Supabase Legal RAG Tool" foi usada ANTES de elaborar
     - A resposta menciona elementos do TEXTO DE APOIO
     - As perguntas foram respondidas ESPECIFICAMENTE
     - As buscas foram sobre o CASO, não temas genéricos

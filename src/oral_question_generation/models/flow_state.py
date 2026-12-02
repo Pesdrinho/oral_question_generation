@@ -170,6 +170,14 @@ class QuestaoFlowState(BaseModel):
         default="",
         description="Query de jurisprudência formulada pelo agente no início do fluxo",
     )
+    jurisprudencias_ai_consultada: bool = Field(
+        default=False,
+        description="Se o jurisprudencias.ai foi efetivamente chamado na pesquisa (token configurado e fonte não pulada)",
+    )
+    jurisprudencias_ai_debug: dict[str, Any] = Field(
+        default_factory=dict,
+        description="Debug: query enviada, itens retornados e erro (se houver) do jurisprudencias.ai",
+    )
     jurisprudencia_recuperada: list[Any] = Field(
         default_factory=list,
         description="EvidenceItem dos julgados recuperados, mantidos em contexto até o fim",
@@ -193,12 +201,13 @@ class QuestaoFlowState(BaseModel):
             if d.get("revogado")
         ]
 
-    def get_jurisprudencia_para_prompt(self, limite: int = 3, max_chars: int = 1200) -> str:
+    def get_jurisprudencia_para_prompt(self, limite: int = 1, max_chars: int = 12_000) -> str:
         """
         Renderiza a jurisprudência para interpolação em prompt.
 
-        Truncada por item porque o padrão de resposta já tem 600–800 palavras
-        de orçamento e um acórdão inteiro do STJ passa de 2.000.
+        O fluxo seleciona um único documento. O teto amplo evita despejar
+        decisões excepcionalmente longas no prompt sem reduzir a íntegra ao
+        mesmo volume de uma ementa.
         """
         if not self.jurisprudencia_recuperada:
             return "Nenhuma jurisprudência recuperada para esta geração."

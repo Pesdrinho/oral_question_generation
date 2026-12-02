@@ -850,6 +850,110 @@ Cobrir:
 - [ ] Implementar orquestrador de pesquisa.
 - [ ] Adicionar testes de contrato com fixtures.
 
+#### Incremento autorizado — seleção e enriquecimento jurisprudencial
+
+- [x] Preservar a consulta jurisprudencial completa, sem truncá-la às duas
+  primeiras palavras.
+- [x] Recuperar os dez candidatos da primeira página do Jurisprudências.ai com
+  uma única busca.
+- [x] Aplicar filtros eliminatórios e ranking jurídico local antes de escolher
+  um único documento-âncora.
+- [x] Consultar pelo `lookup` os três candidatos melhor classificados e repetir
+  o ranking sobre as ementas completas.
+- [x] Enriquecer decisão do STJ somente por identidade exata no dataset oficial
+  de íntegras, usando número de registro/processo e conferindo os metadados.
+- [x] Manter a ementa original quando a íntegra exata não for localizada; nunca
+  substituí-la por outro acórdão apenas tematicamente semelhante.
+- [x] Manter desativado o cache de resultados entre questões.
+- [x] Disponibilizar ao prompt um recorte amplo do único documento enriquecido,
+  sem voltar ao limite anterior de 1.200 caracteres.
+- [x] Cobrir consulta, ranking, lookup, vínculo exato e ausência de substituição
+  temática com testes unitários offline.
+
+#### Correção autorizada — relaxamento de consulta sem perda temática
+
+- [x] Distinguir resposta vazia da API de descarte integral pelo ranking local.
+- [x] Aplicar relaxamento progressivo somente quando a consulta original não
+  produzir candidatos utilizáveis.
+- [x] Normalizar antes da primeira chamada a saída do formulador que exceder a
+  regra de expressão central mais dois qualificadores, evitando gastar cota
+  com uma conjunção sabidamente excessiva.
+- [x] Preservar a expressão técnica central e remover primeiro redundâncias e
+  qualificadores excedentes, sem cair para o nome genérico da disciplina.
+- [x] Direcionar Direito Constitucional ao índice do STF, em vez de manter o
+  endpoint padrão do STJ para toda consulta jurisprudencial.
+- [x] Limitar as tentativas e registrar cada consulta efetivamente enviada para
+  auditoria e controle de cota.
+- [x] Cobrir com testes offline a consulta original, o fallback bem-sucedido e
+  a proibição de relaxamento tematicamente genérico.
+
+#### Refinamento autorizado — roteamento jurisprudencial por competência
+
+- [x] Substituir o roteamento binário por score determinístico de sinais do STF,
+  STJ e cortes especializadas, usando a disciplina apenas como prior.
+- [x] Dar precedência a classes processuais, parâmetro normativo e tipo de
+  precedente qualificado sobre o nome da matéria.
+- [x] Consultar uma segunda corte somente em controvérsia efetivamente mista e
+  após ausência de candidato utilizável na corte primária.
+- [x] Limitar a duas buscas totais por geração, combinando fallback de query e
+  fallback de tribunal sem explosão combinatória.
+- [x] Registrar scores, confiança, critérios, tribunal primário e fallback no
+  JSON de auditoria.
+- [x] Aplicar o mesmo roteador à ferramenta de jurisprudência usada pelas
+  crews, mantendo a possibilidade de tribunal explícito como override.
+- [x] Não acionar o fallback do STJ Dados Abertos quando o STJ não integrar a
+  rota calculada.
+- [x] Cobrir temas constitucionais, infraconstitucionais, tributários mistos e
+  trabalhistas com testes unitários offline.
+
+**Reconciliação do refinamento — 12/09/2026**
+
+- 146 testes diretamente relacionados passaram.
+- 440 dos 441 testes unitários coletáveis fora de `test_flow_integration.py`
+  passaram; permanece somente a falha preexistente de coerência temática em
+  `test_generation_context.py`.
+- Ruff e a verificação de formatação passaram nos arquivos alterados.
+- A rota real do STF foi validada com
+  `"controle de constitucionalidade" omissão legislativa`: a busca respondeu
+  HTTP 200 com um candidato e preservou 4/5 da cota diária.
+- O lookup do candidato `AR 2106` recuperou 2.866 palavras, foi aceito pelo
+  ranking com score 70/100 e confirmou aderência ao problema de omissão
+  legislativa relativo ao reajuste anual de servidores públicos.
+
+**Definition of Done do incremento**
+
+- Uma busca produz até dez candidatos, mas somente o candidato vencedor segue
+  como jurisprudência para geração.
+- O vencedor é selecionado por aderência temática, enfrentamento do mérito,
+  potencial pedagógico, qualidade do pronunciamento e atualidade.
+- O enriquecimento oficial preserva a identidade documental e falha de forma
+  segura para a ementa do Jurisprudências.ai.
+- Testes relevantes e Ruff passam sem reativar cache ou ampliar o escopo para
+  extratores genéricos e alterações dos níveis de evidência.
+
+**Reconciliação de entrega — 11/09/2026**
+
+- 135 testes diretamente relacionados passaram.
+- 429 dos 430 testes unitários coletáveis fora de `test_flow_integration.py`
+  passaram; a única falha restante é preexistente em coerência temática e não
+  toca os arquivos deste incremento.
+- A consulta problemática foi reproduzida na API real: o endpoint do STJ
+  respondeu HTTP 200 com zero itens. A tentativa seguinte recebeu HTTP 429,
+  confirmando que uma busca inicial excessiva também desperdiça a cota curta.
+- O formulador agora reduz essa consulta antes da primeira chamada para
+  `"controle de constitucionalidade" omissão legislativa`; entradas externas
+  ainda contam com no máximo um fallback e cada tentativa aparece no debug.
+- Direito Constitucional passou a consultar o índice do STF; a validação ao
+  vivo desse endpoint ficou impedida pela cota já esgotada, e o roteamento foi
+  coberto por testes offline de contrato.
+- O caminho feliz foi validado contra JSON e ZIP reais do STJ: a identidade
+  `numeroRegistro=202600315068` recuperou 2.983 palavras do mesmo documento.
+- Ruff passou nos arquivos de pesquisa e testes alterados pelo incremento.
+- A validação global permanece bloqueada por marcadores de conflito Git em
+  `tests/test_flow_integration.py:307-359` e por três imports não usados em
+  `questao_flow.py:11-13`, decorrentes da alteração local preexistente nesse
+  arquivo.
+
 **Definition of Done**
 
 - Uma consulta produz bundle válido e rastreável.

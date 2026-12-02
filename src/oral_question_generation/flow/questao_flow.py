@@ -476,6 +476,8 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 # O mesmo julgado que ancorou a questão, para que pergunta e
                 # resposta citem a mesma decisão.
                 "material_ancora": self._material_ancora(),
+                # Os prompts da develop leem o mesmo material por este nome.
+                "jurisprudencia_recuperada": self._material_ancora(),
             }
 
             # DEBUG: Log dos dados passados
@@ -1290,9 +1292,12 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             f"concurso público na disciplina: {disciplina}.\n\n"
             "Escreva UMA consulta de busca para um acervo de acórdãos brasileiros.\n"
             "Regras:\n"
-            "- 3 a 7 palavras, na linguagem do acórdão (termos do instituto jurídico);\n"
+            "- use uma expressão técnica central de 2 a 4 palavras entre aspas;\n"
+            "- acrescente 1 ou 2 termos que identifiquem o ponto controvertido;\n"
+            "- prefira 3 a 6 palavras de conteúdo, na linguagem do acórdão;\n"
             "- escolha um ponto controvertido concreto e atual da disciplina;\n"
-            "- sem nomes de tribunal, sem datas, sem operadores, sem aspas;\n"
+            "- sem nomes de tribunal, datas, explicações ou operadores OR/NOT;\n"
+            '- exemplo de formato: "poder constituinte derivado" previdência;\n'
             "- responda APENAS com a consulta, sem explicação.\n\n"
             "Consulta:"
         )
@@ -1302,9 +1307,19 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 [{"role": "user", "content": instrucao}]
             )
             consulta = " ".join(str(resposta).strip().splitlines()[0].split())
-            consulta = consulta.strip().strip('"').strip("'").strip(".")
+            consulta = consulta.strip().strip(".")
             # Um modelo que devolve um parágrafo não formulou uma consulta.
             if 3 <= len(consulta.split()) <= 14:
+                from ..research.jurisprudence_ranking import planejar_consultas
+
+                consultas_planejadas = planejar_consultas(consulta)
+                if len(consultas_planejadas) > 1:
+                    original = consulta
+                    consulta = consultas_planejadas[-1]
+                    self.logger.info(
+                        "🧹 Consulta de jurisprudência normalizada antes da busca: "
+                        f"'{original}' → '{consulta}'"
+                    )
                 self.logger.info(f"🧠 Consulta de jurisprudência formulada: '{consulta}'")
                 return consulta
             self.logger.warning(
@@ -1566,6 +1581,8 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 "id_materia": self.state.id_materia,
                 "material_ancora": self._material_ancora(),
                 "research_policy": self._research_policy(context_locked),
+                # Os prompts da develop leem o mesmo material por este nome.
+                "jurisprudencia_recuperada": self._material_ancora(),
             }
 
             self.logger.info("Executando Question Crew...")

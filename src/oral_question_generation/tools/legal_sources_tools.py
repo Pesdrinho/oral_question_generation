@@ -41,7 +41,8 @@ except ImportError:  # pragma: no cover - ambiente sem crewai
 
 from ..log_utils.research_logger import ResearchLog
 from ..models.evidence import EvidenceItem
-from ..research.sources.jurisprudencias_ai import JurisprudenciasAIClient
+from ..research.fonte_jurisprudencia import FonteJurisprudencia
+from ..research.jurisprudence_ranking import rotear_tribunais
 from ..research.sources.planalto import PlanaltoClient
 from ..research.sources.senado_legis import (
     SenadoLegisClient,
@@ -49,6 +50,7 @@ from ..research.sources.senado_legis import (
     resolver_citacao,
 )
 from .exceptions import SourceEmptyError, SourceError
+from .resilient_tools import get_tool_context
 
 logger = logging.getLogger("oral_question_generation.research")
 
@@ -183,10 +185,21 @@ def formatar_norma(dados: dict[str, Any]) -> str:
 # ------------------------------------------------------------------ consultas
 
 
+def resolver_tribunal_da_busca(consulta: str, tribunal: str, disciplina: str) -> str:
+    """Resolve `auto` pelo roteador comum e preserva override explícito."""
+    solicitado = (tribunal or "auto").strip().lower()
+    if solicitado != "auto":
+        return solicitado
+    return rotear_tribunais(disciplina, consulta).primario
+
+
 async def _consultar_jurisprudencia(
     consulta: str, tribunal: str, limite: int, disciplina: str
 ) -> list[EvidenceItem]:
-    cliente = JurisprudenciasAIClient()
+    # Mesma seleção de fonte do passo 2 (principal, reserva e orçamento).
+    # O orçamento é por chamada da ferramenta, que já tem o seu próprio limite
+    # de usos por agente.
+    cliente = FonteJurisprudencia(usar_cache=False)
     try:
         return await cliente.buscar_decisoes(
             consulta, tribunal=tribunal, limite=limite, discipline=disciplina or None
@@ -211,7 +224,7 @@ async def consultar_legislacao(referencia: str, artigo: str) -> dict[str, Any]:
 
     alvo = (artigo or citacao.artigo or "").strip().lstrip("aArRtT. ") or None
 
-    senado, planalto = SenadoLegisClient(), PlanaltoClient()
+    senado, planalto = SenadoLegisClient(usar_cache=False), PlanaltoClient(usar_cache=False)
     dados: dict[str, Any] = {
         "norma": str(citacao),
         "artigo": alvo,
@@ -273,10 +286,11 @@ class BuscaJurisprudenciaInput(BaseModel):
         )
     )
     tribunal: str = Field(
-        default="stj",
+        default="auto",
         description=(
-            "Sigla minúscula do tribunal: stj, stf, tst, trf3, trf4, tjmg, tjpr, "
-            "tjrj, tjce, tjgo, tjma, tjmt. Use stj ou stf salvo pedido diverso."
+            "Use 'auto' para escolher por competência jurídica ou informe uma sigla "
+            "minúscula: stj, stf, tst, trf1, trf4, tjmg, tjpr, tjrj, tjce, "
+            "tjgo, tjma. Tribunal explícito prevalece sobre o roteamento."
         ),
     )
 
@@ -297,21 +311,22 @@ class BuscaLegislacaoInput(BaseModel):
 if CREWAI_AVAILABLE:
 
     class BuscarJurisprudenciaTool(BaseTool):
-        """Busca jurisprudência real por texto livre em 16 tribunais."""
+        """Busca jurisprudência real por texto livre (Exordial ou jurisprudencias.ai)."""
 
         name: str = "Buscar Jurisprudencia"
         description: str = (
             "Busca acórdãos REAIS e atualizados em tribunais brasileiros (STJ, STF, TST, "
             "TRFs e TJs) por termos livres. Use no INÍCIO, para ancorar a questão em um "
-            "julgado concreto. Retorna número do processo, órgão, relator, data e ementa, "
-            "com URL oficial. Só é permitido citar julgado que apareça no retorno desta "
+            "julgado concreto. Retorna número do processo, órgão, relator, data e ementa "
+            "(ementa de agregador, não inteiro teor). Use de 3 a 6 palavras combinando "
+            "tema e fato. Só é permitido citar julgado que apareça no retorno desta "
             "ferramenta — nunca cite acórdão de memória."
         )
         args_schema: type[BaseModel] = BuscaJurisprudenciaInput
         max_calls: int = 2
         _chamadas: int = 0
 
-        def _run(self, consulta: str, tribunal: str = "stj") -> str:
+        def _run(self, consulta: str, tribunal: str = "auto") -> str:
             if self._chamadas >= self.max_calls:
                 return (
                     f"Limite de {self.max_calls} buscas de jurisprudência atingido. "
@@ -319,10 +334,13 @@ if CREWAI_AVAILABLE:
                 )
             self._chamadas += 1
 
-            tribunal = (tribunal or "stj").strip().lower()
+            disciplina = str(get_tool_context().get("disciplina_atual") or "")
+            tribunal = resolver_tribunal_da_busca(consulta, tribunal, disciplina)
             with _LOG.chamada("jurisprudencia", f"{tribunal}: {consulta}") as registro:
                 try:
-                    itens = executar_async(_consultar_jurisprudencia(consulta, tribunal, 5, ""))
+                    itens = executar_async(
+                        _consultar_jurisprudencia(consulta, tribunal, 5, disciplina)
+                    )
                 except SourceError as e:
                     registro.falhar(e.detail or str(e))
                     return _aviso_fonte("A busca de jurisprudência", consulta, e.detail or str(e))

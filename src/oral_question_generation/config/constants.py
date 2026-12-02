@@ -290,3 +290,204 @@ NUMERO_QUESITOS_VARIAVEIS = 2
 
 # Níveis de relevância para tópicos
 NIVEIS_RELEVANCIA = ["alta", "média", "baixa"]
+TERMOS_POR_MATERIA: dict[str, tuple[str, ...]] = {
+    "Direito Constitucional": (
+        "constitucional",
+        "constituicao",
+        "direitos fundamentais",
+        "adi",
+        "adpf",
+        "adc",
+        "repercussao geral",
+        "clausula petrea",
+        "controle de constitucionalidade",
+        "federativ",
+        "mandado de injuncao",
+    ),
+    "Direito Administrativo": (
+        "administrativ",
+        "servidor publico",
+        "licitac",
+        "improbidade",
+        "concurso publico",
+        "poder de policia",
+        "concessao",
+        "desapropriac",
+        "agente publico",
+        "erario",
+    ),
+    "Direito Processual Civil": (
+        "processual civil",
+        "codigo de processo civil",
+        "cpc",
+        "coisa julgada",
+        "litisconsorcio",
+        "tutela provisoria",
+        "cumprimento de sentenca",
+        "agravo de instrumento",
+        "competencia",
+        "peticao inicial",
+    ),
+    "Direito Tributário": (
+        "tributar",
+        "imposto",
+        "icms",
+        "iss",
+        "ipi",
+        "iptu",
+        "contribuicao social",
+        "credito tributario",
+        "lancamento",
+        "isencao",
+        "fisco",
+    ),
+    "Direito Penal": (
+        "penal",
+        "crime",
+        "dosimetria",
+        "pena",
+        "tipicidade",
+        "dolo",
+        "homicidio",
+        "furto",
+        "roubo",
+        "delito",
+        "reu",
+    ),
+    "Direito Financeiro": (
+        "financeir",
+        "orcament",
+        "responsabilidade fiscal",
+        "precatorio",
+        "despesa publica",
+        "receita publica",
+        "credito adicional",
+    ),
+    "Direito Ambiental": (
+        "ambiental",
+        "meio ambiente",
+        "licenciamento ambiental",
+        "dano ambiental",
+        "area de preservacao",
+        "poluic",
+        "reserva legal",
+        "unidade de conservacao",
+    ),
+    "Direito Civil": (
+        "civil",
+        "contrato",
+        "responsabilidade civil",
+        "posse",
+        "propriedade",
+        "usucapiao",
+        "sucessao",
+        "familia",
+        "dano moral",
+        "obrigac",
+    ),
+    "Direito do Trabalho": (
+        "trabalh",
+        "clt",
+        "empregado",
+        "empregador",
+        "vinculo empregaticio",
+        "salario",
+        "jornada",
+        "rescisao",
+        "verbas rescisorias",
+    ),
+    "Direito Processual do Trabalho": (
+        "processual do trabalho",
+        "reclamacao trabalhista",
+        "justica do trabalho",
+        "execucao trabalhista",
+        "recurso ordinario",
+        "tst",
+    ),
+    "Direito Previdenciário": (
+        "previdenciar",
+        "inss",
+        "aposentadoria",
+        "beneficio previdenciario",
+        "auxilio-doenca",
+        "pensao por morte",
+        "salario de contribuicao",
+        "rgps",
+    ),
+    "Direito Urbanístico": (
+        "urbanistic",
+        "plano diretor",
+        "parcelamento do solo",
+        "zoneamento",
+        "estatuto da cidade",
+        "uso do solo",
+        "area urbana",
+    ),
+    "Direito Empresarial": (
+        "empresarial",
+        "falencia",
+        "recuperacao judicial",
+        "sociedade anonima",
+        "titulo de credito",
+        "propriedade industrial",
+        "marca",
+        "socio",
+    ),
+    "Direitos Difusos e Coletivos": (
+        "difuso",
+        "coletiv",
+        "acao civil publica",
+        "consumidor",
+        "codigo de defesa do consumidor",
+        "termo de ajustamento",
+        "interesse coletivo",
+    ),
+    "Direito Econômico": (
+        "economic",
+        "cade",
+        "concorrencia",
+        "ordem economica",
+        "cartel",
+        "regulac",
+        "agencia reguladora",
+        "abuso do poder economico",
+    ),
+    "Direito Agrário": (
+        "agrari",
+        "reforma agraria",
+        "imovel rural",
+        "incra",
+        "posse agraria",
+        "funcao social da propriedade rural",
+        "terra devoluta",
+    ),
+}
+
+# ===================================================================================================== #
+#                                    CONFIGURAÇÕES DE GERAÇÃO                                           #
+# ===================================================================================================== #
+
+# Temperatura padrão para LLMs
+DEFAULT_LLM_TEMPERATURE = 0.3
+
+# Máximo de tokens
+DEFAULT_MAX_TOKENS = 10000
+
+# ===================================================================================================== #
+#                        CONTRATO DE EXTENSÃO — FONTE ÚNICA DA VERDADE                                  #
+# ===================================================================================================== #
+#
+# Este bloco é a **única** definição das faixas de extensão do sistema. Antes da
+# Fase 5 havia quatro números diferentes para a mesma coisa: `agents.yaml` da
+# Answer Crew pedia 600-800 palavras por resposta, `tasks.yaml` pedia 350-600,
+# estas constantes diziam 1500-2500 e o validador Pydantic de `crew_outputs`
+# rejeitava abaixo de 200. Um scorer que lesse qualquer um desses números
+# puniria o gerador por uma regra que ninguém lhe deu.
+#
+# A faixa adotada é a do `tasks.yaml`, porque é a instrução operativa que o
+# agente efetivamente recebe na descrição da tarefa. Os prompts foram alinhados
+# a ela. O piso do Pydantic continua mais baixo de propósito: é um limite de
+# rejeição absoluta (abaixo disso o output não é sequer um padrão de resposta),
+# não o alvo de qualidade que o scorer mede.
+
+# Extensão de texto de apoio (palavras)

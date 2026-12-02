@@ -11,7 +11,9 @@ timeout e vazio, e nenhum pode devolver material inventado.
 
 from __future__ import annotations
 
+import io
 import json
+import zipfile
 from pathlib import Path
 
 import httpx
@@ -21,6 +23,12 @@ import respx
 from src.oral_question_generation.models.evidence import EvidenceItem
 from src.oral_question_generation.research.sources.base import CircuitBreaker, FonteOficial
 from src.oral_question_generation.research.sources.datajud import DataJudClient
+from src.oral_question_generation.research.sources.jurisprudencias_ai import (
+    BASE as JURIS_BASE,
+)
+from src.oral_question_generation.research.sources.jurisprudencias_ai import (
+    JurisprudenciasAIClient,
+)
 from src.oral_question_generation.research.sources.lexml import LexMLClient
 from src.oral_question_generation.research.sources.stj_open_data import (
     BASE_CKAN,
@@ -228,6 +236,136 @@ class TestSTJOpenData:
         vazio = {**ESPELHOS[0], "ementa": "", "decisao": "", "teseJuridica": ""}
         item = espelho_para_evidencia(vazio)
         assert item.verification_status == "discovered"
+
+
+@pytest.mark.unit
+class TestSTJIntegras:
+    @staticmethod
+    def _descoberta() -> EvidenceItem:
+        return EvidenceItem(
+            evidence_id="JURISAI:STJ:202503902031",
+            source_type="judgment",
+            authority_level="secondary",
+            verification_status="retrieved",
+            title="AgInt no REsp 2240213 / SP",
+            full_text="ementa",
+            official_url=(
+                "https://processo.stj.jus.br/processo/pesquisa/?num_registro=202503902031"
+            ),
+            tribunal="STJ",
+            process_number="AgInt no REsp 2240213 / SP",
+            publication_date="2026-06-29",
+            rapporteur="Ministra REGINA HELENA COSTA",
+            metadata={"process_type": "AgInt no REsp"},
+        )
+
+    @staticmethod
+    def _pacote_integras(url_meta: str, url_zip: str) -> dict:
+        return {
+            "result": {
+                "resources": [
+                    {"name": "metadados20260629", "format": "JSON", "url": url_meta},
+                    {"name": "20260629.zip", "format": "ZIP", "url": url_zip},
+                ]
+            }
+        }
+
+    @respx.mock
+    async def test_integra_e_recuperada_pela_identidade_exata(self, tmp_path):
+        url_meta = "https://stj.test/metadados20260629.json"
+        url_zip = "https://stj.test/textos20260629.zip"
+        metadado = {
+            "SeqDocumento": 396697371,
+            "dataPublicacao": "2026-06-29",
+            "tipoDocumento": "ACÓRDÃO",
+            "numeroRegistro": "202503902031",
+            "processo": "REsp 2240213",
+            "NM_MINISTRO": "REGINA HELENA COSTA",
+            "recurso": "AgInt",
+        }
+        memoria = io.BytesIO()
+        with zipfile.ZipFile(memoria, "w") as arquivo:
+            arquivo.writestr("396697371.txt", "INTEIRO TEOR OFICIAL DO MESMO ACÓRDÃO")
+
+        respx.get(f"{BASE_CKAN}/package_show").mock(
+            return_value=httpx.Response(200, json=self._pacote_integras(url_meta, url_zip))
+        )
+        respx.get(url_meta).mock(return_value=httpx.Response(200, json=[metadado]))
+        respx.get(url_zip).mock(return_value=httpx.Response(200, content=memoria.getvalue()))
+        cliente = STJOpenDataClient(cache_dir=tmp_path, usar_cache=False)
+
+        item = await cliente.consultar_inteiro_teor(self._descoberta())
+
+        assert item.full_text == "INTEIRO TEOR OFICIAL DO MESMO ACÓRDÃO"
+        assert item.metadata["evidence_id_descoberta"] == "JURISAI:STJ:202503902031"
+        await cliente.fechar()
+
+    @respx.mock
+    async def test_integra_sem_identidade_exata_falha_sem_baixar_zip(self, tmp_path):
+        url_meta = "https://stj.test/metadados20260629.json"
+        url_zip = "https://stj.test/textos20260629.zip"
+        respx.get(f"{BASE_CKAN}/package_show").mock(
+            return_value=httpx.Response(200, json=self._pacote_integras(url_meta, url_zip))
+        )
+        respx.get(url_meta).mock(
+            return_value=httpx.Response(
+                200,
+                json=[
+                    {
+                        "SeqDocumento": 999,
+                        "dataPublicacao": "2026-06-29",
+                        "numeroRegistro": "202503902099",
+                        "processo": "REsp 2240299",
+                    }
+                ],
+            )
+        )
+        rota_zip = respx.get(url_zip).mock(return_value=httpx.Response(200, content=b""))
+        cliente = STJOpenDataClient(cache_dir=tmp_path, usar_cache=False)
+
+        with pytest.raises(SourceEmptyError):
+            await cliente.consultar_inteiro_teor(self._descoberta())
+
+        assert rota_zip.called is False
+        await cliente.fechar()
+
+
+@pytest.mark.unit
+class TestJurisprudenciasAIClient:
+    @respx.mock
+    async def test_busca_preserva_query_e_retorna_dez_candidatos(self, tmp_path):
+        decisoes = [
+            {
+                "process_number": str(i),
+                "process_type": "REsp",
+                "excerpt": f"Poder constituinte derivado previdência candidato {i}",
+                "url": f"https://stj.jus.br/{i}",
+            }
+            for i in range(10)
+        ]
+        rota = respx.get(f"{JURIS_BASE}/courts/stj/decisions").mock(
+            return_value=httpx.Response(200, json={"data": decisoes})
+        )
+        cliente = JurisprudenciasAIClient(
+            token="jur_teste",
+            cache_dir=tmp_path,
+            usar_cache=False,
+        )
+        consulta = "Poder Constituinte Derivado Reforma Previdência"
+
+        itens = await cliente.buscar_decisoes(
+            consulta,
+            tribunal="stj",
+            limite=10,
+            discipline="Direito Constitucional",
+        )
+
+        parametros = rota.calls[0].request.url.params
+        assert parametros["q"] == consulta
+        assert parametros["page"] == "0"
+        assert parametros["sort_by"] == "publication_date"
+        assert len(itens) == 10
+        await cliente.fechar()
 
 
 @pytest.mark.unit

@@ -1,0 +1,213 @@
+{
+  "context_id": "ctx_3e3cccab85d5",
+  "request_id": "req_c477de187ee2",
+  "discipline": "Direito Agrário",
+  "subject_id": "9012873f8b40d256b4c83c50af7c8312",
+  "theme": "Desapropriação reforma agrária indenização prévia",
+  "research_query": "Desapropriação reforma agrária indenização prévia",
+  "created_at": "2026-08-24T09:24:43.296181",
+  "bundle": {
+    "bundle_id": "bundle-d108153134fe",
+    "discipline": "Direito Agrário",
+    "research_query": "Desapropriação reforma agrária indenização prévia",
+    "anchor_evidence_id": "JURISAI:STF:RE 1585316 AgR-EDv",
+    "items": [
+      {
+        "evidence_id": "JURISAI:STF:RE 1585316 AgR-EDv",
+        "source_type": "judgment",
+        "authority_level": "secondary",
+        "verification_status": "identity_verified",
+        "title": "EMB.DIV. NO AG.REG. NO RECURSO EXTRAORDINÁRIO RE 1585316 AgR-EDv",
+        "full_text": "nando o retorno dos autos à origem para nova liquidação por perícia de índole econômica. Eis a sua ementa (e-doc. 199): “Direito administrativo e outras matérias de direito público. Agravo regimental no recurso extraordinário. Desapropriação por interesse social para fins de reforma agrária. Ação rescisória. Indenização em separado da cobertura florística. Cálculo artefatual baseado em fluxo de caixa de exploração econômica centenária (102 anos). Cláusula da justa indenização (Art. 5º, XXIV, da CF/88). Controle de legalidade sobre critérios metodológicos. Inaplicabilidade da Súmula 279/STF. Mero erro material aritmético na indicação nominal do valor que não macula a ratio decidendi. Expropriada na condição de depositária fiel do bloco florestal por mais de dez anos. Obrigação ex lege",
+        "sha256": "738d18b5eeef4f9a0a98d04b29c6a25655bb7a2f1d8f9e018c725b03ae5e94e5",
+        "official_url": "http://portal.stf.jus.br/processos/downloadPeca.asp?id=15389398054&ext=.pdf",
+        "tribunal": "STF",
+        "process_number": "RE 1585316 AgR-EDv",
+        "decision_date": null,
+        "publication_date": "2026-08-19",
+        "judging_body": "Decisão Monocrática",
+        "rapporteur": "FLÁVIO DINO",
+        "discipline": "Direito Agrário",
+        "retrieved_at": "2026-08-24T09:24:43.291850",
+        "supported_claims": [],
+        "metadata": {
+          "process_type": "EMB.DIV. NO AG.REG. NO RECURSO EXTRAORDINÁRIO",
+          "fonte": "jurisprudencias_ai",
+          "content_scope": "summary_or_excerpt",
+          "citation_caveat": null,
+          "subject_coherence": {
+            "evidence_id": "JURISAI:STF:RE 1585316 AgR-EDv",
+            "discipline": "Direito Agrário",
+            "query": "Desapropriação reforma agrária indenização prévia",
+            "coherent": true,
+            "discipline_terms_matched": [
+              "agrari",
+              "reforma agraria"
+            ],
+            "query_terms_matched": [
+              "desapropriacao",
+              "reforma",
+              "agraria",
+              "indenizacao"
+            ],
+            "query_terms_expected": [
+              "desapropriacao",
+              "reforma",
+              "agraria",
+              "indenizacao",
+              "previa"
+            ],
+            "query_coverage": 0.8,
+            "strongest_competing_discipline": "Direito Administrativo",
+            "strongest_competing_matches": [
+              "administrativ",
+              "desapropriac"
+            ],
+            "basis": "retrieved_title_and_full_text",
+            "reasons": [
+              "aderência confirmada pelo texto: 2 sinal(is) da matéria e 4/5 termo(s) do tema"
+            ]
+          }
+        }
+      }
+    ],
+    "rejected_items": [],
+    "generated_at": "2026-08-24T09:24:43.295812",
+    "research_model": "corpus+senado+jurisprudencias.ai+stj",
+    "policy": "corpus_anchored",
+    "policy_version": "1.0"
+  },
+  "tool_results": [
+    {
+      "tool": "supabase_rag",
+      "query": "Desapropriação reforma agrária indenização prévia",
+      "filters": {
+        "area": "Direito Agrário",
+        "disciplina": "Direito Agrário"
+      },
+      "status": "empty",
+      "raw_count": 0,
+      "accepted_count": 0,
+      "rejected_items": [],
+      "accepted_ids": [],
+      "duration_ms": 1576.6,
+      "source": "network",
+      "error": null
+    },
+    {
+      "tool": "STJ Dados Abertos",
+      "query": "Desapropriação reforma agrária indenização prévia",
+      "filters": {
+        "discipline": "Direito Agrário"
+      },
+      "status": "empty",
+      "raw_count": 0,
+      "accepted_count": 0,
+      "rejected_items": [],
+      "accepted_ids": [],
+      "duration_ms": 6.5,
+      "source": "rede",
+      "error": null
+    },
+    {
+      "tool": "jurisprudencias.ai[stf]",
+      "query": "Desapropriação reforma agrária indenização prévia",
+      "filters": {
+        "discipline": "Direito Agrário"
+      },
+      "status": "ok",
+      "raw_count": 1,
+      "accepted_count": 1,
+      "rejected_items": [],
+      "accepted_ids": [
+        "JURISAI:STF:RE 1585316 AgR-EDv"
+      ],
+      "duration_ms": 584.8,
+      "source": "rede",
+      "error": null
+    },
+    {
+      "tool": "Senado Legis",
+      "query": "Desapropriação reforma agrária indenização prévia",
+      "filters": {
+        "discipline": "Direito Agrário"
+      },
+      "status": "empty",
+      "raw_count": 0,
+      "accepted_count": 0,
+      "rejected_items": [],
+      "accepted_ids": [],
+      "duration_ms": 0.0,
+      "source": "rede",
+      "error": null
+    },
+    {
+      "tool": "DataJud",
+      "query": "Desapropriação reforma agrária indenização prévia",
+      "filters": {
+        "discipline": "Direito Agrário"
+      },
+      "status": "skipped",
+      "raw_count": 0,
+      "accepted_count": 0,
+      "rejected_items": [],
+      "accepted_ids": [],
+      "duration_ms": 0.0,
+      "source": "rede",
+      "error": null
+    },
+    {
+      "tool": "jurisprudence_subject_coherence",
+      "query": "Desapropriação reforma agrária indenização prévia",
+      "filters": {
+        "discipline": "Direito Agrário",
+        "basis": "retrieved_title_and_full_text",
+        "metadata_tags_used_as_proof": false
+      },
+      "status": "ok",
+      "raw_count": 1,
+      "accepted_count": 1,
+      "rejected_items": [],
+      "accepted_ids": [
+        "JURISAI:STF:RE 1585316 AgR-EDv"
+      ],
+      "duration_ms": 0.0,
+      "source": "local",
+      "error": null
+    },
+    {
+      "tool": "context_relevance_filter",
+      "query": "Desapropriação reforma agrária indenização prévia",
+      "filters": {
+        "discipline": "Direito Agrário",
+        "official_statutes_linked_from_accepted_rag": true
+      },
+      "status": "ok",
+      "raw_count": 1,
+      "accepted_count": 1,
+      "rejected_items": [],
+      "accepted_ids": [
+        "JURISAI:STF:RE 1585316 AgR-EDv"
+      ],
+      "duration_ms": 0.0,
+      "source": "local",
+      "error": null
+    }
+  ],
+  "readiness": {
+    "ready": true,
+    "checks": {
+      "rag_filtered_by_discipline": false,
+      "jurisprudence_found": true,
+      "evidence_bundle_created": true,
+      "anchor_has_content": true,
+      "anchor_is_relevant": true,
+      "judgments_coherent_or_absent": true,
+      "sufficient_evidence": true
+    },
+    "reasons": []
+  },
+  "prompt_context": "CONTEXTO JURÍDICO VALIDADO — USE SOMENTE ESTE MATERIAL\nDISCIPLINA: Direito Agrário\nTEMA: Desapropriação reforma agrária indenização prévia\nÂNCORA: EMB.DIV. NO AG.REG. NO RECURSO EXTRAORDINÁRIO RE 1585316 AgR-EDv\nEVIDENCE_ID: JURISAI:STF:RE 1585316 AgR-EDv\nTRIBUNAL/PROCESSO: STF / RE 1585316 AgR-EDv\nFONTE OFICIAL: http://portal.stf.jus.br/processos/downloadPeca.asp?id=15389398054&ext=.pdf\n\nATESTADO DE ADERÊNCIA DOS ACÓRDÃOS À MATÉRIA E AO TEMA (metadados/tags não usados como prova):\n- JURISAI:STF:RE 1585316 AgR-EDv: CONFIRMADA; base=texto recuperado; matéria=[agrari, reforma agraria]; tema=[desapropriacao, reforma, agraria, indenizacao]; cobertura=80.0%\n\nCONTEÚDO DA ÂNCORA:\nnando o retorno dos autos à origem para nova liquidação por perícia de índole econômica. Eis a sua ementa (e-doc. 199): “Direito administrativo e outras matérias de direito público. Agravo regimental no recurso extraordinário. Desapropriação por interesse social para fins de reforma agrária. Ação rescisória. Indenização em separado da cobertura florística. Cálculo artefatual baseado em fluxo de caixa de exploração econômica centenária (102 anos). Cláusula da justa indenização (Art. 5º, XXIV, da CF/88). Controle de legalidade sobre critérios metodológicos. Inaplicabilidade da Súmula 279/STF. Mero erro material aritmético na indicação nominal do valor que não macula a ratio decidendi. Expropriada na condição de depositária fiel do bloco florestal por mais de dez anos. Obrigação ex lege\n\nMATERIAL COMPLEMENTAR DA MESMA PESQUISA:\nnenhum",
+  "manifest": "CONTEXTO PREPARADO\nMatéria: Direito Agrário\nTema: Desapropriação reforma agrária indenização prévia\nConsulta: Desapropriação reforma agrária indenização prévia\nÂncora: EMB.DIV. NO AG.REG. NO RECURSO EXTRAORDINÁRIO RE 1585316 AgR-EDv | secondary/identity_verified | 115 palavras\nTool supabase_rag: empty | brutos=0 | aceitos=0 | rejeitados=0 | 1576.6ms\nTool STJ Dados Abertos: empty | brutos=0 | aceitos=0 | rejeitados=0 | 6.5ms\nTool jurisprudencias.ai[stf]: ok | brutos=1 | aceitos=1 | rejeitados=0 | 584.8ms\n  IDs aceitos: JURISAI:STF:RE 1585316 AgR-EDv\nTool Senado Legis: empty | brutos=0 | aceitos=0 | rejeitados=0 | 0.0ms\nTool DataJud: skipped | brutos=0 | aceitos=0 | rejeitados=0 | 0.0ms\nTool jurisprudence_subject_coherence: ok | brutos=1 | aceitos=1 | rejeitados=0 | 0.0ms\n  IDs aceitos: JURISAI:STF:RE 1585316 AgR-EDv\nTool context_relevance_filter: ok | brutos=1 | aceitos=1 | rejeitados=0 | 0.0ms\n  IDs aceitos: JURISAI:STF:RE 1585316 AgR-EDv\nReadiness: READY",
+  "context_hash": "5b62c28d1a3b628b9fdf49f6c0dcc8b34644785cb89b3971202409099df68c8c"
+}

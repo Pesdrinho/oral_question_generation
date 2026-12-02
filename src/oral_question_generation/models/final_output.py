@@ -119,9 +119,12 @@ class QuestaoJuridica(BaseModel):
         """
         Classifica a questão em uma de três categorias para revisão rápida:
 
-        - 'inaceitavel': há flag BLOQUEANTE (RAG não usado, âncora ignorado, etc.)
+        - 'inaceitavel': há flag BLOQUEANTE (âncora ignorada, sem lastro, etc.)
         - 'revisar': há ao menos um WARNING ou citação não verificada
-        - 'apta': sem flags, com RAG usado e citações verificadas
+        - 'apta': sem avisos, com lastro documental e citações verificadas
+
+        Flags INFO não rebaixam o veredicto: registram o que ocorreu na
+        geração sem apontar defeito.
 
         Returns:
             'inaceitavel' | 'revisar' | 'apta'
@@ -129,12 +132,15 @@ class QuestaoJuridica(BaseModel):
         if self.inaceitabilidades and self.inaceitabilidades.tem_bloqueantes:
             return "inaceitavel"
 
-        if self.inaceitabilidades and self.inaceitabilidades.total > 0:
+        if self.inaceitabilidades and self.inaceitabilidades.tem_avisos:
             return "revisar"
 
-        # Garantia adicional via auditoria
+        # Garantia adicional via auditoria: o que torna a questão inaceitável é
+        # a ausência de qualquer lastro documental, não a de consulta ao corpus
+        # vetorial. Com documento-âncora recuperado, zero chamadas RAG apenas
+        # significa que a matéria não tem corpus indexado.
         aq = self.auditoria_qualidade or {}
-        if aq.get("total_consultas_rag", 0) == 0:
+        if aq.get("total_consultas_rag", 0) == 0 and not aq.get("documento_ancora"):
             return "inaceitavel"
 
         citacoes = aq.get("citacoes") or {}
@@ -149,8 +155,8 @@ class QuestaoJuridica(BaseModel):
         motivos: list[str] = []
 
         aq = self.auditoria_qualidade or {}
-        if aq.get("total_consultas_rag", 0) == 0:
-            motivos.append("Nenhuma chamada RAG durante a geração (alto risco de alucinação)")
+        if aq.get("total_consultas_rag", 0) == 0 and not aq.get("documento_ancora"):
+            motivos.append("Sem lastro documental: nem RAG nem documento-âncora recuperado")
 
         citacoes = aq.get("citacoes") or {}
         nao_verif = citacoes.get("nao_verificadas", 0)

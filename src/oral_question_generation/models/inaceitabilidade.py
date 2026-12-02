@@ -114,6 +114,18 @@ class InaceitabilidadeColecao(BaseModel):
         return any(f.severidade == Severidade.BLOQUEANTE for f in self.flags)
 
     @property
+    def tem_avisos(self) -> bool:
+        """
+        Há flag que exige olho humano antes de aprovar?
+
+        Separado de `total` porque nem toda flag pede revisão: as INFO existem
+        para deixar registrado o que aconteceu na geração (RAG não consultado
+        quando o bundle já dava lastro, por exemplo), e tratá-las como aviso
+        mandaria à revisão manual questões sem defeito nenhum.
+        """
+        return any(f.severidade == Severidade.WARNING for f in self.flags)
+
+    @property
     def total(self) -> int:
         return len(self.flags)
 
