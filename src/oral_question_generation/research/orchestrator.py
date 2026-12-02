@@ -13,8 +13,10 @@ Fontes, em ordem de autoridade decrescente:
 
 - **corpus vetorial** — já recuperado, não custa rede;
 - **STJ Dados Abertos** — inteiro teor oficial (`official_primary`);
-- **jurisprudencias.ai** — busca por texto livre em 16 tribunais, o índice que
-  falta ao STJ, que só publica dumps mensais;
+- **jurisprudência por texto livre** — Exordial ou jurisprudencias.ai, conforme
+  `JURISPRUDENCIA_FONTE_PRINCIPAL` (ver `fonte_jurisprudencia.py`). É o índice
+  que falta ao STJ, que só publica dumps mensais. As duas são agregadores e
+  nascem `secondary`: fonte oficial com inteiro teor ainda vence a âncora;
 - **Senado Legis** — identidade e vigência das normas citadas;
 - **DataJud** — só identidade processual; pulado sem chave.
 
@@ -37,6 +39,7 @@ from .evidence_builder import (
     chunk_para_evidencia,
     construir_bundle,
 )
+from .fonte_jurisprudencia import EXORDIAL, FonteJurisprudencia
 from .jurisprudence_ranking import (
     CandidatoRanqueado,
     RoteamentoTribunal,
@@ -46,7 +49,6 @@ from .jurisprudence_ranking import (
     rotear_tribunais,
 )
 from .sources.datajud import DataJudClient
-from .sources.jurisprudencias_ai import JurisprudenciasAIClient
 from .sources.planalto import PlanaltoClient
 from .sources.senado_legis import SenadoLegisClient
 from .sources.stj_open_data import STJOpenDataClient
@@ -69,6 +71,10 @@ class RelatorioPesquisa:
     jurisprudencias_ai_tentativas: list[dict[str, Any]] = field(default_factory=list)
     jurisprudencias_ai_itens: list[dict] = field(default_factory=list)
     jurisprudencias_ai_erro: str = ""
+    # Qual base respondeu, reserva, créditos e orçamento (ver FonteJurisprudencia).
+    # Os campos `jurisprudencias_ai_*` acima guardam a trilha da busca de
+    # jurisprudência qualquer que seja a fonte; o nome ficou por compatibilidade.
+    jurisprudencia_fonte: dict[str, Any] = field(default_factory=dict)
 
     @property
     def tem_material(self) -> bool:
@@ -107,7 +113,7 @@ class ResearchOrchestrator:
         stj: STJOpenDataClient | None = None,
         datajud: DataJudClient | None = None,
         senado: SenadoLegisClient | None = None,
-        jurisprudencias: JurisprudenciasAIClient | None = None,
+        jurisprudencias: Any | None = None,
         planalto: PlanaltoClient | None = None,
         politica: EvidencePolicy | None = None,
         log: ResearchLog | None = None,
@@ -115,7 +121,9 @@ class ResearchOrchestrator:
         self.stj = stj or STJOpenDataClient(usar_cache=False)
         self.datajud = datajud or DataJudClient(usar_cache=False)
         self.senado = senado or SenadoLegisClient(usar_cache=False)
-        self.jurisprudencias = jurisprudencias or JurisprudenciasAIClient(usar_cache=False)
+        # Fachada com fonte principal, reserva e orçamento por geração. Um
+        # cliente injetado (testes) é usado como está.
+        self.jurisprudencias = jurisprudencias or FonteJurisprudencia()
         self.planalto = planalto or PlanaltoClient(usar_cache=False)
         self.politica = politica or politica_vigente()
         self.log = log or ResearchLog()
@@ -163,7 +171,7 @@ class ResearchOrchestrator:
         rota: RoteamentoTribunal,
     ) -> EvidenceItem | None:
         """Busca candidatos com fallback específico e devolve um vencedor."""
-        nome = "jurisprudencias.ai"
+        nome = self._nome_fonte_juris()
         relatorio.fontes_consultadas.append(nome)
         relatorio.jurisprudencias_ai_query = consulta
         antes = getattr(self.jurisprudencias, "chamadas_rede", 0)
@@ -213,17 +221,34 @@ class ResearchOrchestrator:
                         continue
 
                     detalhados: list[EvidenceItem] = []
-                    for candidato in ranking_inicial[:3]:
+                    # A listagem da Exordial já traz a ementa e cada detalhe
+                    # custa: detalha só o primeiro do ranking, pelo ID da base.
+                    a_detalhar = (
+                        ranking_inicial[:1]
+                        if self._fonte_e_exordial(candidatos)
+                        else ranking_inicial[:3]
+                    )
+                    for candidato in a_detalhar:
+                        identificador = (
+                            (
+                                candidato.item.metadata.get("exordial_id")
+                                if candidato.item.metadata.get("fonte") == "exordial"
+                                else None
+                            )
+                            or candidato.item.process_number
+                            or candidato.item.title
+                        )
                         try:
                             detalhados.append(
                                 await self.jurisprudencias.consultar_decisao(
-                                    candidato.item.process_number or candidato.item.title,
+                                    identificador,
                                     tribunal=tribunal,
                                     discipline=discipline,
                                 )
                             )
                         except (SourceError, AttributeError):
                             detalhados.append(candidato.item)
+                    detalhados.extend(c.item for c in ranking_inicial[len(a_detalhar) : 3])
 
                     ranking_final = ranquear_candidatos(detalhados, consulta_enviada)
                     selecionado = (
@@ -403,8 +428,10 @@ class ResearchOrchestrator:
                 rota,
             )
         else:
-            self._pular(relatorio, bloco, "jurisprudencias.ai", "sem token, pulado")
+            self._pular(relatorio, bloco, self._nome_fonte_juris(), "sem token, pulado")
             relatorio.jurisprudencias_ai_erro = "sem token"
+        if hasattr(self.jurisprudencias, "auditoria"):
+            relatorio.jurisprudencia_fonte = self.jurisprudencias.auditoria()
 
         if selecionado is not None:
             await self._adicionar_julgado_selecionado(
@@ -462,6 +489,14 @@ class ResearchOrchestrator:
         bloco.resumo = f"{len(relatorio.itens)} item(ns) · {relatorio.palavras} palavras"
 
         return relatorio
+
+    def _nome_fonte_juris(self) -> str:
+        """Nome no log e no relatório: a fonte que respondeu, ou a principal."""
+        return str(getattr(self.jurisprudencias, "nome_exibicao", None) or "jurisprudencias.ai")
+
+    @staticmethod
+    def _fonte_e_exordial(candidatos: list[EvidenceItem]) -> bool:
+        return bool(candidatos) and candidatos[0].metadata.get("fonte") == EXORDIAL
 
     @staticmethod
     def _pular(relatorio: RelatorioPesquisa, bloco: BlocoPesquisa, nome: str, motivo: str) -> None:

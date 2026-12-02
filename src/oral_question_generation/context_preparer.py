@@ -191,12 +191,22 @@ def _citations_from_rag(results: list[dict[str, Any]]) -> list[Any]:
     return list(unique.values())
 
 
+def _rotulo_fonte_juris(report: Any) -> str:
+    """Base de jurisprudência que efetivamente respondeu, para o rótulo do bundle."""
+    fonte = (getattr(report, "jurisprudencia_fonte", None) or {}).get("fonte_que_respondeu")
+    return {"exordial": "exordial", "jurisprudencias_ai": "jurisprudencias.ai"}.get(
+        fonte or "", "jurisprudencias.ai"
+    )
+
+
 def _source_evidence_ids(source_name: str, items: list[EvidenceItem]) -> list[str]:
     """Relate source-level logs to the evidence IDs that source produced."""
     normalized = _normalize(source_name)
     source_markers: tuple[str, ...]
     if normalized.startswith("jurisprudencias ai"):
         source_markers = ("jurisprudencias_ai",)
+    elif normalized.startswith("exordial"):
+        source_markers = ("exordial",)
     elif normalized.startswith("stj dados abertos"):
         source_markers = ("stj_dados_abertos",)
     elif normalized.startswith("senado legis"):
@@ -393,14 +403,23 @@ class GenerationContextPreparer:
             official_error = f"{type(error).__name__}: {error}"
 
         if report and report.bloco:
+            fonte_juris = getattr(report, "jurisprudencia_fonte", None) or {}
             for source in report.bloco.registros:
                 status_map = {"ok": "ok", "vazio": "empty", "falha": "failed", "pulado": "skipped"}
                 accepted_ids = _source_evidence_ids(source.fonte, report.itens)
+                filtros: dict[str, Any] = {"discipline": discipline}
+                if fonte_juris and _normalize(source.fonte).startswith(
+                    ("exordial", "jurisprudencias ai")
+                ):
+                    # Qual base respondeu, se houve reserva, e o consumo — sem chave.
+                    filtros["jurisprudencia_fonte"] = {
+                        chave: valor for chave, valor in fonte_juris.items() if chave != "eventos"
+                    }
                 tool_results.append(
                     ToolResult(
                         tool=source.fonte,
                         query=source.consulta or query,
-                        filters={"discipline": discipline},
+                        filters=filtros,
                         status=status_map[source.status],
                         raw_count=source.itens,
                         accepted_count=source.itens if source.status == "ok" else 0,
@@ -522,7 +541,7 @@ class GenerationContextPreparer:
                     relevant_items,
                     discipline=discipline,
                     research_query=query,
-                    research_model="corpus+senado+jurisprudencias.ai+stj",
+                    research_model=f"corpus+senado+{_rotulo_fonte_juris(report)}+stj",
                 )
             except EvidenceBuilderError as error:
                 official_error = str(error)

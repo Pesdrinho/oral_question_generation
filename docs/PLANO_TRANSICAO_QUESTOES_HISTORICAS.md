@@ -75,6 +75,14 @@ Reutilizar orquestrador, verificadores e legislação existentes. Extrair da bas
 | Erros | `401` chave ausente ou inválida, `402` saldo insuficiente, `429` limite da janela, `503` proteção indisponível, `422` validação. **A busca recusa consulta curta com 422** ("use três ou mais palavras, combinando tema e fato"), observado em 02/12 |
 | Cabeçalhos | `X-RateLimit-Limit/Remaining/Reset`, `X-Billable-Units`, `X-Credit-Cost-Per-Unit`, `X-Credits-Charged` |
 
+**Observado na primeira chamada real (02/12/2026, implementação em `feature/exordial-jurisprudencia`):**
+
+- A cobrança vem em **créditos**: `X-Credits-Charged: 1` e `X-Credit-Cost-Per-Unit: 1` por busca. O valor em reais depende do pacote comprado; o código conta créditos.
+- **Busca que volta sem itens também cobra** (respondeu 200 com lista vazia e debitou 1 crédito). Isso reforça não repetir a mesma pergunta na reserva quando a principal veio vazia.
+- Limite da janela: `X-RateLimit-Limit: 600`.
+- Ementa da busca e do detalhe: 387 a 835 palavras nas amostras do STJ, acima do mínimo de 100 do `source_verifier`.
+- Passo 2 real com a Exordial principal ("dispensa de licitação emergencial prorrogação contrato", Direito Administrativo): contexto `ready`, âncora `secondary` da Exordial com ementa integral (532 palavras), 2 créditos (1 busca + 1 detalhe), enriquecimento STJ por número de processo sem resultado (ementa mantida).
+
 **Consequências para o desenho:**
 
 1. **Ementa não é inteiro teor.** O item vem com `source_type="judgment"`, `authority_level="secondary"`, `verification_status="retrieved"` e rótulo explícito "ementa (Exordial)". Ementa curta pode não passar o mínimo de 100 palavras do `source_verifier`. Quando o tribunal é o STJ, reaproveitar o enriquecimento que já existe (`STJ Dados Abertos (íntegra exata)` por número de processo) para trocar a ementa pelo inteiro teor oficial. Para os demais, a questão se apoia na ementa e o espelho não pode cobrar o que ela não diz.
