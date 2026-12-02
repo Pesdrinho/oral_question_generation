@@ -169,3 +169,42 @@ observação.
 > contar como lastro. Nas cinco execuções de validação, uma única citação ficou
 > sem lastro — e é caso legítimo: um artigo de código citado pelo nome, que o
 > cliente do Senado não resolve.
+
+---
+
+## Atualização de 01/12/2026: troca destravada
+
+**Status:** troca feita. B e C em `openai/gpt-5.4-mini`, D em
+`anthropic/claude-haiku-5.5`, A em `openai/gpt-6-luna`.
+
+**O gatilho.** O `google/gemini-2.5-flash` saiu do OpenRouter ("no provider
+serves this model anymore"), então toda geração passou a falhar. A tentativa de
+ir para o `gemini-3.8-flash` mantendo o CrewAI quebrou na primeira volta:
+
+```
+This Gemini model does not support assistant prefill: the last message must be
+a user or tool message, not an assistant message.
+```
+
+É a mesma falha que a Anthropic dava em agosto, agora em toda a linha Gemini
+3.x (3.5-flash-lite, 3.6, 3.7 e 3.8 testados, todos com 400). Ficar no CrewAI
+significava ficar só com os modelos que ainda aceitam esse formato.
+
+**O que mudou.** Como esta decisão já previa, o fluxo saiu do laço ReAct. As
+etapas B e C agora rodam em `crews/agente_tool_calling.py`: tool calling nativo
+da API (`assistant` com `tool_calls`, depois mensagens `tool`), com as mesmas
+quatro ferramentas, os mesmos limites de chamada e os mesmos prompts YAML. A
+memória do CrewAI saiu junto, porque o material-âncora já entra inteiro no
+prompt.
+
+**O juiz** foi de OpenAI/DeepSeek para Gemini (`gemini-3.8-flash`) com DeepSeek
+(`deepseek-v4.1-flash`) de adjudicador, porque o gerador agora é OpenAI.
+
+**Validação.** Duas gerações completas, Direito Constitucional (59 s) e Direito
+Civil (40 s), terminaram com sucesso: ferramentas chamadas pelo laço nativo
+(RAG, legislação e jurisprudência), 2 perguntas, padrão de resposta de
+~1.200 palavras e 2 quesitos específicos. O Supabase estava fora do ar nesse dia
+(503 "name resolution failed", inclusive em `select` direto), então o RAG
+voltou vazio e as duas questões saíram com veredicto "inaceitável" por falta de
+âncora. É falha do serviço, não da troca, e fica pendente uma nova rodada com o
+Supabase de volta para avaliar a qualidade.

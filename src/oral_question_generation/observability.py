@@ -32,8 +32,14 @@ from typing import Any
 # ~90% de entrada, ~10% de saída. A tabela anterior usava só o preço de entrada
 # e subestimava toda etapa em cerca de metade.
 #
-# Preços de tabela do OpenRouter conferidos em 10/08/2026.
+# Preços de tabela do OpenRouter conferidos em 10/08/2026 (modelos novos em
+# 01/12/2026).
 CUSTO_POR_MILHAO_TOKENS = {
+    "gemini_3_8_flash": 1.15,  # $0,825 / $4,125
+    "claude_haiku": 0.14,  # $0,10 / $0,50
+    "gpt6_luna": 0.14,  # $0,10 / $0,50
+    "gpt5_4_mini": 1.13,  # $0,75 / $4,50
+    "deepseek_v4_flash": 0.10,  # $0,05 / $0,57
     "claude_sonnet": 2.80,  # $2,00 entrada / $10,00 saída
     "gemini_flash": 0.52,  # $0,30 / $2,50
     "gemini_flash_thinking": 0.52,

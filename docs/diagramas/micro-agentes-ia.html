@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agentes de IA da Geração</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<link rel="stylesheet" href="diagramas.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="index.html">Geração Oral · mapa do sistema</a>
+    <nav aria-label="Diagramas">
+      <a href="index.html">Índice</a>
+      <a href="macro-geracao.html">Macro</a>
+      <a href="micro-agentes-ia.html" aria-current="page">Agentes de IA</a>
+      <a href="sistema-completo.html">Sistema</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>Agentes de IA da geração</h1>
+  <p class="meta">Retrato de <span class="mono">hotfix/modelos-llm-2026-12 (sobre 823fe7b)</span> (01/12/2026) · nível 2 de 3 · só as etapas de IA</p>
+  <p class="lede">Uma geração faz quatro chamadas de modelo via OpenRouter: <span class="mono">gpt-5.4-mini</span> em B e C, <span class="mono">claude-haiku-5.5</span> em D e <span class="mono">gpt-6-luna</span> em A. Duas são agentes com ferramentas, conduzidos por tool calling nativo (sem CrewAI); duas são chamadas diretas, sem ferramentas. O que liga as quatro é o documento-âncora: a mesma fonte entra no prompt de todas, para que pergunta, resposta e quesitos falem do mesmo julgado.</p>
+
+  <figure>
+    <div class="fig-scroll fig-wide">
+      <svg class="dg" viewBox="0 0 1100 720" role="img" aria-label="As quatro chamadas de IA em ordem: o formulador de consulta gera 3 a 7 palavras que alimentam a pesquisa determinística; o material-âncora resultante entra nos prompts do elaborador de questões, do redator jurídico e do gerador de quesitos. Os dois agentes CrewAI recebem ferramentas de busca só quando o contexto não está travado.">
+        <defs>
+          <marker id="mi-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m"/></marker>
+          <marker id="mi-ai" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-ia"/></marker>
+          <marker id="mi-ax" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-ext"/></marker>
+        </defs>
+
+        <!-- Faixa do material-âncora, que atravessa as três etapas de geração -->
+        <rect x="20" y="20" width="1060" height="64" rx="8" class="zone"/>
+        <text x="36" y="44" class="t-zone">MATERIAL-ÂNCORA · _material_ancora()</text>
+        <text x="36" y="66" class="v">Contexto pronto: prompt_context do GenerationContext. Sem ele: o julgado-âncora do bundle (até 1.000 palavras) ou o aviso “nenhum material oficial”.</text>
+
+        <!-- Formulador de consulta -->
+        <rect x="20" y="124" width="220" height="96" rx="6" class="n-ia"/>
+        <text x="34" y="146" class="t-title t-ia">A · Formulador de consulta</text>
+        <text x="34" y="165" class="t-sub">gpt-6-luna · LLM.call(), sem tools</text>
+        <text x="34" y="182" class="t-sub">só roda quando não há tema</text>
+        <text x="34" y="199" class="t-sub">saída: 3 a 7 palavras</text>
+        <text x="34" y="213" class="t-note">fora do formato → disciplina</text>
+
+        <!-- Pesquisa determinística (não é IA, mas fecha o elo) -->
+        <rect x="20" y="268" width="220" height="70" rx="6" class="n-ghost"/>
+        <text x="34" y="290" class="t-title">pesquisa e bundle</text>
+        <text x="34" y="307" class="t-sub">código, não IA</text>
+        <text x="34" y="324" class="t-sub">ver diagrama macro, passo 2</text>
+        <line x1="130" y1="220" x2="130" y2="264" class="e e-ia" marker-end="url(#mi-ai)"/>
+        <text x="138" y="246" class="t-lbl">consulta</text>
+        <path d="M240,303 L265,303 L265,88" class="e e-cond" marker-end="url(#mi-a)"/>
+        <text x="279" y="250" class="t-lbl" transform="rotate(-90 279 250)">monta a âncora</text>
+
+        <!-- Elaborador de questões -->
+        <rect x="290" y="124" width="250" height="244" rx="6" class="n-ia"/>
+        <text x="304" y="146" class="t-title t-ia">B · elaborador_questoes</text>
+        <text x="304" y="164" class="t-sub">gpt-5.4-mini · tool calling nativo</text>
+        <line x1="304" y1="176" x2="526" y2="176" class="div"/>
+        <text x="304" y="194" class="t-lbl">recebe</text>
+        <text x="304" y="212" class="v">disciplina · id_materia</text>
+        <text x="304" y="229" class="v">material_ancora · research_policy</text>
+        <line x1="304" y1="242" x2="526" y2="242" class="div"/>
+        <text x="304" y="260" class="t-lbl">regras do prompt</text>
+        <text x="304" y="278" class="v">fonte única: uma controvérsia</text>
+        <text x="304" y="295" class="v">nada do julgado vai ao enunciado</text>
+        <text x="304" y="312" class="v">perguntas respondíveis pela âncora</text>
+        <line x1="304" y1="325" x2="526" y2="325" class="div"/>
+        <text x="304" y="343" class="t-lbl">devolve QuestionCrewOutput</text>
+        <text x="304" y="360" class="v">texto de apoio + 2 perguntas</text>
+
+        <!-- Redator jurídico -->
+        <rect x="580" y="124" width="250" height="244" rx="6" class="n-ia"/>
+        <text x="594" y="146" class="t-title t-ia">C · redator_juridico</text>
+        <text x="594" y="164" class="t-sub">gpt-5.4-mini · tool calling nativo</text>
+        <line x1="594" y1="176" x2="816" y2="176" class="div"/>
+        <text x="594" y="194" class="t-lbl">recebe</text>
+        <text x="594" y="212" class="v">texto de apoio · perguntas</text>
+        <text x="594" y="229" class="v">temas · palavras-chave · queries</text>
+        <line x1="594" y1="242" x2="816" y2="242" class="div"/>
+        <text x="594" y="260" class="t-lbl">regras do prompt</text>
+        <text x="594" y="278" class="v">resposta deriva da âncora</text>
+        <text x="594" y="295" class="v">cita processo, tribunal, relator</text>
+        <text x="594" y="312" class="v">norma fora da âncora: buscar antes</text>
+        <line x1="594" y1="325" x2="816" y2="325" class="div"/>
+        <text x="594" y="343" class="t-lbl">devolve AnswerCrewOutput</text>
+        <text x="594" y="360" class="v">padrão de resposta, 350–600 por pergunta</text>
+
+        <!-- Gerador de quesitos -->
+        <rect x="870" y="124" width="210" height="244" rx="6" class="n-ia"/>
+        <text x="884" y="146" class="t-title t-ia">D · Gerador de quesitos</text>
+        <text x="884" y="164" class="t-sub">claude-haiku-5.5 · sem tools</text>
+        <line x1="884" y1="176" x2="1066" y2="176" class="div"/>
+        <text x="884" y="194" class="t-lbl">recebe, por pergunta</text>
+        <text x="884" y="212" class="v">a pergunta · texto de apoio</text>
+        <text x="884" y="229" class="v">padrão de resposta · âncora</text>
+        <line x1="884" y1="242" x2="1066" y2="242" class="div"/>
+        <text x="884" y="260" class="t-lbl">execução</text>
+        <text x="884" y="278" class="v">2 chamadas, uma por pergunta</text>
+        <text x="884" y="295" class="v">temp. 0.3 · timeout 30 s</text>
+        <text x="884" y="312" class="v">sem lastro → quesito conservador</text>
+        <line x1="884" y1="325" x2="1066" y2="325" class="div"/>
+        <text x="884" y="343" class="t-lbl">devolve QuesitoPergunta × 2</text>
+        <text x="884" y="360" class="v">conceitos 0, 1 e 2</text>
+
+        <!-- Âncora alimentando B, C e D -->
+        <line x1="415" y1="84" x2="415" y2="120" class="e e-ia" marker-end="url(#mi-ai)"/>
+        <line x1="705" y1="84" x2="705" y2="120" class="e e-ia" marker-end="url(#mi-ai)"/>
+        <line x1="975" y1="84" x2="975" y2="120" class="e e-ia" marker-end="url(#mi-ai)"/>
+
+        <!-- Encadeamento B → C → D -->
+        <line x1="540" y1="246" x2="576" y2="246" class="e e-ia" marker-end="url(#mi-ai)"/>
+        <line x1="830" y1="246" x2="866" y2="246" class="e e-ia" marker-end="url(#mi-ai)"/>
+        <text x="544" y="238" class="t-lbl">Q</text>
+        <text x="834" y="238" class="t-lbl">Q+A</text>
+
+        <!-- Ferramentas -->
+        <rect x="290" y="430" width="540" height="190" rx="8" class="frame"/>
+        <text x="306" y="452" class="t-zone">FERRAMENTAS · SÓ QUANDO O CONTEXTO NÃO ESTÁ TRAVADO</text>
+
+        <rect x="306" y="466" width="248" height="62" rx="6" class="n-ext"/>
+        <text x="320" y="486" class="t-name t-ext">Supabase Legal RAG Tool</text>
+        <text x="320" y="503" class="t-sub">match_legal_documents</text>
+        <text x="320" y="519" class="t-note">B: até 2 · C: até 3</text>
+
+        <rect x="566" y="466" width="248" height="62" rx="6" class="n-ext"/>
+        <text x="580" y="486" class="t-name t-ext">Web Search Tool</text>
+        <text x="580" y="503" class="t-sub">Serper · contexto, nunca lastro</text>
+        <text x="580" y="519" class="t-note">B: até 2 · C: até 3</text>
+
+        <rect x="306" y="540" width="248" height="62" rx="6" class="n-ext"/>
+        <text x="320" y="560" class="t-name t-ext">Buscar Legislacao</text>
+        <text x="320" y="577" class="t-sub">Senado (vigência) + Planalto (texto)</text>
+        <text x="320" y="593" class="t-note">até 6 por agente</text>
+
+        <rect x="566" y="540" width="248" height="62" rx="6" class="n-ext"/>
+        <text x="580" y="560" class="t-name t-ext">Buscar Jurisprudencia</text>
+        <text x="580" y="577" class="t-sub">jurisprudencias.ai, 16 tribunais</text>
+        <text x="580" y="593" class="t-note">até 2 por agente</text>
+
+        <line x1="415" y1="368" x2="415" y2="426" class="e e-ext e-cond" marker-end="url(#mi-ax)"/>
+        <line x1="705" y1="368" x2="705" y2="426" class="e e-ext e-cond" marker-end="url(#mi-ax)"/>
+        <text x="423" y="402" class="t-lbl">enable_tools</text>
+        <text x="713" y="402" class="t-lbl">enable_tools</text>
+
+        <!-- Contexto travado -->
+        <rect x="20" y="430" width="230" height="190" rx="8" class="n"/>
+        <text x="36" y="454" class="t-title">contexto travado</text>
+        <text x="36" y="474" class="v">readiness.ready = true:</text>
+        <text x="36" y="493" class="v">a pesquisa já foi feita e</text>
+        <text x="36" y="510" class="v">auditada. Os agentes rodam</text>
+        <text x="36" y="527" class="v">sem tools,</text>
+        <text x="36" y="544" class="v">e o prompt diz para não</text>
+        <text x="36" y="561" class="v">simular buscas.</text>
+        <text x="36" y="590" class="t-lbl">_research_policy()</text>
+        <text x="36" y="606" class="t-lbl">questao_flow.py:1497</text>
+
+        <!-- Memória -->
+        <rect x="870" y="430" width="210" height="190" rx="8" class="n"/>
+        <text x="886" y="454" class="t-title">laço de ferramentas</text>
+        <text x="886" y="474" class="v">tool_calls → mensagem</text>
+        <text x="886" y="493" class="v">tool → modelo de novo.</text>
+        <text x="886" y="510" class="v">Até 12 voltas; depois,</text>
+        <text x="886" y="527" class="v">resposta final forçada.</text>
+        <text x="886" y="556" class="t-note">Sem memória entre</text>
+        <text x="886" y="572" class="t-note">execuções.</text>
+
+        <!-- Retry -->
+        <rect x="290" y="650" width="790" height="50" rx="6" class="n"/>
+        <text x="306" y="671" class="t-title">repetição: B e C · executar_com_retry</text>
+        <text x="306" y="689" class="v">3 tentativas · espera 2 s, depois 6 s · só para erro transitório (429, 5xx, timeout, saída sem estrutura). 400 e chave inválida falham na hora.</text>
+      </svg>
+    </div>
+    <figcaption>O documento-âncora entra pelo topo em todas as etapas de geração. Os dois agentes só ganham ferramentas quando a pesquisa prévia não produziu um contexto pronto; com contexto pronto, trabalham fechados sobre o material-âncora. As linhas tracejadas ocres indicam ferramentas condicionais.</figcaption>
+  </figure>
+
+  <ul class="legend">
+    <li><span class="sw sw-ia"></span>chamada de LLM</li>
+    <li><span class="sw sw-ext"></span>ferramenta que chama serviço externo</li>
+    <li><span class="sw sw-ghost"></span>fora do escopo deste diagrama (código)</li>
+  </ul>
+
+  <h2>As quatro chamadas</h2>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Etapa</th><th>Mecanismo</th><th>Configuração</th><th>Falha</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>A · consulta de jurisprudência</td>
+          <td><span class="mono">get_llm("DEFAULT_CONSULTA_LLM").call()</span></td>
+          <td>prompt inline em <span class="mono">questao_flow.py:1274</span></td>
+          <td>usa o nome da disciplina como consulta</td>
+        </tr>
+        <tr>
+          <td>B · elaborador_questoes</td>
+          <td><span class="mono">executar_agente</span> (tool calling nativo), saída validada em <span class="mono">QuestionCrewOutput</span></td>
+          <td><span class="mono">crews/question_crew/config/agents.yaml</span> e <span class="mono">tasks.yaml</span></td>
+          <td><span class="pill pill-risk">aborta</span> depois de 3 tentativas</td>
+        </tr>
+        <tr>
+          <td>C · redator_juridico</td>
+          <td><span class="mono">executar_agente</span> (tool calling nativo), saída validada em <span class="mono">AnswerCrewOutput</span></td>
+          <td><span class="mono">crews/answer_crew/config/agents.yaml</span> e <span class="mono">tasks.yaml</span></td>
+          <td><span class="pill pill-risk">aborta</span> depois de 3 tentativas</td>
+        </tr>
+        <tr>
+          <td>D · quesitos</td>
+          <td><span class="mono">litellm.completion</span>, uma chamada por pergunta</td>
+          <td>prompt inline em <span class="mono">gerador_quesitos_llm.py:186</span></td>
+          <td><span class="pill pill-flag">flag</span> quesito genérico no lugar</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>O que o código faz antes e depois de cada agente</h3>
+  <ul class="plain">
+    <li>Depois de B: se o texto de apoio tiver menos de 150 palavras, a Question Crew roda mais uma vez e fica a versão mais longa. Mais de 2 perguntas são cortadas para 2.</li>
+    <li>Entre B e C: <span class="mono">extrair_contexto_juridico</span> tira temas, palavras-chave e queries do texto de apoio por regex, sem LLM. São esses termos que o prompt de C exige nas buscas.</li>
+    <li>Depois de C: <span class="mono">_garantir_referencia_ancora_no_padrao</span> acrescenta a citação escrita da âncora se o agente não a incluiu.</li>
+    <li>Depois de D: <span class="mono">_sanitizar_quesito_por_lastro</span> troca por quesito conservador o que não tiver apoio no conteúdo da âncora.</li>
+  </ul>
+
+  <h2>Por que cada etapa usa o modelo que usa</h2>
+  <p>O <span class="mono">gemini-2.5-flash</span> saiu do OpenRouter em novembro de 2026, e o laço ReAct do CrewAI era recusado pelos modelos que poderiam substituí-lo (Anthropic e toda a linha Gemini 3.x devolvem 400 de “assistant prefill”). B e C passaram a usar tool calling nativo em <span class="mono">crews/agente_tool_calling.py</span>, que aceita qualquer família. A partir daí: <span class="mono">gpt-5.4-mini</span> nas duas etapas de escrita jurídica, <span class="mono">claude-haiku-5.5</span> nos quesitos (outra família que a do gerador) e <span class="mono">gpt-6-luna</span> na consulta mecânica. O juiz semântico foi para Gemini/DeepSeek, para não ser da família do gerador. O registro está em <span class="mono">docs/DECISAO_MODELO_GERACAO.md</span>.</p>
+
+  <div class="invariant">
+    <div class="label">Invariante</div>
+    <p>As ferramentas jurídicas só devolvem o que a fonte oficial devolveu. O prompt proíbe citar julgado ou lei que não tenha aparecido no retorno de uma ferramenta ou na âncora, e o Citation Validator confere isso depois. Mudar prompt, limite de chamadas ou conjunto de ferramentas muda a qualidade jurídica da questão e exige aprovação prévia.</p>
+  </div>
+
+  <h2>Onde está no código</h2>
+  <ul class="plain">
+    <li>Modelos e aliases: <span class="mono">config/llm_config.py:44</span> e <span class="mono">:111</span></li>
+    <li>Laço de ferramentas: <span class="mono">crews/agente_tool_calling.py</span></li>
+    <li>Question Crew: <span class="mono">crews/question_crew/question_crew.py</span> (ferramentas em <span class="mono">:42</span>, execução em <span class="mono">:97</span>)</li>
+    <li>Answer Crew: <span class="mono">crews/answer_crew/answer_crew.py</span> (ferramentas em <span class="mono">:40</span>, execução em <span class="mono">:88</span>)</li>
+    <li>Ferramentas de RAG e web: <span class="mono">tools/resilient_tools.py:529</span></li>
+    <li>Ferramentas jurídicas: <span class="mono">tools/legal_sources_tools.py:448</span></li>
+    <li>Quesitos: <span class="mono">gerador_quesitos_llm.py:54</span></li>
+    <li>Material-âncora: <span class="mono">flow/questao_flow.py:1148</span></li>
+  </ul>
+</main>
+
+<footer>
+  <div class="wrap">Fonte da verdade: o código. Mudou agente, prompt, ferramenta ou modelo, atualize este diagrama no mesmo commit.</div>
+</footer>
+
+</body>
+</html>

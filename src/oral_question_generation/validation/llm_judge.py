@@ -8,8 +8,8 @@ Restrições que o desenho impõe, todas do §8.3 do plano:
 
 - **temperatura zero** e modelo fixado por versão, para que a mesma entrada
   produza a mesma saída dentro da tolerância;
-- **família diferente da do gerador** — o gerador usa `gemini_flash`, o juiz
-  usa OpenAI ou DeepSeek. Um modelo tende a premiar o próprio estilo, e usar a
+- **família diferente da do gerador** — o gerador usa OpenAI (`gpt5_4_mini`), o juiz
+  usa Gemini e, para adjudicar, DeepSeek. Um modelo tende a premiar o próprio estilo, e usar a
   mesma família mediria fluência, não qualidade;
 - **sem ferramentas de escrita**: o juiz não altera a questão nem o bundle;
 - **não produz gate**. Ele devolve `DimensionScore`; os gates rodam por fora,
@@ -46,10 +46,11 @@ from .base import (
 RUBRICAS = Path(__file__).parent / "rubrics"
 RUBRICA_PADRAO = "v1"
 
-# Famílias aceitáveis para o juiz. `gemini_flash` fica de fora de propósito: é
-# o modelo do gerador.
-MODELO_PRIMARIO = "gpt4o_mini"
-MODELO_ADJUDICADOR = "deepseek_chat"
+# Famílias aceitáveis para o juiz. OpenAI fica de fora de propósito: é a
+# família do gerador (B e C) desde 01/12/2026. Anthropic também, porque gera
+# os quesitos.
+MODELO_PRIMARIO = "gemini_3_8_flash"
+MODELO_ADJUDICADOR = "deepseek_v4_flash"
 
 # Margem em torno dos limiares de veredicto dentro da qual vale pagar por um
 # segundo avaliador: é onde um ponto muda a decisão.

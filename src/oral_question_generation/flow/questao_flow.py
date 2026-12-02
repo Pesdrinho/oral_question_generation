@@ -51,7 +51,7 @@ from ..utils.citation_validator import validar_citacoes
 from ..utils.context_extractor import (
     extrair_contexto_juridico,
 )
-from ..utils.crew_utils import extrair_resultado_crew, validar_output_crew
+from ..utils.crew_utils import validar_output_crew
 from ..utils.document_classifier import (
     detectar_tipo_documento,
     identificador_ancora,
@@ -501,8 +501,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             # modelo, não erro de contrato. Vira erro de etapa essencial só
             # depois de esgotadas as tentativas.
             def _tentativa_answer() -> AnswerCrewOutput:
-                resultado = answer_crew.crew().kickoff(inputs=crew_inputs)
-                saida = extrair_resultado_crew(resultado, AnswerCrewOutput, self.logger)
+                saida = answer_crew.executar(crew_inputs)
                 if not saida or not validar_output_crew(saida, ["padrao_resposta"], self.logger):
                     raise RuntimeError("output não estruturado ou padrão de resposta ausente")
                 return saida
@@ -1570,9 +1569,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             }
 
             self.logger.info("Executando Question Crew...")
-            result = question_crew.crew().kickoff(inputs=crew_inputs)
-
-            question_output = extrair_resultado_crew(result, QuestionCrewOutput, self.logger)
+            question_output = question_crew.executar(crew_inputs)
 
             # `disciplina` não é exigida: o fluxo a completa em
             # `_normalizar_question_output`.

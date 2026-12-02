@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sistema da Geração Oral</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<link rel="stylesheet" href="diagramas.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="index.html">Geração Oral · mapa do sistema</a>
+    <nav aria-label="Diagramas">
+      <a href="index.html">Índice</a>
+      <a href="macro-geracao.html">Macro</a>
+      <a href="micro-agentes-ia.html">Agentes de IA</a>
+      <a href="sistema-completo.html" aria-current="page">Sistema</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>Sistema completo</h1>
+  <p class="meta">Retrato de <span class="mono">hotfix/modelos-llm-2026-12 (sobre 823fe7b)</span> (01/12/2026) e da stack descrita em <span class="mono">docs/CONFIG_STACK_PORTAINER.md</span> · nível 3 de 3</p>
+  <p class="lede">Um único container FastAPI, uma réplica, atrás do Traefik numa VPS com Docker Swarm. Ele não tem banco próprio: lê vetores e grava schema num Supabase self-hosted, chama o OpenRouter para todo LLM e embedding, e consulta quatro fontes jurídicas públicas. Na produção, só dois diretórios do container ficam em volume; o resto se perde a cada redeploy.</p>
+
+  <figure>
+    <div class="fig-scroll fig-wide">
+      <svg class="dg" viewBox="0 0 1100 780" role="img" aria-label="Arquitetura: clientes HTTP chegam ao container FastAPI pelo Traefik. Dentro do container, a API envia cada geração a um pool de uma thread que roda o FlowManager e o QuestaoFlow. O flow chama OpenRouter para LLM e embeddings, Supabase para busca vetorial, quatro fontes jurídicas públicas e o Serper. O entrypoint aplica migrations no Supabase ao subir. O estado local fica em volumes e pastas do container. O GitHub Actions publica a imagem no Docker Hub e dispara o redeploy pelo webhook do Portainer.">
+        <defs>
+          <marker id="sy-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m"/></marker>
+          <marker id="sy-ai" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-ia"/></marker>
+          <marker id="sy-ax" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-ext"/></marker>
+        </defs>
+
+        <!-- Coluna 1: interfaces -->
+        <text x="20" y="34" class="t-zone">INTERFACES</text>
+        <rect x="20" y="48" width="200" height="66" rx="6" class="n"/>
+        <text x="34" y="70" class="t-title">Cliente HTTP</text>
+        <text x="34" y="88" class="t-sub">sem autenticação na API</text>
+        <text x="34" y="104" class="t-sub">HTTPS · domínio público</text>
+
+        <rect x="20" y="132" width="200" height="66" rx="6" class="n"/>
+        <text x="34" y="154" class="t-title">CLI local</text>
+        <text x="34" y="172" class="t-sub mono">kickoff · run_crew</text>
+        <text x="34" y="188" class="t-sub">mesmo flow, fora do container</text>
+
+        <rect x="20" y="216" width="200" height="66" rx="6" class="n"/>
+        <text x="34" y="238" class="t-title">Scripts offline</text>
+        <text x="34" y="256" class="t-sub">ingestão e importação</text>
+        <text x="34" y="272" class="t-sub">do corpus, diagnóstico</text>
+
+        <!-- VPS -->
+        <rect x="250" y="20" width="560" height="560" rx="10" class="frame"/>
+        <text x="266" y="42" class="t-zone">VPS · DOCKER SWARM · REDE JoaoMarceloNet</text>
+
+        <rect x="270" y="56" width="520" height="40" rx="6" class="n"/>
+        <text x="286" y="81" class="t-title">Traefik</text>
+        <text x="350" y="81" class="t-sub">TLS Let's Encrypt · roteia o host para a porta 8000</text>
+        <line x1="220" y1="76" x2="266" y2="76" class="e" marker-end="url(#sy-a)"/>
+
+        <!-- Container -->
+        <rect x="270" y="112" width="520" height="352" rx="8" class="zone"/>
+        <text x="286" y="134" class="t-zone">CONTAINER DA API · 1 RÉPLICA</text>
+        <line x1="500" y1="96" x2="500" y2="144" class="e" marker-end="url(#sy-a)"/>
+
+        <rect x="286" y="148" width="230" height="104" rx="6" class="n"/>
+        <text x="300" y="170" class="t-name">FastAPI · api.py</text>
+        <text x="300" y="189" class="t-sub">16 rotas: gerar, contexts,</text>
+        <text x="300" y="205" class="t-sub">research, validate, jobs,</text>
+        <text x="300" y="221" class="t-sub">health, config</text>
+        <text x="300" y="242" class="t-note">tarefas async: dict em memória</text>
+
+        <rect x="532" y="148" width="242" height="104" rx="6" class="n"/>
+        <text x="546" y="170" class="t-name">entrypoint.sh</text>
+        <text x="546" y="189" class="t-sub">1. migrate.py up (até 120 s)</text>
+        <text x="546" y="206" class="t-sub">2. uvicorn api:app :8000</text>
+        <text x="546" y="226" class="t-note">migration quebrada → não sobe</text>
+        <text x="546" y="242" class="t-note">banco fora → sobe degradado</text>
+
+        <rect x="286" y="270" width="488" height="72" rx="6" class="n"/>
+        <text x="300" y="292" class="t-name">ThreadPoolExecutor(max_workers=1)</text>
+        <text x="300" y="311" class="t-sub">executar_fluxo_por_payload → FlowManager → QuestaoFlow</text>
+        <text x="300" y="329" class="t-note">uma geração por vez; as demais esperam na fila</text>
+        <line x1="400" y1="252" x2="400" y2="266" class="e" marker-end="url(#sy-a)"/>
+        <text x="408" y="263" class="t-lbl">run_in_executor</text>
+
+        <rect x="286" y="358" width="236" height="90" rx="6" class="n"/>
+        <text x="300" y="380" class="t-title">estado em memória do processo</text>
+        <text x="300" y="398" class="t-sub">contexto das tools, resultados RAG,</text>
+        <text x="300" y="414" class="t-sub">stores de legislação e julgados,</text>
+        <text x="300" y="430" class="t-sub">flags de execução (singleton)</text>
+
+        <rect x="538" y="358" width="236" height="90" rx="6" class="n"/>
+        <text x="552" y="380" class="t-title">segredos</text>
+        <text x="552" y="398" class="t-sub">Swarm secrets em /run/secrets</text>
+        <text x="552" y="414" class="t-sub">carregados no arranque;</text>
+        <text x="552" y="430" class="t-sub">env já definida tem prioridade</text>
+
+        <!-- Volumes -->
+        <rect x="270" y="480" width="520" height="84" rx="8" class="n"/>
+        <text x="286" y="502" class="t-zone">VOLUMES E DISCO DO CONTAINER</text>
+        <text x="286" y="524" class="v"><tspan class="mono b">/app/.jobs</tspan>  volume oqg_jobs · JobStore, só leitura</text>
+        <text x="286" y="542" class="v"><tspan class="mono b">/app/.cache/research</tspan>  volume · protege a cota diária</text>
+        <text x="286" y="558" class="v"><tspan class="mono b">.contexts · outputs/ · logs/</tspan>  sem volume na produção</text>
+
+        <!-- Coluna 3: serviços externos -->
+        <text x="840" y="34" class="t-zone">SERVIÇOS EXTERNOS</text>
+
+        <rect x="840" y="148" width="240" height="96" rx="6" class="n-ext"/>
+        <text x="854" y="170" class="t-title t-ext">Supabase self-hosted</text>
+        <text x="854" y="188" class="t-sub">RPC match_legal_documents</text>
+        <text x="854" y="204" class="t-sub">tabela documents (pgvector)</text>
+        <text x="854" y="220" class="t-sub">Postgres direto: migrations</text>
+        <text x="854" y="236" class="t-note">9 tabelas novas; o flow não grava</text>
+
+        <rect x="840" y="260" width="240" height="78" rx="6" class="n-ia"/>
+        <text x="854" y="282" class="t-title t-ia">OpenRouter</text>
+        <text x="854" y="300" class="t-sub">gpt-5.4-mini · haiku-5.5 · gpt-6-luna</text>
+        <text x="854" y="316" class="t-sub">text-embedding-3-small</text>
+        <text x="854" y="331" class="t-note">obrigatório · OPENROUTER_API_KEY</text>
+
+        <rect x="840" y="354" width="240" height="190" rx="6" class="n-ext"/>
+        <text x="854" y="376" class="t-title t-ext">Fontes jurídicas</text>
+        <text x="854" y="398" class="v b">Senado Dados Abertos</text>
+        <text x="854" y="414" class="t-sub">vigência de norma</text>
+        <text x="854" y="434" class="v b">Planalto</text>
+        <text x="854" y="450" class="t-sub">texto consolidado da lei</text>
+        <text x="854" y="470" class="v b">STJ Dados Abertos</text>
+        <text x="854" y="486" class="t-sub">acórdãos (CKAN)</text>
+        <text x="854" y="506" class="v b">jurisprudencias.ai</text>
+        <text x="854" y="522" class="t-sub">STF e STJ · 5 buscas por dia</text>
+        <text x="854" y="538" class="t-note">DataJud só com chave; LexML fora</text>
+
+        <rect x="840" y="560" width="240" height="60" rx="6" class="n-ext"/>
+        <text x="854" y="582" class="t-title t-ext">Serper</text>
+        <text x="854" y="600" class="t-sub">busca web das crews</text>
+        <text x="854" y="614" class="t-note">opcional · nunca vira lastro</text>
+
+        <!-- Arestas para os serviços externos -->
+        <line x1="774" y1="190" x2="836" y2="190" class="e e-ext e-cond" marker-end="url(#sy-ax)"/>
+        <text x="788" y="184" class="t-lbl">DDL</text>
+        <line x1="774" y1="282" x2="836" y2="232" class="e e-ext" marker-end="url(#sy-ax)"/>
+        <text x="806" y="274" class="t-lbl">RAG</text>
+        <line x1="774" y1="300" x2="836" y2="300" class="e e-ia" marker-end="url(#sy-ai)"/>
+        <text x="788" y="294" class="t-lbl">LLM</text>
+        <line x1="774" y1="318" x2="836" y2="420" class="e e-ext" marker-end="url(#sy-ax)"/>
+        <text x="808" y="340" class="t-lbl">HTTP</text>
+        <line x1="774" y1="334" x2="836" y2="586" class="e e-ext" marker-end="url(#sy-ax)"/>
+        <text x="812" y="470" class="t-lbl">web</text>
+
+        <!-- Ingestão offline -->
+        <path d="M120,282 L120,642 L1090,642 L1090,196 L1084,196" class="e e-ext e-cond" marker-end="url(#sy-ax)"/>
+        <text x="140" y="636" class="t-lbl">offline: chunking_pipeline.py grava chunks em documents · import_*.py grava reference_questions</text>
+
+        <!-- Esteira de deploy -->
+        <text x="20" y="672" class="t-zone">DEPLOY · A CADA PUSH EM main</text>
+        <rect x="20" y="686" width="210" height="72" rx="6" class="n"/>
+        <text x="34" y="708" class="t-title">GitHub Actions</text>
+        <text x="34" y="726" class="t-sub mono">create_release.yml</text>
+        <text x="34" y="742" class="t-note">sem passo de testes ou lint</text>
+
+        <rect x="270" y="686" width="210" height="72" rx="6" class="n-ext"/>
+        <text x="284" y="708" class="t-title t-ext">Docker Hub</text>
+        <text x="284" y="726" class="t-sub">tags latest e sha-&lt;commit&gt;</text>
+        <text x="284" y="742" class="t-note">base: mirror.gcr.io python:3.11</text>
+
+        <rect x="520" y="686" width="210" height="72" rx="6" class="n"/>
+        <text x="534" y="708" class="t-title">Portainer</text>
+        <text x="534" y="726" class="t-sub">webhook de stack</text>
+        <text x="534" y="742" class="t-note">reconcilia a partir do compose</text>
+
+        <line x1="230" y1="722" x2="266" y2="722" class="e" marker-end="url(#sy-a)"/>
+        <text x="235" y="714" class="t-lbl">push</text>
+        <line x1="480" y1="722" x2="516" y2="722" class="e" marker-end="url(#sy-a)"/>
+        <text x="484" y="714" class="t-lbl">POST</text>
+        <path d="M730,722 L790,722 L790,584" class="e" marker-end="url(#sy-a)"/>
+        <text x="798" y="700" class="t-lbl">pull :latest e redeploy</text>
+      </svg>
+    </div>
+    <figcaption>Todo o trabalho pesado acontece dentro de uma única thread do container; a API só enfileira. O container depende de rede para tudo o que importa: sem OpenRouter não há questão, sem Supabase não há RAG, e sem as fontes oficiais a questão sai sem lastro e marcada para revisão. As linhas tracejadas são caminhos que não rodam a cada geração (migrations no arranque, ingestão offline).</figcaption>
+  </figure>
+
+  <ul class="legend">
+    <li><span class="sw sw-det"></span>componente do projeto</li>
+    <li><span class="sw sw-ia"></span>provedor de LLM</li>
+    <li><span class="sw sw-ext"></span>serviço externo</li>
+  </ul>
+
+  <h2>Interfaces</h2>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Rota</th><th>O que faz</th><th>Roda o flow?</th></tr></thead>
+      <tbody>
+        <tr><td><span class="mono">POST /gerar-questao</span></td><td>Gera e espera. Aceita <span class="mono">disciplina</span>, <span class="mono">tema</span> e <span class="mono">context_id</span> opcionais.</td><td>sim, bloqueante</td></tr>
+        <tr><td><span class="mono">POST /gerar-questao-async</span></td><td>Devolve <span class="mono">task_id</span>; acompanhar em <span class="mono">GET /status/{task_id}</span>. O status vive num dict do processo e some no restart.</td><td>sim, em background</td></tr>
+        <tr><td><span class="mono">POST /contexts</span></td><td>Faz só a pesquisa e grava o contexto. O <span class="mono">context_id</span> devolvido pode ser reaproveitado numa geração.</td><td>só o passo 2</td></tr>
+        <tr><td><span class="mono">GET /contexts/{id}</span></td><td>Lê um contexto salvo em <span class="mono">.contexts/</span>.</td><td>não</td></tr>
+        <tr><td><span class="mono">POST /research</span></td><td>Monta um <span class="mono">EvidenceBundle</span> para uma consulta livre.</td><td>não</td></tr>
+        <tr><td><span class="mono">POST /questions/validate</span></td><td>Roda gates e score sobre uma questão já pronta, sem gerar nada.</td><td>não</td></tr>
+        <tr><td><span class="mono">GET /jobs</span>, <span class="mono">/jobs/{id}</span></td><td>Leem o <span class="mono">JobStore</span> em disco.</td><td>não</td></tr>
+        <tr><td><span class="mono">GET /health</span></td><td>Confere só que o pipeline importa. O healthcheck do Docker procura <span class="mono">"status": "healthy"</span> no corpo.</td><td>não</td></tr>
+        <tr><td><span class="mono">GET /config</span>, <span class="mono">/quality/policy</span></td><td>Origem de cada variável (sem expor segredo) e régua de score vigente.</td><td>não</td></tr>
+        <tr><td><span class="mono">GET /</span>, <span class="mono">/disciplinas</span>, <span class="mono">/estatisticas</span>, <span class="mono">/teste-correspondencia</span></td><td>Informativas; a última roda uma geração completa de Direito Constitucional.</td><td>só a última</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Onde o estado fica</h2>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Lugar</th><th>Conteúdo</th><th>Quem escreve</th><th>Sobrevive a redeploy?</th></tr></thead>
+      <tbody>
+        <tr><td>Supabase <span class="mono">documents</span></td><td>Chunks jurídicos com embedding de 1536 dimensões</td><td><span class="mono">scripts/chunking_pipeline.py</span>, offline</td><td>sim</td></tr>
+        <tr><td>Supabase, migrations 0001–0003</td><td><span class="mono">evidence_*</span>, <span class="mono">reference_*</span>, <span class="mono">quality_*</span>, <span class="mono">human_quality_annotations</span>, <span class="mono">benchmark_versions</span></td><td>repositórios existem; o flow ainda não grava nelas</td><td>sim</td></tr>
+        <tr><td><span class="mono">.cache/research</span></td><td>Respostas das fontes oficiais</td><td>clientes de <span class="mono">research/sources</span></td><td>sim, volume</td></tr>
+        <tr><td><span class="mono">.jobs</span></td><td>Registros de job com TTL de 7 dias</td><td>ninguém no código atual</td><td>sim, volume</td></tr>
+        <tr><td><span class="mono">.contexts</span></td><td><span class="mono">GenerationContext</span> por <span class="mono">context_id</span></td><td>o passo 2 e <span class="mono">POST /contexts</span></td><td>não na stack de produção</td></tr>
+        <tr><td><span class="mono">outputs/</span></td><td>JSON de cada questão gerada</td><td><span class="mono">main.executar_fluxo_principal</span></td><td>não</td></tr>
+        <tr><td><span class="mono">logs/</span>, <span class="mono">debug_logs/</span></td><td>Log rotativo e entrada e saída de cada passo</td><td><span class="mono">FlowLogger</span>, <span class="mono">StepDebugger</span></td><td>não</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Pontos de atenção encontrados no mapeamento</h2>
+  <p>Fatos observados no código e na configuração em 30/11/2026. Ficam registrados aqui para decisão; nenhum foi alterado.</p>
+  <ul class="plain">
+    <li><b>Uma geração por vez é obrigatório, não ajuste de desempenho.</b> O contexto das ferramentas, os resultados RAG, os stores jurídicos e as flags de execução são variáveis de módulo do processo. Duas gerações simultâneas misturariam fontes e flags. Por isso <span class="mono">GENERATION_MAX_WORKERS</span> fica em 1 e a stack em 1 réplica.</li>
+    <li><b>A API não tem autenticação</b> e está exposta em domínio público. Qualquer chamada a <span class="mono">/gerar-questao</span> ou <span class="mono">/teste-correspondencia</span> consome LLM e a cota diária da jurisprudencias.ai.</li>
+    <li><b>O <span class="mono">docker-compose.yml</span> e a stack de produção divergem.</b> O compose local monta <span class="mono">.contexts</span> num volume; a stack documentada não, e um <span class="mono">context_id</span> preparado por <span class="mono">POST /contexts</span> se perde no redeploy.</li>
+    <li><b>Nenhum código grava no <span class="mono">JobStore</span>.</b> <span class="mono">/jobs</span> só lê, e as tarefas async usam um dict em memória separado.</li>
+    <li><b>O release não roda testes.</b> Todo push em <span class="mono">main</span> vai direto para produção.</li>
+    <li><b>Ingestão usa outra chave.</b> <span class="mono">chunking_pipeline.py</span> gera embeddings com <span class="mono">OPENAI_API_KEY</span> direto na OpenAI; o flow consulta com o mesmo modelo via OpenRouter. O espaço vetorial é o mesmo, mas a dependência de chave é diferente.</li>
+  </ul>
+
+  <h2>Variáveis de ambiente</h2>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Variável</th><th>Para quê</th><th>Sem ela</th></tr></thead>
+      <tbody>
+        <tr><td><span class="mono">OPENROUTER_API_KEY</span></td><td>Todo LLM e embedding do flow</td><td>nenhuma questão é gerada</td></tr>
+        <tr><td><span class="mono">SUPABASE_URL</span>, <span class="mono">SUPABASE_SERVICE_KEY</span></td><td>Busca vetorial</td><td>sem RAG; a questão sai inaceitável</td></tr>
+        <tr><td><span class="mono">DATABASE_URL</span></td><td>Migrations no arranque</td><td>migrations puladas</td></tr>
+        <tr><td><span class="mono">JURISPRUDENCIA_AI_API_KEY</span></td><td>Julgados de STF e STJ</td><td>fonte pulada; resta o STJ Dados Abertos</td></tr>
+        <tr><td><span class="mono">SERPER_API_KEY</span></td><td>Busca web das crews</td><td>ferramenta responde indisponível</td></tr>
+        <tr><td><span class="mono">DATAJUD_API_KEY</span></td><td>Metadado processual do CNJ</td><td>fonte pulada</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Precedência na leitura: variável já definida e não vazia, depois <span class="mono">&lt;NOME&gt;_FILE</span>, depois <span class="mono">/run/secrets/&lt;NOME&gt;</span> (<span class="mono">config/secrets.py</span>).</p>
+
+  <div class="invariant">
+    <div class="label">Invariante</div>
+    <p>Os módulos <span class="mono">research/sources/*</span> e <span class="mono">models/evidence.py</span> não importam CrewAI. Eles serão copiados para o serviço de questões subjetivas, que usa LangGraph. Mudar fonte, cliente HTTP ou contrato de evidência afeta os dois serviços e exige aprovação prévia.</p>
+  </div>
+
+  <h2>Onde está no código</h2>
+  <ul class="plain">
+    <li>API: <span class="mono">src/oral_question_generation/api.py</span></li>
+    <li>Arranque e migrations: <span class="mono">scripts/entrypoint.sh</span>, <span class="mono">db/migrate.py</span>, <span class="mono">db/migrations/</span></li>
+    <li>Imagem: <span class="mono">Dockerfile</span> · compose local: <span class="mono">docker-compose.yml</span></li>
+    <li>Stack de produção: <span class="mono">docs/CONFIG_STACK_PORTAINER.md</span></li>
+    <li>Release: <span class="mono">.github/workflows/create_release.yml</span></li>
+    <li>Fontes oficiais: <span class="mono">research/sources/</span> · orquestrador: <span class="mono">research/orchestrator.py</span></li>
+  </ul>
+</main>
+
+<footer>
+  <div class="wrap">Fonte da verdade: o código e a stack. Mudou infraestrutura, rota ou serviço externo, atualize este diagrama no mesmo commit.</div>
+</footer>
+
+</body>
+</html>
