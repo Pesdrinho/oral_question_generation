@@ -164,13 +164,12 @@ class TestMutacoesDeFundamento:
         exigir_deteccao(baseline, mutante, DIM_EVIDENCIA, "sem lastro")
         assert "súmula 473" in achados(mutante, DIM_EVIDENCIA)
 
-    def test_12_mistura_de_dois_julgados(self, baseline):
+    def test_12_dois_julgados_do_material_nao_sao_defeito(self, baseline):
         """
-        Dois precedentes distintos sustentando a mesma questão.
+        Dois precedentes do material sustentando a mesma questão.
 
-        Ambas as citações têm lastro — o defeito não é alucinação, é a violação
-        do princípio da fonte única, que só aparece se o scorer distinguir
-        "verificado" de "verificado no julgado certo".
+        Ambas as citações têm lastro. Sem fonte principal, combinar fontes do
+        material é o comportamento esperado — não pode derrubar a nota.
         """
         referencias = referencias_rag_gold()
         referencias.adicionar_resultados(
@@ -200,7 +199,8 @@ class TestMutacoesDeFundamento:
                 ),
             )
         )
-        exigir_deteccao(baseline, mutante, DIM_EVIDENCIA, "julgados distintos")
+        assert "julgados distintos" not in achados(mutante, DIM_EVIDENCIA)
+        assert dimensao(mutante, DIM_EVIDENCIA).score == dimensao(baseline, DIM_EVIDENCIA).score
 
 
 # ---------------------------------------------------------------------------
@@ -295,7 +295,6 @@ class TestMutacoesDeCobranca:
             contexto_gold(
                 referencias_rag=None,
                 evidence_bundle=None,
-                documento_ancora_titulo=None,
                 resultados_web=[
                     {
                         "titulo": "STJ define limites da diligência em licitações",

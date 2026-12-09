@@ -90,7 +90,7 @@ class QuestaoJuridica(BaseModel):
 
     # AUDITORIA DE QUALIDADE — bloco resumido para revisão humana rápida
     auditoria_qualidade: dict[str, Any] | None = Field(
-        description="Bloco de auditoria estruturado: documento-âncora, citações verificadas, flags",
+        description="Bloco de auditoria estruturado: fontes usadas, citações verificadas, flags",
         default=None,
     )
 
@@ -119,7 +119,7 @@ class QuestaoJuridica(BaseModel):
         """
         Classifica a questão em uma de três categorias para revisão rápida:
 
-        - 'inaceitavel': há flag BLOQUEANTE (âncora ignorada, sem lastro, etc.)
+        - 'inaceitavel': há flag BLOQUEANTE ou não há lastro documental
         - 'revisar': há ao menos um WARNING ou citação não verificada
         - 'apta': sem avisos, com lastro documental e citações verificadas
 
@@ -137,10 +137,10 @@ class QuestaoJuridica(BaseModel):
 
         # Garantia adicional via auditoria: o que torna a questão inaceitável é
         # a ausência de qualquer lastro documental, não a de consulta ao corpus
-        # vetorial. Com documento-âncora recuperado, zero chamadas RAG apenas
-        # significa que a matéria não tem corpus indexado.
+        # vetorial. Com material pesquisado, zero chamadas RAG apenas significa
+        # que a matéria não tem corpus indexado.
         aq = self.auditoria_qualidade or {}
-        if aq.get("total_consultas_rag", 0) == 0 and not aq.get("documento_ancora"):
+        if not self._tem_lastro(aq):
             return "inaceitavel"
 
         citacoes = aq.get("citacoes") or {}
@@ -149,33 +149,33 @@ class QuestaoJuridica(BaseModel):
 
         return "apta"
 
+    @staticmethod
+    def _tem_lastro(aq: dict) -> bool:
+        """Há material pesquisado ou consulta RAG; aceita a chave legada das questões antigas."""
+        return bool(
+            aq.get("total_consultas_rag", 0)
+            or aq.get("fontes_usadas")
+            or aq.get("documento_ancora")
+        )
+
     @property
     def motivos_veredicto(self) -> list[str]:
         """Retorna até 3 motivos principais que justificam o veredito."""
         motivos: list[str] = []
 
         aq = self.auditoria_qualidade or {}
-        if aq.get("total_consultas_rag", 0) == 0 and not aq.get("documento_ancora"):
-            motivos.append("Sem lastro documental: nem RAG nem documento-âncora recuperado")
+        if not self._tem_lastro(aq):
+            motivos.append("Sem lastro documental: nem RAG nem material pesquisado")
 
         citacoes = aq.get("citacoes") or {}
         nao_verif = citacoes.get("nao_verificadas", 0)
         if nao_verif:
             motivos.append(f"{nao_verif} citação(ões) não encontrada(s) no RAG")
 
-        if citacoes.get("mistura_fontes"):
-            motivos.append("Resposta mistura conteúdo de múltiplos documentos")
-
         escopo = aq.get("escopo_documental") or {}
         total_escopo = escopo.get("total_issues", 0)
         if total_escopo:
             motivos.append(f"{total_escopo} extrapolação(ões) de escopo documental detectada(s)")
-
-        if self.inaceitabilidades:
-            for flag in self.inaceitabilidades.flags:
-                if flag.codigo.value == "no_anchor_respected":
-                    motivos.append("Documento-âncora foi ignorado pela resposta")
-                    break
 
         if not aq.get("enunciado_limpo", True):
             motivos.append("Enunciado contém termos que revelam a resposta")
@@ -252,12 +252,10 @@ class QuestaoJuridica(BaseModel):
         auditoria = ""
         if self.auditoria_qualidade:
             aq = self.auditoria_qualidade
-            ancora = aq.get("documento_ancora") or "(não usado)"
-            tipo_alvo = aq.get("tipo_documento_alvo") or "n/d"
+            fontes = len(aq.get("fontes_usadas") or [])
             citacoes = aq.get("citacoes") or {}
             total_cit = citacoes.get("total_citacoes", 0)
             verif = citacoes.get("verificadas", 0)
-            mistura = citacoes.get("mistura_fontes", False)
             escopo = aq.get("escopo_documental") or {}
             total_escopo = escopo.get("total_issues", 0)
             enunciado_ok = aq.get("enunciado_limpo", True)
@@ -274,11 +272,9 @@ class QuestaoJuridica(BaseModel):
             auditoria = (
                 f"\n\n— AUDITORIA DE QUALIDADE —"
                 f"\nVeredicto: {veredicto_emoji}"
-                f"\nDocumento-âncora: {ancora}"
-                f"\nTipo alvo: {tipo_alvo}"
+                f"\nFontes no material: {fontes}"
                 f"\nEnunciado limpo: {'✓' if enunciado_ok else '✗'}"
                 f"\nCitações verificadas: {verif}/{total_cit}"
-                f"\nMistura de fontes: {'⚠️ SIM' if mistura else '✓ NÃO'}"
                 f"\nExtrapolações documentais: {total_escopo}"
                 f"\nInaceitabilidades: {total_flags}"
             )

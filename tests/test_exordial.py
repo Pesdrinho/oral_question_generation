@@ -514,14 +514,13 @@ def _orquestrador(fonte):
             senado=_OficialFalsa(),
             datajud=_OficialFalsa(),
             jurisprudencias=fonte,
-            politica="corpus_anchored",
         ),
         oficial,
     )
 
 
 class TestOrquestradorComExordial:
-    async def test_detalha_so_o_primeiro_candidato_pelo_id(self):
+    async def test_nao_detalha_porque_a_listagem_ja_traz_a_ementa(self):
         candidatos = [_evidencia(i=i) for i in range(1, 11)]
         principal = FonteControlada("Exordial", resultado=candidatos, cobra=True)
         fonte = FonteJurisprudencia(principal, nome_principal=EXORDIAL, nome_reserva=NENHUMA)
@@ -534,19 +533,18 @@ class TestOrquestradorComExordial:
         )
 
         detalhes = [c for c in principal.chamadas if c[0] == "detalhe"]
-        assert len(detalhes) == 1
-        assert isinstance(detalhes[0][1][0], int)  # ID da base, não número do processo
-        principais = [
-            i for i in rel.jurisprudencia if i.metadata.get("papel_no_bundle") != "complementar"
-        ]
-        assert len(principais) == 1
-        assert principais[0].metadata["fonte"] == "exordial"
-        assert len(rel.jurisprudencia_complementar) == 2  # do mesmo ranking, sem custo
-        assert fonte.orcamento.usadas == 2  # 1 busca + 1 detalhe
+        assert detalhes == []  # o detalhe repetiria a ementa por mais um crédito
+        exordial = [i for i in rel.jurisprudencia if i.metadata.get("fonte") == "exordial"]
+        assert 1 <= len(exordial) <= ResearchOrchestrator.MAX_JULGADOS
+        assert all("papel_no_bundle" not in i.metadata for i in rel.jurisprudencia)
+        assert fonte.orcamento.usadas == 1  # só a busca
         assert rel.jurisprudencia_fonte["fonte_que_respondeu"] == EXORDIAL
         assert "Exordial" in rel.fontes_consultadas
-        # Julgado do STJ: tenta o inteiro teor oficial pelo número do processo.
-        assert [c[0] for c in oficial.consultas] == ["inteiro_teor"]
+        # Cada julgado do STJ: tenta o inteiro teor oficial pelo número do
+        # processo; depois o dump do STJ Dados Abertos é consultado também.
+        chamadas = [c[0] for c in oficial.consultas]
+        assert chamadas.count("inteiro_teor") == len(exordial)
+        assert chamadas[-1] == "acordaos"
 
     async def test_flag_no_legado_mantem_jurisprudencias_ai(self):
         principal = FonteControlada("jurisprudencias.ai", resultado=[_evidencia("jurisai")])
@@ -696,7 +694,7 @@ async def test_preparador_com_exordial_ligada_rotula_bundle_e_relaciona_evidenci
     respx.get(f"{BASE}/tribunals/stj/jurisprudencias").mock(
         return_value=httpx.Response(200, json=_lista(_item(1)), headers=_cabecalhos_cobranca())
     )
-    respx.get(f"{BASE}/tribunals/stj/jurisprudencias/1001").mock(
+    detalhe = respx.get(f"{BASE}/tribunals/stj/jurisprudencias/1001").mock(
         return_value=httpx.Response(200, json=_item(1), headers=_cabecalhos_cobranca())
     )
     cliente = ExordialClient(token=CHAVE, cache_dir=tmp_path, usar_cache=False)
@@ -712,6 +710,8 @@ async def test_preparador_com_exordial_ligada_rotula_bundle_e_relaciona_evidenci
 
     assert _rotulo_fonte_juris(rel) == "exordial"
     assert _source_evidence_ids("Exordial", rel.itens) == [rel.jurisprudencia[0].evidence_id]
-    assert rel.jurisprudencia_fonte["exordial_chamadas_faturaveis"] == 2
-    assert rel.jurisprudencia_fonte["exordial_creditos_cobrados"] == pytest.approx(0.30)
-    assert rel.jurisprudencia[0].metadata["content_scope"] == "ementa_integral"
+    assert not detalhe.called
+    assert rel.jurisprudencia_fonte["exordial_chamadas_faturaveis"] == 1
+    assert rel.jurisprudencia_fonte["exordial_creditos_cobrados"] == pytest.approx(0.15)
+    # A listagem já traz a ementa completa — a mesma que o detalhe devolveria.
+    assert rel.jurisprudencia[0].metadata["content_scope"] == "ementa_listagem"

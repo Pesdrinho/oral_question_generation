@@ -566,24 +566,23 @@ async def pesquisar_fontes(payload: PayloadPesquisa):
     return {
         "bundle_id": bundle.bundle_id,
         "disciplina": bundle.discipline,
-        "politica": bundle.policy,
-        "ancora": {
-            "evidence_id": bundle.anchor.evidence_id,
-            "titulo": bundle.anchor.title,
-            "tribunal": bundle.anchor.tribunal,
-            "processo": bundle.anchor.process_number,
-            "relator": bundle.anchor.rapporteur,
-            "data_decisao": (
-                bundle.anchor.decision_date.isoformat() if bundle.anchor.decision_date else None
-            ),
-            "autoridade": bundle.anchor.authority_level,
-            "verificacao": bundle.anchor.verification_status,
-            "palavras": bundle.anchor.palavras,
-            "url_oficial": bundle.anchor.official_url,
-        },
+        "fontes": [
+            {
+                "evidence_id": item.evidence_id,
+                "titulo": item.title,
+                "tipo": item.source_type,
+                "tribunal": item.tribunal,
+                "processo": item.process_number,
+                "relator": item.rapporteur,
+                "data_decisao": item.decision_date.isoformat() if item.decision_date else None,
+                "verificacao": item.verification_status,
+                "palavras": item.palavras,
+                "url_oficial": item.official_url,
+            }
+            for item in bundle.items
+        ],
         "total_itens": len(bundle.items),
         "palavras_totais": bundle.palavras_totais,
-        "tem_fonte_primaria": bundle.tem_fonte_primaria_oficial,
         "fontes_consultadas": relatorio.fontes_consultadas,
         "fontes_vazias": relatorio.fontes_vazias,
         "fontes_com_falha": relatorio.fontes_com_falha,
@@ -615,7 +614,6 @@ async def validar_questao(payload: PayloadValidacao):
         padrao_resposta=questao.padrao_resposta or "",
         quesitos_especificos=list(questao.quesitos_especificos or []),
         referencias_rag=questao.referencias_rag,
-        documento_ancora_titulo=(questao.auditoria_qualidade or {}).get("documento_ancora"),
     )
 
     gates = avaliar_gates(contexto)
@@ -709,7 +707,6 @@ async def politica_de_qualidade():
     Sem isto, um score de 82 não significa nada — é preciso saber com que peso
     cada dimensão entrou e se o modo é shadow.
     """
-    from .models.evidence import politica_vigente
     from .models.quality_score import (
         CONFIANCA_MINIMA,
         SCORE_MINIMO_APTA,
@@ -727,7 +724,6 @@ async def politica_de_qualidade():
             "revisar": SCORE_MINIMO_REVISAR,
             "confianca_minima": CONFIANCA_MINIMA,
         },
-        "evidence_policy": politica_vigente(),
         "flags": {
             "USE_QUALITY_SCORING": os.getenv("USE_QUALITY_SCORING", "true"),
             # O default precisa espelhar o de `questao_flow._evidencia_habilitada`.
@@ -735,6 +731,5 @@ async def politica_de_qualidade():
             # oficiais como desligada enquanto o fluxo a executava ligada.
             "USE_EVIDENCE_PIPELINE": os.getenv("USE_EVIDENCE_PIPELINE", "true"),
             "USE_REGENERATION": os.getenv("USE_REGENERATION", "false"),
-            "ANCHOR_SCOPE": os.getenv("ANCHOR_SCOPE", "documento"),
         },
     }

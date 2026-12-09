@@ -16,11 +16,9 @@ Autenticação Bearer. Cota diária apertada no plano gratuito (5 buscas, 10
 consultas), o que torna o cache obrigatório e não uma otimização — daí o TTL
 próprio abaixo.
 
-**Nível de autoridade.** Os itens nascem `secondary` + `retrieved`, pela mesma
-razão que os chunks do corpus: há texto, mas ele não veio do portal do tribunal
-e não há como conferir que corresponde ao inteiro teor. É um agregador, não a
-fonte. Assim o STJ Dados Abertos continua vencendo a disputa por âncora quando
-os dois trazem material — o que é a ordenação correta.
+**Origem.** Os itens nascem `secondary` + `retrieved`, pela mesma razão que os
+chunks do corpus: há texto, mas ele não veio do portal do tribunal. É etiqueta
+descritiva: no material, todas as fontes têm o mesmo peso.
 """
 
 from __future__ import annotations

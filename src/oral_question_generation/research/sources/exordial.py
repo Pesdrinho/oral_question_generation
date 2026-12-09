@@ -18,10 +18,9 @@ Cobrança em **créditos**: a primeira chamada real (02/12/2026) devolveu
 fala em R$ 0,15 por chamada; o valor em reais de um crédito depende do pacote
 comprado. O cliente conta créditos, não reais.
 
-**Nível de autoridade.** A Exordial é agregador e devolve ementa, não inteiro
-teor nem link oficial. Os itens nascem `secondary` + `retrieved`, como os da
-jurisprudencias.ai: fonte oficial com inteiro teor verificado continua vencendo
-a disputa por âncora. Os termos de uso (28/05/2026) vedam apresentar o conteúdo
+**Origem.** A Exordial é agregador e devolve ementa, não inteiro teor nem link
+oficial. Os itens nascem `secondary` + `retrieved`, como os da jurisprudencias.ai.
+É etiqueta descritiva: no material, todas as fontes têm o mesmo peso. Os termos de uso (28/05/2026) vedam apresentar o conteúdo
 como posição oficial do tribunal — daí o rótulo explícito em `metadata`.
 
 Este módulo não importa CrewAI: é copiado para o serviço subjetivo.

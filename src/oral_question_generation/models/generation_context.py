@@ -86,12 +86,26 @@ class GenerationContext(BaseModel):
         return self
 
     @property
-    def anchor(self):
-        return self.bundle.anchor if self.bundle else None
+    def sources(self) -> list[dict[str, Any]]:
+        """Todas as fontes do material, sem item principal."""
+        if not self.bundle:
+            return []
+        return [
+            {
+                "evidence_id": item.evidence_id,
+                "title": item.title,
+                "source_type": item.source_type,
+                "verification_status": item.verification_status,
+                "tribunal": item.tribunal,
+                "process_number": item.process_number,
+                "official_url": item.official_url,
+                "words": item.palavras,
+            }
+            for item in self.bundle.items
+        ]
 
     def summary(self) -> dict[str, Any]:
         """Resumo seguro para API e logs, sem despejar o inteiro teor."""
-        anchor = self.anchor
         return {
             "context_id": self.context_id,
             "context_hash": self.context_hash,
@@ -101,21 +115,7 @@ class GenerationContext(BaseModel):
             "research_query": self.research_query,
             "ready": self.readiness.ready,
             "readiness_reasons": self.readiness.reasons,
-            "anchor": (
-                {
-                    "evidence_id": anchor.evidence_id,
-                    "title": anchor.title,
-                    "source_type": anchor.source_type,
-                    "authority_level": anchor.authority_level,
-                    "verification_status": anchor.verification_status,
-                    "tribunal": anchor.tribunal,
-                    "process_number": anchor.process_number,
-                    "official_url": anchor.official_url,
-                    "words": anchor.palavras,
-                }
-                if anchor
-                else None
-            ),
+            "sources": self.sources,
             "tool_results": [
                 {
                     **result.model_dump(mode="json"),

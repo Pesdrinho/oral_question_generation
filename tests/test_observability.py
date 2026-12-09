@@ -243,7 +243,7 @@ class TestEndpointsNovos:
 
         assert "pesos" in dados
         assert dados["limiares"]["apta"] == 85
-        assert dados["evidence_policy"] in ("corpus_anchored", "strict")
+        assert "evidence_policy" not in dados
         assert "USE_QUALITY_SCORING" in dados["flags"]
 
     def test_listar_jobs_vazio(self, tmp_path):

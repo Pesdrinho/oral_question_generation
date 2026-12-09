@@ -24,7 +24,6 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 
-from ..models.evidence import EvidencePolicy, politica_vigente
 from ..models.quality_score import GateResult
 from ..utils.citation_validator import validar_citacoes
 from ..utils.enunciado_validator import EnunciadoValidator
@@ -60,6 +59,7 @@ MARCAS_META = (
     "embedding",
     "rag ",
     "documento-âncora",
+    "material pesquisado",
 )
 
 
@@ -86,104 +86,28 @@ def _reprovou(
 # ------------------------------------------------------------- gates de lastro
 
 
-def gate_evidence_bundle_missing(ctx: ContextoAvaliacao, politica: EvidencePolicy) -> GateResult:
+def gate_evidence_bundle_missing(ctx: ContextoAvaliacao) -> GateResult:
     """
     Há material probatório congelado?
 
-    Bloqueante apenas sob `strict`: em `corpus_anchored` o bundle ainda não é
-    produzido pelo flow (integração é da Fase 7), e bloquear agora pararia o
-    pipeline inteiro por uma etapa que não existe.
+    Aviso, não bloqueio: a geração nunca para por falta de fonte; o que fica é
+    o registro para o revisor.
     """
     gid = "evidence_bundle_missing"
-    bloqueia = politica == "strict"
 
     if ctx.evidence_bundle is not None:
-        return _passou(gid, blocking=bloqueia)
+        return _passou(gid, blocking=False)
 
     # Sem bundle, as referências RAG são o lastro disponível.
     if ctx.referencias_rag and ctx.referencias_rag.total_documentos_recuperados > 0:
-        return GateResult(
-            gate_id=gid,
-            passed=not bloqueia,
-            blocking=bloqueia,
-            reason=None if not bloqueia else "sem EvidenceBundle; há apenas referências RAG",
-        )
+        return _passou(gid, "sem EvidenceBundle; há apenas referências RAG", blocking=False)
 
     return _reprovou(
-        gid, "nenhum material probatório: sem bundle e sem referências RAG", blocking=bloqueia
+        gid, "nenhum material probatório: sem bundle e sem referências RAG", blocking=False
     )
 
 
-def gate_official_primary_source_missing(
-    ctx: ContextoAvaliacao, politica: EvidencePolicy
-) -> GateResult:
-    """
-    Há fonte oficial primária?
-
-    ADR-1: bloqueante sob `strict`, aviso sob `corpus_anchored` — os chunks do
-    corpus não têm URL oficial nem hash de origem, e exigir fonte primária
-    antes dos clientes oficiais faria o pipeline não produzir nada.
-    """
-    gid = "official_primary_source_missing"
-    bloqueia = politica == "strict"
-
-    if ctx.evidence_bundle and ctx.evidence_bundle.tem_fonte_primaria_oficial:
-        return _passou(gid, blocking=bloqueia)
-
-    return _reprovou(
-        gid,
-        "nenhuma fonte oficial primária no material recuperado",
-        blocking=bloqueia,
-    )
-
-
-def gate_anchor_missing(ctx: ContextoAvaliacao, politica: EvidencePolicy) -> GateResult:
-    """A questão deriva de um documento identificado?"""
-    gid = "anchor_missing"
-
-    if ctx.evidence_bundle is not None:
-        return _passou(gid)
-    if ctx.documento_ancora_titulo:
-        return _passou(gid)
-
-    return _reprovou(gid, "nenhum documento-âncora foi definido para esta questão")
-
-
-def gate_anchor_not_verified(ctx: ContextoAvaliacao, politica: EvidencePolicy) -> GateResult:
-    """
-    A âncora foi verificada no nível que a política exige?
-
-    Sob `corpus_anchored`, basta ter texto recuperado. Sob `strict`, a âncora
-    precisa ser oficial primária com inteiro teor conferido.
-    """
-    gid = "anchor_not_verified"
-    bloqueia = politica == "strict"
-
-    if ctx.evidence_bundle is None:
-        # Sem bundle não há o que verificar; `anchor_missing` já cobre o caso.
-        return GateResult(
-            gate_id=gid,
-            passed=not bloqueia,
-            blocking=bloqueia,
-            reason=None if not bloqueia else "sem bundle para verificar a âncora",
-        )
-
-    ancora = ctx.evidence_bundle.anchor
-    if politica == "strict" and not ancora.e_fonte_primaria_verificada:
-        return _reprovou(
-            gid,
-            f"âncora em '{ancora.verification_status}' / '{ancora.authority_level}', "
-            "abaixo do exigido por EVIDENCE_POLICY=strict",
-            evidencia=[ancora.evidence_id],
-        )
-
-    if not ancora.full_text.strip():
-        return _reprovou(gid, "âncora sem texto recuperado", evidencia=[ancora.evidence_id])
-
-    return _passou(gid, blocking=bloqueia)
-
-
-def gate_unsupported_legal_citation(ctx: ContextoAvaliacao, politica: EvidencePolicy) -> GateResult:
+def gate_unsupported_legal_citation(ctx: ContextoAvaliacao) -> GateResult:
     """
     Toda citação jurídica tem lastro no material recuperado?
 
@@ -198,12 +122,8 @@ def gate_unsupported_legal_citation(ctx: ContextoAvaliacao, politica: EvidencePo
     resultado, _ = validar_citacoes(
         padrao_resposta=ctx.texto_auditavel(),
         referencias_rag=ctx.referencias_rag,
-        documento_ancora_titulo=ctx.documento_ancora_titulo,
         legislacao_verificada=ctx.legislacao_consultada,
         jurisprudencia_verificada=ctx.jurisprudencia_recuperada,
-        documento_ancora_e_jurisprudencia=bool(
-            ctx.evidence_bundle is None or ctx.evidence_bundle.anchor.e_julgado
-        ),
     )
 
     if not resultado.citacoes_nao_verificadas:
@@ -217,35 +137,7 @@ def gate_unsupported_legal_citation(ctx: ContextoAvaliacao, politica: EvidencePo
     )
 
 
-def gate_mixed_judgments(ctx: ContextoAvaliacao, politica: EvidencePolicy) -> GateResult:
-    """A fundamentação mistura julgados distintos?"""
-    gid = "mixed_judgments"
-
-    if ctx.referencias_rag is None:
-        return _passou(gid)
-
-    resultado, _ = validar_citacoes(
-        padrao_resposta=ctx.texto_auditavel(),
-        referencias_rag=ctx.referencias_rag,
-        documento_ancora_titulo=ctx.documento_ancora_titulo,
-        legislacao_verificada=ctx.legislacao_consultada,
-        jurisprudencia_verificada=ctx.jurisprudencia_recuperada,
-        documento_ancora_e_jurisprudencia=bool(
-            ctx.evidence_bundle is None or ctx.evidence_bundle.anchor.e_julgado
-        ),
-    )
-
-    if not resultado.mistura_fontes:
-        return _passou(gid)
-
-    return _reprovou(
-        gid,
-        "a resposta combina jurisprudência de fontes distintas",
-        evidencia=list(resultado.fontes_jurisprudenciais_usadas)[:10],
-    )
-
-
-def gate_unsupported_material_claim(ctx: ContextoAvaliacao, politica: EvidencePolicy) -> GateResult:
+def gate_unsupported_material_claim(ctx: ContextoAvaliacao) -> GateResult:
     """
     Há afirmação material sem lastro algum?
 
@@ -274,39 +166,10 @@ def gate_unsupported_material_claim(ctx: ContextoAvaliacao, politica: EvidencePo
     )
 
 
-def gate_evidence_contradiction(ctx: ContextoAvaliacao, politica: EvidencePolicy) -> GateResult:
-    """
-    A questão contradiz a evidência?
-
-    Contradição semântica exige avaliação de linguagem e é medida pelo
-    `llm_judge`. Aqui cobre-se o caso determinístico: âncora declarada que não
-    aparece em lugar nenhum do material.
-    """
-    gid = "evidence_contradiction"
-
-    if not ctx.documento_ancora_titulo or ctx.referencias_rag is None:
-        return _passou(gid)
-
-    ancora = ctx.documento_ancora_titulo.strip().lower()
-    presente = any(
-        ancora in (ref.documento_nome or "").lower()
-        or ancora in (ref.conteudo_recuperado or "").lower()
-        for ref in ctx.referencias_rag.referencias
-    )
-    if presente or not ctx.referencias_rag.referencias:
-        return _passou(gid)
-
-    return _reprovou(
-        gid,
-        f"documento-âncora '{ctx.documento_ancora_titulo[:80]}' não aparece "
-        "entre as referências recuperadas",
-    )
-
-
 # ---------------------------------------------------------- gates de conteúdo
 
 
-def gate_invalid_question_count(ctx: ContextoAvaliacao, politica: EvidencePolicy) -> GateResult:
+def gate_invalid_question_count(ctx: ContextoAvaliacao) -> GateResult:
     """Exatamente duas perguntas — é contrato, não preferência."""
     gid = "invalid_question_count"
     n = len(ctx.perguntas)
@@ -316,7 +179,7 @@ def gate_invalid_question_count(ctx: ContextoAvaliacao, politica: EvidencePolicy
     return _reprovou(gid, f"{n} pergunta(s) geradas; o contrato exige {NUMERO_PERGUNTAS}")
 
 
-def gate_invalid_structured_output(ctx: ContextoAvaliacao, politica: EvidencePolicy) -> GateResult:
+def gate_invalid_structured_output(ctx: ContextoAvaliacao) -> GateResult:
     """Os campos essenciais existem e não estão vazios?"""
     gid = "invalid_structured_output"
     faltando = []
@@ -335,7 +198,7 @@ def gate_invalid_structured_output(ctx: ContextoAvaliacao, politica: EvidencePol
     return _reprovou(gid, f"campos essenciais ausentes ou vazios: {', '.join(faltando)}")
 
 
-def gate_spoiler_in_statement(ctx: ContextoAvaliacao, politica: EvidencePolicy) -> GateResult:
+def gate_spoiler_in_statement(ctx: ContextoAvaliacao) -> GateResult:
     """O enunciado entrega a resposta?"""
     gid = "spoiler_in_statement"
 
@@ -355,9 +218,7 @@ def gate_spoiler_in_statement(ctx: ContextoAvaliacao, politica: EvidencePolicy) 
     )
 
 
-def gate_personal_data_not_anonymized(
-    ctx: ContextoAvaliacao, politica: EvidencePolicy
-) -> GateResult:
+def gate_personal_data_not_anonymized(ctx: ContextoAvaliacao) -> GateResult:
     """
     Há dado pessoal identificável no enunciado?
 
@@ -384,7 +245,7 @@ def gate_personal_data_not_anonymized(
     )
 
 
-def gate_simulated_web_result(ctx: ContextoAvaliacao, politica: EvidencePolicy) -> GateResult:
+def gate_simulated_web_result(ctx: ContextoAvaliacao) -> GateResult:
     """
     Conteúdo simulado alcançou o texto final?
 
@@ -404,7 +265,7 @@ def gate_simulated_web_result(ctx: ContextoAvaliacao, politica: EvidencePolicy) 
     return _reprovou(gid, "marcas de conteúdo simulado no material", evidencia=sorted(set(achados)))
 
 
-def gate_meta_description(ctx: ContextoAvaliacao, politica: EvidencePolicy) -> GateResult:
+def gate_meta_description(ctx: ContextoAvaliacao) -> GateResult:
     """
     Termos internos vazaram para o texto?
 
@@ -425,7 +286,7 @@ def gate_meta_description(ctx: ContextoAvaliacao, politica: EvidencePolicy) -> G
     )
 
 
-def gate_question_out_of_scope(ctx: ContextoAvaliacao, politica: EvidencePolicy) -> GateResult:
+def gate_question_out_of_scope(ctx: ContextoAvaliacao) -> GateResult:
     """
     Alguma pergunta é respondível a partir do enunciado?
 
@@ -454,9 +315,7 @@ def gate_question_out_of_scope(ctx: ContextoAvaliacao, politica: EvidencePolicy)
     )
 
 
-def gate_second_question_scope_drift(
-    ctx: ContextoAvaliacao, politica: EvidencePolicy
-) -> GateResult:
+def gate_second_question_scope_drift(ctx: ContextoAvaliacao) -> GateResult:
     """
     A segunda pergunta mudou de assunto?
 
@@ -482,7 +341,7 @@ def gate_second_question_scope_drift(
     )
 
 
-def gate_probable_duplicate(ctx: ContextoAvaliacao, politica: EvidencePolicy) -> GateResult:
+def gate_probable_duplicate(ctx: ContextoAvaliacao) -> GateResult:
     """
     A questão é cópia de uma histórica?
 
@@ -505,7 +364,7 @@ def gate_probable_duplicate(ctx: ContextoAvaliacao, politica: EvidencePolicy) ->
     )
 
 
-def gate_essential_fallback_used(ctx: ContextoAvaliacao, politica: EvidencePolicy) -> GateResult:
+def gate_essential_fallback_used(ctx: ContextoAvaliacao) -> GateResult:
     """
     Alguma etapa essencial degradou para conteúdo substituto?
 
@@ -519,7 +378,7 @@ def gate_essential_fallback_used(ctx: ContextoAvaliacao, politica: EvidencePolic
     return _passou(gid)
 
 
-def gate_revoked_law_use(ctx: ContextoAvaliacao, politica: EvidencePolicy) -> GateResult:
+def gate_revoked_law_use(ctx: ContextoAvaliacao) -> GateResult:
     """
     Norma revogada usada como fundamento.
 
@@ -560,7 +419,7 @@ def gate_revoked_law_use(ctx: ContextoAvaliacao, politica: EvidencePolicy) -> Ga
     return _passou(gid, f"{len(ctx.legislacao_consultada)} dispositivo(s) vigentes", blocking=False)
 
 
-def gate_off_topic_discipline(ctx: ContextoAvaliacao, politica: EvidencePolicy) -> GateResult:
+def gate_off_topic_discipline(ctx: ContextoAvaliacao) -> GateResult:
     """A questão pertence à disciplina pedida?"""
     gid = "off_topic_discipline"
 
@@ -589,15 +448,10 @@ LIMIAR_DUPLICACAO = 0.93
 
 # Ordem de avaliação: lastro primeiro, porque é o que mais importa e o que
 # torna os demais interpretáveis.
-GATES: tuple[Callable[[ContextoAvaliacao, EvidencePolicy], GateResult], ...] = (
+GATES: tuple[Callable[[ContextoAvaliacao], GateResult], ...] = (
     gate_evidence_bundle_missing,
-    gate_official_primary_source_missing,
-    gate_anchor_missing,
-    gate_anchor_not_verified,
     gate_unsupported_legal_citation,
     gate_unsupported_material_claim,
-    gate_evidence_contradiction,
-    gate_mixed_judgments,
     gate_question_out_of_scope,
     gate_second_question_scope_drift,
     gate_simulated_web_result,
@@ -613,23 +467,18 @@ GATES: tuple[Callable[[ContextoAvaliacao, EvidencePolicy], GateResult], ...] = (
 )
 
 
-def avaliar_gates(
-    contexto: ContextoAvaliacao,
-    *,
-    politica: EvidencePolicy | None = None,
-) -> list[GateResult]:
+def avaliar_gates(contexto: ContextoAvaliacao) -> list[GateResult]:
     """
     Roda todos os gates e devolve os resultados na ordem de avaliação.
 
     Um gate que levanta exceção é convertido em reprovação: falha de gate não
     pode virar aprovação silenciosa.
     """
-    politica = politica or politica_vigente()
     resultados: list[GateResult] = []
 
     for gate in GATES:
         try:
-            resultados.append(gate(contexto, politica))
+            resultados.append(gate(contexto))
         except Exception as e:  # noqa: BLE001 — falha de gate não aprova
             resultados.append(
                 _reprovou(

@@ -11,7 +11,6 @@ from .evidence_builder import (
     bundle_tem_lastro_suficiente,
     chunk_para_evidencia,
     construir_bundle,
-    escolher_ancora,
 )
 from .orchestrator import RelatorioPesquisa, ResearchOrchestrator
 from .source_verifier import ResultadoVerificacao, verificar, verificar_lote
@@ -20,7 +19,6 @@ __all__ = [
     "ResearchOrchestrator",
     "RelatorioPesquisa",
     "construir_bundle",
-    "escolher_ancora",
     "chunk_para_evidencia",
     "bundle_tem_lastro_suficiente",
     "EvidenceBuilderError",

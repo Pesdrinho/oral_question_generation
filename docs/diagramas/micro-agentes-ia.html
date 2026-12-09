@@ -26,22 +26,22 @@
 
 <main class="wrap">
   <h1>Agentes de IA da geração</h1>
-  <p class="meta">Retrato de <span class="mono">feature/contexto-pesquisa-otimizado @ 54a76a9</span> (02/12/2026) · nível 2 de 3 · só as etapas de IA</p>
-  <p class="lede">Uma geração faz quatro chamadas de modelo via OpenRouter: <span class="mono">gpt-5.4-mini</span> em B e C, <span class="mono">claude-haiku-5.5</span> em D e <span class="mono">gpt-6-luna</span> em A. Duas são agentes com ferramentas, conduzidos por tool calling nativo (sem CrewAI); duas são chamadas diretas, sem ferramentas. O que liga as quatro é o documento-âncora: a mesma fonte entra no prompt de todas, para que pergunta, resposta e quesitos falem do mesmo julgado.</p>
+  <p class="meta">Retrato de <span class="mono">develop @ 0778228</span> (09/12/2026) · nível 2 de 3 · só as etapas de IA</p>
+  <p class="lede">Uma geração faz quatro chamadas de modelo via OpenRouter: <span class="mono">gpt-5.4-mini</span> em B e C, <span class="mono">claude-haiku-5.5</span> em D e <span class="mono">gpt-6-luna</span> em A. Duas são agentes com ferramentas, conduzidos por tool calling nativo (sem CrewAI); duas são chamadas diretas, sem ferramentas. O que liga as quatro é o material pesquisado: todas as fontes confiáveis, no mesmo nível, entram no prompt de todas, para que pergunta, resposta e quesitos partam do mesmo conhecimento.</p>
 
   <figure>
     <div class="fig-scroll fig-wide">
-      <svg class="dg" viewBox="0 0 1100 720" role="img" aria-label="As quatro chamadas de IA em ordem: o formulador de consulta gera 3 a 7 palavras que alimentam a pesquisa determinística; o material-âncora resultante entra nos prompts do elaborador de questões, do redator jurídico e do gerador de quesitos. Os dois agentes CrewAI recebem ferramentas de busca só quando o contexto não está travado.">
+      <svg class="dg" viewBox="0 0 1100 720" role="img" aria-label="As quatro chamadas de IA em ordem: o formulador de consulta gera 3 a 7 palavras que alimentam a pesquisa determinística; o material pesquisado resultante entra nos prompts do elaborador de questões, do redator jurídico e do gerador de quesitos. Os dois agentes CrewAI recebem ferramentas de busca só quando o contexto não está travado.">
         <defs>
           <marker id="mi-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m"/></marker>
           <marker id="mi-ai" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-ia"/></marker>
           <marker id="mi-ax" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-ext"/></marker>
         </defs>
 
-        <!-- Faixa do material-âncora, que atravessa as três etapas de geração -->
+        <!-- Faixa do material pesquisado, que atravessa as três etapas de geração -->
         <rect x="20" y="20" width="1060" height="64" rx="8" class="zone"/>
-        <text x="36" y="44" class="t-zone">MATERIAL-ÂNCORA · _material_ancora()</text>
-        <text x="36" y="66" class="v">Contexto pronto: prompt_context do GenerationContext. Sem ele: o julgado-âncora do bundle (até 1.000 palavras) ou o aviso “nenhum material oficial”.</text>
+        <text x="36" y="44" class="t-zone">MATERIAL PESQUISADO · _material_pesquisado()</text>
+        <text x="36" y="66" class="v">Todas as fontes do bundle, mesmo peso, sem item principal. Teto 4.000 palavras; acima dele só os longos são reduzidos, por partes do acórdão.</text>
 
         <!-- Formulador de consulta -->
         <rect x="20" y="124" width="220" height="96" rx="6" class="n-ia"/>
@@ -59,7 +59,7 @@
         <line x1="130" y1="220" x2="130" y2="264" class="e e-ia" marker-end="url(#mi-ai)"/>
         <text x="138" y="246" class="t-lbl">consulta</text>
         <path d="M240,303 L265,303 L265,88" class="e e-cond" marker-end="url(#mi-a)"/>
-        <text x="279" y="250" class="t-lbl" transform="rotate(-90 279 250)">monta a âncora</text>
+        <text x="279" y="250" class="t-lbl" transform="rotate(-90 279 250)">monta o material</text>
 
         <!-- Elaborador de questões -->
         <rect x="290" y="124" width="250" height="244" rx="6" class="n-ia"/>
@@ -68,12 +68,12 @@
         <line x1="304" y1="176" x2="526" y2="176" class="div"/>
         <text x="304" y="194" class="t-lbl">recebe</text>
         <text x="304" y="212" class="v">disciplina · id_materia</text>
-        <text x="304" y="229" class="v">material_ancora · research_policy</text>
+        <text x="304" y="229" class="v">material_pesquisado</text>
         <line x1="304" y1="242" x2="526" y2="242" class="div"/>
         <text x="304" y="260" class="t-lbl">regras do prompt</text>
-        <text x="304" y="278" class="v">fonte única: uma controvérsia</text>
+        <text x="304" y="278" class="v">uma controvérsia, várias fontes</text>
         <text x="304" y="295" class="v">nada do julgado vai ao enunciado</text>
-        <text x="304" y="312" class="v">perguntas respondíveis pela âncora</text>
+        <text x="304" y="312" class="v">perguntas respondíveis pelo material</text>
         <line x1="304" y1="325" x2="526" y2="325" class="div"/>
         <text x="304" y="343" class="t-lbl">devolve QuestionCrewOutput</text>
         <text x="304" y="360" class="v">texto de apoio + 2 perguntas</text>
@@ -88,9 +88,9 @@
         <text x="594" y="229" class="v">temas · palavras-chave · queries</text>
         <line x1="594" y1="242" x2="816" y2="242" class="div"/>
         <text x="594" y="260" class="t-lbl">regras do prompt</text>
-        <text x="594" y="278" class="v">resposta deriva da âncora</text>
+        <text x="594" y="278" class="v">combina as fontes do material</text>
         <text x="594" y="295" class="v">cita processo, tribunal, relator</text>
-        <text x="594" y="312" class="v">norma fora da âncora: buscar antes</text>
+        <text x="594" y="312" class="v">norma fora do material: buscar antes</text>
         <line x1="594" y1="325" x2="816" y2="325" class="div"/>
         <text x="594" y="343" class="t-lbl">devolve AnswerCrewOutput</text>
         <text x="594" y="360" class="v">padrão de resposta, 350–600 por pergunta</text>
@@ -102,7 +102,7 @@
         <line x1="884" y1="176" x2="1066" y2="176" class="div"/>
         <text x="884" y="194" class="t-lbl">recebe, por pergunta</text>
         <text x="884" y="212" class="v">a pergunta · texto de apoio</text>
-        <text x="884" y="229" class="v">padrão de resposta · âncora</text>
+        <text x="884" y="229" class="v">padrão de resposta · material</text>
         <line x1="884" y1="242" x2="1066" y2="242" class="div"/>
         <text x="884" y="260" class="t-lbl">execução</text>
         <text x="884" y="278" class="v">2 chamadas, uma por pergunta</text>
@@ -112,7 +112,7 @@
         <text x="884" y="343" class="t-lbl">devolve QuesitoPergunta × 2</text>
         <text x="884" y="360" class="v">conceitos 0, 1 e 2</text>
 
-        <!-- Âncora alimentando B, C e D -->
+        <!-- Material alimentando B, C e D -->
         <line x1="415" y1="84" x2="415" y2="120" class="e e-ia" marker-end="url(#mi-ai)"/>
         <line x1="705" y1="84" x2="705" y2="120" class="e e-ia" marker-end="url(#mi-ai)"/>
         <line x1="975" y1="84" x2="975" y2="120" class="e e-ia" marker-end="url(#mi-ai)"/>
@@ -180,7 +180,7 @@
         <text x="306" y="689" class="v">3 tentativas · espera 2 s, depois 6 s · só para erro transitório (429, 5xx, timeout, saída sem estrutura). 400 e chave inválida falham na hora.</text>
       </svg>
     </div>
-    <figcaption>O documento-âncora entra pelo topo em todas as etapas de geração. Os dois agentes só ganham ferramentas quando a pesquisa prévia não produziu um contexto pronto; com contexto pronto, trabalham fechados sobre o material-âncora. As linhas tracejadas ocres indicam ferramentas condicionais.</figcaption>
+    <figcaption>O material pesquisado entra pelo topo em todas as etapas de geração. Os dois agentes só ganham ferramentas quando a pesquisa prévia não produziu um contexto pronto; com contexto pronto, trabalham fechados sobre o material. As linhas tracejadas ocres indicam ferramentas condicionais.</figcaption>
   </figure>
 
   <ul class="legend">
@@ -197,7 +197,7 @@
         <tr>
           <td>A · consulta de jurisprudência</td>
           <td><span class="mono">get_llm("DEFAULT_CONSULTA_LLM").call()</span></td>
-          <td>prompt inline em <span class="mono">questao_flow.py:1274</span></td>
+          <td>prompt inline em <span class="mono">questao_flow.py:1122</span></td>
           <td>usa o nome da disciplina como consulta</td>
         </tr>
         <tr>
@@ -215,7 +215,7 @@
         <tr>
           <td>D · quesitos</td>
           <td><span class="mono">litellm.completion</span>, uma chamada por pergunta</td>
-          <td>prompt inline em <span class="mono">gerador_quesitos_llm.py:186</span></td>
+          <td>prompt inline em <span class="mono">gerador_quesitos_llm.py:179</span></td>
           <td><span class="pill pill-flag">flag</span> quesito genérico no lugar</td>
         </tr>
       </tbody>
@@ -224,11 +224,10 @@
 
   <h3>O que o código faz antes e depois de cada agente</h3>
   <ul class="plain">
-    <li>Material-âncora (contexto pronto): além da âncora (até 1.000 palavras), o prompt recebe o material complementar da mesma pesquisa, em ordem e com teto de 900 palavras: normas conferidas no Senado/Planalto (texto vigente), depois até 2 ementas complementares rotuladas como "outro julgado; não misture os fatos". Material de apoio nunca vira âncora.</li>
+    <li>Material pesquisado (<span class="mono">research/material.py</span>): todas as fontes do bundle — julgados, normas conferidas no Senado/Planalto (texto vigente) e trechos do corpus — numeradas na ordem de recuperação, sem rótulo de principal ou complementar. Textos curtos entram inteiros; acima de <span class="mono">MAX_PALAVRAS_MATERIAL</span> (4.000) o orçamento é dividido igualmente entre os longos, e cada um é reduzido por partes: sai primeiro o relatório, depois o voto; ementa, tese e dispositivo nunca são cortados.</li>
     <li>Depois de B: se o texto de apoio tiver menos de 150 palavras, a Question Crew roda mais uma vez e fica a versão mais longa. Mais de 2 perguntas são cortadas para 2.</li>
     <li>Entre B e C: <span class="mono">extrair_contexto_juridico</span> tira temas, palavras-chave e queries do texto de apoio por regex, sem LLM. São esses termos que o prompt de C exige nas buscas.</li>
-    <li>Depois de C: <span class="mono">_garantir_referencia_ancora_no_padrao</span> acrescenta a citação escrita da âncora se o agente não a incluiu.</li>
-    <li>Depois de D: <span class="mono">_sanitizar_quesito_por_lastro</span> troca por quesito conservador o que não tiver apoio no conteúdo da âncora.</li>
+    <li>Depois de D: <span class="mono">_sanitizar_quesito_por_lastro</span> troca por quesito conservador o que não tiver apoio no material pesquisado.</li>
   </ul>
 
   <h2>Por que cada etapa usa o modelo que usa</h2>
@@ -236,7 +235,7 @@
 
   <div class="invariant">
     <div class="label">Invariante</div>
-    <p>As ferramentas jurídicas só devolvem o que a fonte oficial devolveu. O prompt proíbe citar julgado ou lei que não tenha aparecido no retorno de uma ferramenta ou na âncora, e o Citation Validator confere isso depois. Mudar prompt, limite de chamadas ou conjunto de ferramentas muda a qualidade jurídica da questão e exige aprovação prévia.</p>
+    <p>As ferramentas jurídicas só devolvem o que a fonte oficial devolveu. O prompt proíbe citar julgado ou lei que não tenha aparecido no retorno de uma ferramenta ou no material pesquisado, e o Citation Validator confere isso depois. Mudar prompt, limite de chamadas ou conjunto de ferramentas muda a qualidade jurídica da questão e exige aprovação prévia.</p>
   </div>
 
   <h2>Onde está no código</h2>
@@ -248,7 +247,7 @@
     <li>Ferramentas de RAG e web: <span class="mono">tools/resilient_tools.py:529</span></li>
     <li>Ferramentas jurídicas: <span class="mono">tools/legal_sources_tools.py:448</span></li>
     <li>Quesitos: <span class="mono">gerador_quesitos_llm.py:54</span></li>
-    <li>Material-âncora: <span class="mono">flow/questao_flow.py:1148</span></li>
+    <li>Material pesquisado: <span class="mono">flow/questao_flow.py:1015</span> e <span class="mono">research/material.py</span></li>
   </ul>
 </main>
 

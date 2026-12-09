@@ -1,9 +1,9 @@
 """
 Testes dos contratos de evidência, corpus e qualidade.
 
-O ponto destes testes é que **um bundle inválido seja irrepresentável**: quem
-consome não deveria precisar checar se a âncora existe ou se a política foi
-respeitada. Se o objeto existe, os invariantes valem.
+O ponto destes testes é que **um bundle inválido seja irrepresentável**: se o
+objeto existe, os invariantes valem. Não há âncora nem política: todos os itens
+têm o mesmo peso.
 """
 
 from datetime import datetime
@@ -14,7 +14,6 @@ from pydantic import ValidationError
 from src.oral_question_generation.models.evidence import (
     EvidenceBundle,
     EvidenceItem,
-    politica_vigente,
     sha256_de,
 )
 from src.oral_question_generation.models.quality_score import (
@@ -60,12 +59,11 @@ def item_oficial(evidence_id: str = "REsp 9.999.999", **over) -> EvidenceItem:
     return EvidenceItem(**dados)
 
 
-def bundle(items=None, anchor=None, **over) -> EvidenceBundle:
+def bundle(items=None, **over) -> EvidenceBundle:
     items = items or [item_corpus()]
     dados = {
         "bundle_id": "bundle-1",
         "discipline": "Direito Administrativo",
-        "anchor_evidence_id": anchor or items[0].evidence_id,
         "items": items,
     }
     dados.update(over)
@@ -128,69 +126,55 @@ class TestEvidenceItem:
         assert item.full_text == ""
         assert item.sha256 == ""
 
-    def test_apenas_primaria_verificada_serve_de_ancora_estrita(self):
-        assert item_oficial().e_fonte_primaria_verificada is True
-        assert item_corpus().e_fonte_primaria_verificada is False
-
 
 @pytest.mark.unit
 class TestEvidenceBundle:
     def test_bundle_valido(self):
         b = bundle()
-        assert b.anchor.evidence_id == "REsp 1.071.741"
+        assert [i.evidence_id for i in b.items] == ["REsp 1.071.741"]
         assert b.palavras_totais == len(TEXTO.split())
 
-    def test_ancora_precisa_existir_entre_os_itens(self):
-        with pytest.raises(ValidationError, match="não existe entre os itens"):
-            bundle(anchor="inexistente")
+    def test_bundle_nao_elege_item_principal(self):
+        """Todas as fontes têm o mesmo peso: o bundle não tem âncora nem política."""
+        b = bundle(items=[item_corpus(), item_oficial()])
+        assert not hasattr(b, "anchor")
+        assert "anchor_evidence_id" not in EvidenceBundle.model_fields
+        assert "policy" not in EvidenceBundle.model_fields
+        assert [i.evidence_id for i in b.itens_com_texto] == ["REsp 1.071.741", "REsp 9.999.999"]
 
     def test_bundle_vazio_e_rejeitado(self):
         with pytest.raises(ValidationError):
-            EvidenceBundle(
-                bundle_id="b",
-                discipline="Direito Civil",
-                anchor_evidence_id="x",
-                items=[],
-            )
+            EvidenceBundle(bundle_id="b", discipline="Direito Civil", items=[])
 
     def test_evidence_id_duplicado_e_rejeitado(self):
         with pytest.raises(ValidationError, match="duplicado"):
             bundle(items=[item_corpus("mesmo"), item_corpus("mesmo")])
 
-    def test_ancora_sem_texto_e_rejeitada(self):
+    def test_item_sem_texto_fica_fora_do_material(self):
         vazio = EvidenceItem(
             evidence_id="vazio",
             source_type="secondary",
             authority_level="secondary",
             verification_status="discovered",
         )
-        with pytest.raises(ValidationError, match="full_text vazio"):
-            bundle(items=[vazio])
+        b = bundle(items=[item_corpus(), vazio])
+        assert [i.evidence_id for i in b.itens_com_texto] == ["REsp 1.071.741"]
 
-    def test_politica_strict_exige_ancora_oficial_verificada(self):
-        with pytest.raises(ValidationError, match="política 'strict'"):
-            bundle(items=[item_corpus()], policy="strict")
+    def test_julgados_do_bundle(self):
+        b = bundle(items=[item_corpus("Lei 8.429/1992"), item_oficial()])
+        assert [i.evidence_id for i in b.julgados] == ["REsp 9.999.999"]
+        assert b.tem_julgado is True
 
-    def test_politica_strict_aceita_ancora_oficial(self):
-        b = bundle(items=[item_oficial()], policy="strict")
-        assert b.anchor.e_fonte_primaria_verificada
-
-    def test_politica_corpus_anchored_aceita_chunk(self):
-        """ADR-1: sem este nível, o pipeline não produziria nada hoje."""
-        b = bundle(items=[item_corpus()], policy="corpus_anchored")
-        assert b.anchor.authority_level == "secondary"
-
-    def test_politica_padrao_vem_do_ambiente(self, monkeypatch):
-        monkeypatch.setenv("EVIDENCE_POLICY", "strict")
-        assert politica_vigente() == "strict"
-        monkeypatch.setenv("EVIDENCE_POLICY", "valor-invalido")
-        assert politica_vigente() == "corpus_anchored"
-
-    def test_deteccao_de_fonte_primaria_no_bundle(self):
-        assert bundle(items=[item_corpus()]).tem_fonte_primaria_oficial is False
-        misto = bundle(items=[item_corpus(), item_oficial()])
-        assert misto.tem_fonte_primaria_oficial is True
-        assert len(misto.itens_por_nivel("official_primary")) == 1
+    def test_bundle_antigo_com_ancora_ainda_carrega(self):
+        """Contextos salvos antes da mudança trazem `anchor_evidence_id` e `policy`."""
+        antigo = {
+            "bundle_id": "b-antigo",
+            "discipline": "Direito Civil",
+            "anchor_evidence_id": "REsp 1.071.741",
+            "policy": "corpus_anchored",
+            "items": [item_corpus().model_dump()],
+        }
+        assert EvidenceBundle.model_validate(antigo).bundle_id == "b-antigo"
 
 
 @pytest.mark.unit

@@ -2,7 +2,7 @@
 Validador de contenção documental.
 
 Este módulo verifica se perguntas, padrão de resposta e quesitos introduzem
-regimes jurídicos fortes que não aparecem no documento-âncora recuperado.
+regimes jurídicos fortes que não aparecem no material recuperado.
 Ele não tenta provar exaustivamente a correção jurídica; seu papel é barrar
 os casos mais perigosos: cobrança ampla com fonte estreita.
 """
@@ -236,9 +236,8 @@ def validar_escopo_documental(
     O lastro é a soma de **todas** as fontes da execução, não só o corpus
     vetorial: os acórdãos trazidos das fontes oficiais e o texto dos
     dispositivos conferidos entram junto. Sem isso, desde que a questão passou
-    a nascer do julgado recuperado, o próprio material que a fundamenta seria
-    contado como extrapolação — o validador reprovaria justamente a questão
-    bem ancorada.
+    a nascer do material recuperado, o próprio material que a fundamenta seria
+    contado como extrapolação.
     """
     result = DocumentScopeValidationResult()
 

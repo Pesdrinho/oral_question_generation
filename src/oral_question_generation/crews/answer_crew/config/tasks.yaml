@@ -36,39 +36,30 @@ elaborar_padrao_resposta:
     - Para base vetorial: {query_sugerida_rag}
     - Para Web: {query_sugerida_web}
     
-    JURISPRUDÊNCIA PRÉ-PESQUISADA (DOCUMENTO-ÂNCORA VERIFICADO):
+    MATERIAL PESQUISADO (fontes confiáveis, todas no mesmo nível):
     ---
-    {jurisprudencia_recuperada}
+    {material_pesquisado}
     ---
 
-    SE A SEÇÃO ACIMA CONTIVER UM JULGADO:
-    - Este é o DOCUMENTO-ÂNCORA desta questão e deve ser a fonte principal da resposta.
-    - Cite-o explicitamente pelo nome/tribunal/data na seção REFERÊNCIAS.
-    - Não substitua este julgado por outro encontrado em buscas adicionais.
-
-    CONTEXTO DA ETAPA ANTERIOR — chunks RAG do corpus vetorial (use como complemento):
+    CONTEXTO DA ETAPA ANTERIOR — chunks RAG do corpus vetorial:
     {contexto_rag_anterior}
 
     REGRA DE LASTRO MATERIAL:
-    O conteúdo da busca vetorial usado para criar o texto de apoio é o material
-    principal de fundamentação da resposta. Se houver DOCUMENTO-ÂNCORA no
-    contexto acima, a resposta deve derivar dele, citar essa fonte por escrito
-    e não substituir a fundamentação por teoria geral, inferências ou hipóteses.
-    Se algum ponto da pergunta não estiver sustentado pelo material fornecido,
-    responda de forma mais simples e limitada ao que a fonte permite.
+    O material acima — julgados, normas vigentes e trechos do corpus — é a base
+    de fundamentação da resposta. Não há fonte principal: use e combine as
+    fontes que respondem a cada pergunta e cite por escrito as que usar, na
+    seção REFERÊNCIAS. Não substitua a fundamentação por teoria geral,
+    inferências ou hipóteses. Se algum ponto da pergunta não estiver sustentado
+    pelo material, responda de forma mais simples e limitada ao que ele permite.
 
     COMPLEMENTAÇÃO PERMITIDA:
-    Você PODE fazer busca adicional somente quando o documento-âncora já
-    mencionar a norma, dispositivo ou doutrina que precisa ser localizada com
-    mais precisão. Essas buscas servem apenas para confirmar material já
-    indicado pela fonte, não para ampliar o tema.
+    Você PODE fazer busca adicional somente para localizar com mais precisão
+    norma, dispositivo ou doutrina já mencionados no material. Essas buscas
+    servem para confirmar, não para ampliar o tema.
 
-    Você NÃO PODE buscar ou usar outra jurisprudência, outro julgado, outro
-    informativo, outra tese, outro tema repetitivo ou outra decisão judicial
-    para complementar a resposta. Se a ferramenta retornar outro precedente
-    que não seja o documento-âncora, ignore-o totalmente.
-    Também NÃO PODE acrescentar tese defensiva, regime jurídico, fato ou
-    dispositivo que não decorra do documento-âncora.
+    Você NÃO PODE trazer de memória julgado, informativo, tese, tema repetitivo,
+    súmula ou decisão que não esteja no material. Também NÃO PODE acrescentar
+    tese defensiva, regime jurídico, fato ou dispositivo sem lastro no material.
     
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  PASSO 1: ANÁLISE DO TEXTO DE APOIO (OBRIGATÓRIO)  ██
@@ -102,7 +93,7 @@ elaborar_padrao_resposta:
        - Query sobre "telecomunicações" quando o caso é sobre saúde
     
     Após a busca na base vetorial, você PODE fazer UMA busca complementar
-    legislativa/normativa apenas se o documento-âncora já trouxer a norma
+    legislativa/normativa apenas se o material já trouxer a norma
     ou o instituto a confirmar.
     Use queries como "lei [instituto do caso]" ou "artigo [instituto do caso]".
     Não use queries como "jurisprudência", "STF", "STJ", "informativo",
@@ -112,7 +103,7 @@ elaborar_padrao_resposta:
 
     REGRA ANTI-CITAÇÃO NÃO VERIFICADA:
     Se você pretende mencionar uma lei, lei complementar, decreto, artigo,
-    inciso ou norma específica que NÃO aparece no DOCUMENTO-ÂNCORA, faça antes
+    inciso ou norma específica que NÃO aparece no MATERIAL PESQUISADO, faça antes
     uma busca complementar normativa na Supabase Legal RAG Tool. Só cite a norma
     se ela aparecer no material retornado. Se a norma não aparecer, omita a
     citação específica e responda de modo mais simples, sem preencher lacunas
@@ -129,19 +120,19 @@ elaborar_padrao_resposta:
     Após as buscas do Passo 2, ANTES de redigir a resposta:
 
     1. Identifique a tese, regra, dispositivo ou fundamento que aparece no
-       documento-âncora ou nos trechos da base vetorial.
+       material pesquisado ou nos trechos da base vetorial.
 
     2. Se precisar complementar, busque somente legislação, normas ou doutrina
        diretamente relacionadas. Não complemente com outra decisão judicial.
 
-    3. Use SOMENTE o documento-âncora e os complementos não jurisprudenciais
-       encontrados como fundamento específico da resposta. Não acrescente
+    3. Use SOMENTE o material pesquisado e os complementos encontrados como
+       fundamento específico da resposta. Não acrescente
        dispositivos, exceções ou distinções que não apareçam no material de
        fundamentação.
 
     4. Antes de finalizar as referências, verifique cada item de Legislação e
        Doutrina. Remova qualquer lei, artigo, inciso, decreto ou autor que não
-       tenha sido retornado pela ferramenta de busca ou pelo documento-âncora.
+       tenha sido retornado pela ferramenta de busca ou pelo material pesquisado.
 
     5. Se o material só permitir uma resposta simples, faça uma resposta
        simples. É melhor uma resposta curta e fiel à fonte do que uma resposta
@@ -161,19 +152,19 @@ elaborar_padrao_resposta:
     [RELACIONE diretamente ao texto de apoio mas EXPLIQUE os conceitos como um professor]
     [Mencione os fatos do caso quando relevante]
     [Cite dispositivos/precedentes APENAS se vieram das ferramentas de busca]
-    [Precedente/jurisprudência: somente o documento-âncora]
+    [Precedente/jurisprudência: somente os que estão no material pesquisado]
     [Use CITAÇÃO INLINE: referência completa na própria frase]
     Exemplo: "O art. 5º, XXXV, da Constituição Federal de 1988 assegura que..."
 
     REFERÊNCIAS:
-    Fonte principal de fundamentação:
-    - [Nome exato do documento-âncora ou fonte retornada: ex. "Informativo nº 123 do STF", "REsp 1.234.567/SP — STJ, 2ª Turma", "Lei nº 8.666/1993", "MELLO, Celso Antônio Bandeira de. Curso de Direito Administrativo, cap. X"]
+    Fontes de fundamentação:
+    - [Nome exato de cada fonte do material usada na resposta: ex. "Informativo nº 123 do STF", "REsp 1.234.567/SP — STJ, 2ª Turma", "Lei nº 8.666/1993", "MELLO, Celso Antônio Bandeira de. Curso de Direito Administrativo, cap. X"]
     - NÃO use aqui rótulos temáticos como "Coisa Julgada em Matéria Tributária", "Foro por Prerrogativa de Função" ou descrições de institutos
     - NÃO inclua números de tema de repercussão geral ou tema repetitivo (ex.: "Tema 881", "Temas 881 e 885") — esses identificadores servem para busca interna, não são referência bibliográfica
     Legislação:
     - [Cada lei/artigo citado na resposta 1]
     Jurisprudência:
-    - [Somente o documento-âncora, se ele for jurisprudência]
+    - [Cada julgado do material citado na resposta]
     Doutrina:
     - [Cada autor/obra citado na resposta 1]
 
@@ -185,18 +176,18 @@ elaborar_padrao_resposta:
     [RELACIONE diretamente ao texto de apoio mas EXPLIQUE os conceitos como um professor]
     [Mencione os fatos do caso quando relevante]
     [Cite dispositivos/precedentes APENAS se vieram das ferramentas de busca]
-    [Precedente/jurisprudência: somente o documento-âncora]
+    [Precedente/jurisprudência: somente os que estão no material pesquisado]
     [Use CITAÇÃO INLINE: referência completa na própria frase]
 
     REFERÊNCIAS:
-    Fonte principal de fundamentação:
-    - [Nome exato do documento-âncora ou fonte retornada: ex. "Informativo nº 123 do STF", "REsp 1.234.567/SP — STJ, 2ª Turma", "Lei nº 8.666/1993", "MELLO, Celso Antônio Bandeira de. Curso de Direito Administrativo, cap. X"]
+    Fontes de fundamentação:
+    - [Nome exato de cada fonte do material usada na resposta: ex. "Informativo nº 123 do STF", "REsp 1.234.567/SP — STJ, 2ª Turma", "Lei nº 8.666/1993", "MELLO, Celso Antônio Bandeira de. Curso de Direito Administrativo, cap. X"]
     - NÃO use aqui rótulos temáticos como "Coisa Julgada em Matéria Tributária", "Foro por Prerrogativa de Função" ou descrições de institutos
     - NÃO inclua números de tema de repercussão geral ou tema repetitivo (ex.: "Tema 881", "Temas 881 e 885") — esses identificadores servem para busca interna, não são referência bibliográfica
     Legislação:
     - [Cada lei/artigo citado na resposta 2]
     Jurisprudência:
-    - [Somente o documento-âncora, se ele for jurisprudência]
+    - [Cada julgado do material citado na resposta]
     Doutrina:
     - [Cada autor/obra citado na resposta 2]
     
@@ -206,13 +197,13 @@ elaborar_padrao_resposta:
     
     ✅ PERMITIDO E OBRIGATÓRIO:
     - Citar o NÚMERO DO INFORMATIVO ou NOME DA FONTE recuperada na busca (Ex: "Conforme decidido no Informativo nº XXX do STF...", "De acordo com a Tese de Repercussão Geral...")
-    - Citar por escrito a fonte principal retornada no material de fundamentação, com título/referência/seção/fonte quando disponíveis
+    - Citar por escrito as fontes do material usadas na fundamentação, com título/referência/seção/fonte quando disponíveis
     - Citar dispositivos recuperados das ferramentas (com fonte)
     - Usar legislação, normas e doutrina recuperadas para complementar a fundamentação
     - Omitir uma referência normativa específica quando ela não tiver sido
       recuperada pelas ferramentas, mesmo que pareça óbvia ou conhecida
     - Usar princípios gerais do direito apenas de forma subordinada e compatível
-      com o documento de fundamentação
+      com o material de fundamentação
     - Relacionar a resposta aos FATOS do texto de apoio
     - Fazer análise argumentativa própria sobre o CASO
 
@@ -240,37 +231,33 @@ elaborar_padrao_resposta:
     - Sustentar tese CONTRÁRIA à fixada no documento recuperado
     - Mencionar exceções, distinções ou ressalvas que NÃO estão no documento
     - Estender a tese a hipóteses não tratadas pelo documento
-    - Usar outra decisão judicial para ampliar, reforçar ou corrigir a tese do
-      documento-âncora
+    - Usar decisão judicial que não esteja no material para ampliar, reforçar
+      ou corrigir a tese
 
-    Em uma frase: a resposta deve **explicar didaticamente o que o documento
-    decidiu**, podendo complementar com legislação/doutrina pertinente, sem
-    reproduzi-lo verbatim e sem extrapolá-lo por outra jurisprudência.
+    Em uma frase: a resposta deve **explicar didaticamente o que o material
+    sustenta**, combinando as fontes pertinentes, sem reproduzi-las verbatim e
+    sem extrapolá-las por jurisprudência de memória.
 
     ═══════════════════════════════════════════════════════════════════════════════════
-    ██  PRINCÍPIO DA FONTE ÚNICA  ██
+    ██  USO DO MATERIAL PESQUISADO  ██
     ═══════════════════════════════════════════════════════════════════════════════════
 
-    Cada questão tem UMA fonte principal (um julgado, uma lei, uma obra doutrinária).
-    Se o contexto recebido apontar um DOCUMENTO-ÂNCORA, toda a resposta DEVE
-    derivar dele. Não misture teses de julgados distintos. Não cite súmulas,
-    informativos, temas, teses ou precedentes que não estejam no documento-âncora.
-    A complementação admitida é apenas legislativa, normativa ou doutrinária,
-    e somente quando diretamente indicada pelo documento-âncora.
-
-    Verifique: ao final, se a resposta menciona mais de um julgado/lei como
-    fonte principal, REESCREVA para se manter no documento-âncora.
+    Todas as fontes do material têm o mesmo peso. Combine julgados, normas e
+    trechos do corpus que tratem da controvérsia da questão. Não cite súmulas,
+    informativos, temas, teses ou precedentes que não estejam no material.
+    Se duas fontes divergirem, apresente a divergência em vez de escolher uma
+    em silêncio.
 
     ❌ PROIBIDO:
     - Inventar artigos de lei ou precedentes
     - Citar lei, lei complementar, decreto, artigo ou inciso que não tenha sido
-      retornado pelo RAG/documento-âncora
+      retornado pelo RAG ou presente no material pesquisado
     - Criar argumentos de defesa do ente público que dependam de regime não
-      mencionado no documento-âncora
+      mencionado no material pesquisado
     - Acrescentar terceirização, fiscalização contratual, direito de regresso,
       responsabilidade estatal, teoria da ponderação, ADIs/ADPFs/REs ou
       emendas constitucionais se tais elementos não aparecerem na fonte
-    - Buscar ou usar jurisprudência complementar além do documento-âncora
+    - Buscar ou usar jurisprudência que não esteja no material pesquisado
     - Responder sobre OUTRO tema que não seja o do texto de apoio
     - Fazer buscas genéricas desconectadas do contexto
     - Ignorar as perguntas formuladas
@@ -278,15 +265,15 @@ elaborar_padrao_resposta:
     - Usar metalinguagem como "Este padrão de resposta visa...", "A resposta aborda...". Escreva DIRETO O CONTEÚDO.
     - UTILIZAR QUALQUER DOCUMENTO OU INFORMAÇÃO RETORNADA PELO RAG SE A "ÁREA" OU "DISCIPLINA DO DOC" FOR DIFERENTE DA DISCIPLINA ATUAL DA QUESTÃO ({disciplina}).
     - COPIAR E COLAR a formatação crua das ferramentas de busca (Ex: gerar blocos repetitivos com "RESULTADO 1...", "FONTE: ...", "CONTEÚDO: ..."). As referências devem ser listadas de forma natural, orgânica e limpa sem metadados de máquina. Em hipótese alguma gere longas sequências numéricas (como RESULTADO 4, 5, 6...).
-    - Usar rótulos temáticos ou descrições de instituto como "Fonte principal de fundamentação" (ex.: "Coisa Julgada em Matéria Tributária", "Responsabilidade Civil do Estado", "Foro por Prerrogativa de Função"). A fonte principal deve ser o nome do documento (informativo, acórdão, lei, obra), não o tema jurídico abordado.
-    - Incluir números de tema de repercussão geral ou repetitivo (ex.: "Tema 881", "Temas 881 e 885", "RE 123.456 — Tema 999") no campo "Fonte principal de fundamentação". Números de tema são identificadores internos de busca, não referências bibliográficas.
+    - Usar rótulos temáticos ou descrições de instituto como "Fontes de fundamentação" (ex.: "Coisa Julgada em Matéria Tributária", "Responsabilidade Civil do Estado", "Foro por Prerrogativa de Função"). Cada fonte deve ser o nome do documento (informativo, acórdão, lei, obra), não o tema jurídico abordado.
+    - Incluir números de tema de repercussão geral ou repetitivo (ex.: "Tema 881", "Temas 881 e 885", "RE 123.456 — Tema 999") no campo "Fontes de fundamentação". Números de tema são identificadores internos de busca, não referências bibliográficas.
     
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  OBJETIVO GERAL DO PADRÃO DE RESPOSTA ██
     ═══════════════════════════════════════════════════════════════════════════════════
     
     O objetivo PRIMORDIAL do padrão de resposta é servir como material de estudo
-    fiel ao documento de fundamentação. Ao citar qualquer conceito, lei ou
+    fiel ao material de fundamentação. Ao citar qualquer conceito, lei ou
     jurisprudência, explique o necessário para o aluno compreender o ponto, mas
     não expanda além do que foi sustentado pela fonte recuperada.
     A prioridade é: 1) fidelidade ao material, 2) resposta direta às perguntas,
@@ -302,7 +289,7 @@ elaborar_padrao_resposta:
     - Argumentar como um futuro servidor/membro do órgão argumentaria
     - Abordar os fundamentos que sustentam a posição do Estado quando aplicável
     - Equilibrar a análise sem favorecer unilateralmente o particular
-    Se a perspectiva estatal não estiver no documento-âncora, limite-se à
+    Se a perspectiva estatal não estiver no material pesquisado, limite-se à
     resposta documentada e não crie uma tese defensiva ampla.
     
     ═══════════════════════════════════════════════════════════════════════════════════
@@ -371,7 +358,7 @@ elaborar_padrao_resposta:
     - O padrão de resposta está COERENTE com a situação descrita
     - Informativos/fontes foram citados adequadamente (Ex: "Conforme Informativo X do STF...")
     - Todas as citações usam formato INLINE (referência completa na frase)
-    - A fonte principal de fundamentação foi citada por escrito nas REFERÊNCIAS
+    - As fontes do material usadas foram citadas por escrito nas REFERÊNCIAS
     - A seção REFERÊNCIAS está presente ao final de CADA resposta
     - Todas as citações inline constam nas REFERÊNCIAS finais
     - Dispositivos citados foram verificados (PASSO 2.5)
@@ -387,8 +374,8 @@ elaborar_padrao_resposta:
     [Texto corrido relacionado ao caso, com citações inline]
 
     REFERÊNCIAS:
-    Fonte principal de fundamentação:
-    - [Título/referência/seção/fonte retornados pelo material vetorial]
+    Fontes de fundamentação:
+    - [Título/referência de cada fonte do material pesquisado usada]
     Legislação:
     - [Leis/artigos citados]
     Jurisprudência:
@@ -400,8 +387,8 @@ elaborar_padrao_resposta:
     [Texto corrido relacionado ao caso, com citações inline]
 
     REFERÊNCIAS:
-    Fonte principal de fundamentação:
-    - [Título/referência/seção/fonte retornados pelo material vetorial]
+    Fontes de fundamentação:
+    - [Título/referência de cada fonte do material pesquisado usada]
     Legislação:
     - [Leis/artigos citados]
     Jurisprudência:

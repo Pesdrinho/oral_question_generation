@@ -316,8 +316,8 @@ if CREWAI_AVAILABLE:
         name: str = "Buscar Jurisprudencia"
         description: str = (
             "Busca acórdãos REAIS e atualizados em tribunais brasileiros (STJ, STF, TST, "
-            "TRFs e TJs) por termos livres. Use no INÍCIO, para ancorar a questão em um "
-            "julgado concreto. Retorna número do processo, órgão, relator, data e ementa "
+            "TRFs e TJs) por termos livres. Use no INÍCIO, para basear a questão em "
+            "julgados concretos. Retorna número do processo, órgão, relator, data e ementa "
             "(ementa de agregador, não inteiro teor). Use de 3 a 6 palavras combinando "
             "tema e fato. Só é permitido citar julgado que apareça no retorno desta "
             "ferramenta — nunca cite acórdão de memória."

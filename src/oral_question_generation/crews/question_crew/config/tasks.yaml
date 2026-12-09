@@ -12,24 +12,25 @@ elaborar_questao_completa:
     - Disciplina: {disciplina}
 
     ═══════════════════════════════════════════════════════════════════════════════════
-    ██  JURISPRUDÊNCIA PRÉ-PESQUISADA (DOCUMENTO-ÂNCORA VERIFICADO)  ██
+    ██  MATERIAL PESQUISADO (FONTES CONFIÁVEIS, TODAS NO MESMO NÍVEL)  ██
     ═══════════════════════════════════════════════════════════════════════════════════
 
-    {jurisprudencia_recuperada}
+    {material_pesquisado}
 
-    SE A SEÇÃO ACIMA CONTIVER UM JULGADO (tribunal, ementa, texto):
-    - Este julgado é o DOCUMENTO-ÂNCORA obrigatório da questão.
-    - O texto de apoio DEVE narrar uma situação fática fictícia que reproduza a
-      CONTROVÉRSIA deste julgado (sem mencionar o julgado pelo nome). A tese e
-      os fundamentos do julgado são o gabarito: ficam fora do texto de apoio e
-      das perguntas, inclusive na boca das partes.
-    - As duas perguntas DEVEM ser respondíveis usando este julgado como base.
-    - Realize mesmo assim a busca RAG (Etapa 0) para encontrar material
-      complementar sobre o mesmo tema no corpus vetorial.
-    - NÃO use busca web para trazer outro julgado ou decisão em substituição.
+    COMO USAR O MATERIAL ACIMA:
+    - Ele é a base de conhecimento da questão inteira: julgados, normas vigentes e
+      trechos do corpus, sem fonte principal. Use e combine as fontes que
+      sustentam o tema.
+    - Escolha a CONTROVÉRSIA a partir dele. O texto de apoio DEVE narrar uma
+      situação fática fictícia que reproduza essa controvérsia (sem mencionar
+      julgado pelo nome). Teses e fundamentos são o gabarito: ficam fora do texto
+      de apoio e das perguntas, inclusive na boca das partes.
+    - As duas perguntas DEVEM ser respondíveis com o material.
+    - Se houver ferramentas, a busca RAG (Etapa 0) traz mais material do corpus.
+    - NÃO use busca web para trazer julgado ou decisão que não esteja no material.
 
-    SE A SEÇÃO ACIMA INDICAR "Nenhuma jurisprudência recuperada":
-    - Siga o fluxo normal: busca RAG define o documento-âncora.
+    SE O MATERIAL INDICAR que nenhuma fonte foi recuperada:
+    - Siga o fluxo normal: a busca RAG traz o material.
 
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  ETAPA 0: BUSCA NA BASE VETORIAL OBRIGATÓRIA (PRIMEIRA AÇÃO!)  ██
@@ -49,20 +50,19 @@ elaborar_questao_completa:
     Você DEVE usar os temas, institutos e situações encontrados na busca como inspiração
     direta para construir a questão.
 
-    PRINCÍPIO DA FONTE ÚNICA: a questão deve ter UM documento principal como
-    referência (um julgado, uma lei, ou uma obra doutrinária — não uma mistura).
-    Se a primeira busca trouxer múltiplos documentos, ESCOLHA O MAIS RELEVANTE
-    e ancore toda a questão nele. NÃO misture temas de julgados distintos.
+    UNIDADE TEMÁTICA: a questão trata de UMA controvérsia. Várias fontes podem
+    sustentá-la juntas (julgados, normas, corpus); o que não se faz é juntar
+    controvérsias diferentes numa mesma questão.
 
     REGRA DE LASTRO DAS PERGUNTAS: formule perguntas que possam ser respondidas
-    diretamente com o documento principal escolhido. Não peça fundamentos,
+    diretamente com o material. Não peça fundamentos,
     exceções, distinções, efeitos ou debates que não apareçam no conteúdo
     recuperado. Questões mais simples são aceitáveis e preferíveis quando o
     material recuperado for estreito.
 
     Se a primeira busca retornar poucos resultados, faça UMA segunda busca
-    com termos mais específicos ou diferentes — mas mantendo o foco no
-    documento principal já identificado.
+    com termos mais específicos ou diferentes — mas mantendo o foco na
+    controvérsia já escolhida.
     
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  ETAPA 1: PESQUISA WEB - USE PARA COMPLEMENTAR  ██
@@ -81,13 +81,12 @@ elaborar_questao_completa:
       ADPFs, REs, temas, informativos ou notícias de tribunais como fundamento
       da questão.
     - Criar o texto de apoio a partir de uma decisão judicial encontrada na web
-      se essa decisão não for o documento principal retornado pelo RAG.
+      que não esteja no material pesquisado.
     - Introduzir número de processo, tribunal, relator, tese ou fundamento
-      jurídico que não esteja no documento principal recuperado na base vetorial.
+      jurídico que não esteja no material pesquisado.
 
     Se a pesquisa web trouxer decisão judicial ou notícia de tribunal, ignore-a
-    como base jurídica. A base jurídica da pergunta continua sendo exclusivamente
-    o documento principal do RAG.
+    como base jurídica. A base jurídica da pergunta é o material pesquisado.
     
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  ETAPA 2: CRIAÇÃO DO TEXTO DE APOIO (SEM RESPOSTAS!)  ██
@@ -118,7 +117,7 @@ elaborar_questao_completa:
        ✅ Conduta das partes envolvidas — o que FIZERAM, não o que ALEGARAM
        ✅ O PEDIDO formulado, se houver ação judicial ("pediu indenização",
           "requereu a anulação"): o pedido é fato
-       ✅ Contexto suficiente para explorar o documento-base sem criar outro regime jurídico
+       ✅ Contexto suficiente para explorar o material pesquisado sem criar outro regime jurídico
        ✅ Personagens com nomes, profissões e relações entre si
        ✅ Desdobramentos FÁTICOS da situação (início, desenvolvimento, consequência
           fática), somente quando permanecerem dentro do tema recuperado. A
@@ -152,7 +151,7 @@ elaborar_questao_completa:
        ❌ Fatos acessórios que puxem outro regime jurídico não recuperado
           (ex.: terceirização, fiscalização contratual, direito de regresso,
           responsabilidade estatal, controle concentrado, emendas constitucionais,
-          dispositivos legais ou precedentes não presentes no documento principal)
+          dispositivos legais ou precedentes não presentes no material)
        ❌ Termos técnicos internos como: "RAG", "busca RAG", "base vetorial",
           "documentos retornados", "embedding", "LLM", "agente", "crew"
           — o texto deve parecer escrito por um professor humano
@@ -169,10 +168,10 @@ elaborar_questao_completa:
     
     ⚠️⚠️⚠️ REGRA CRÍTICA: DIVERSIDADE ENTRE PERGUNTAS ⚠️⚠️⚠️
     As duas perguntas DEVEM exigir RACIOCÍNIOS DIFERENTES, ambos sustentados
-    pelo documento principal. Não importe outro regime jurídico para isso.
+    pelo material. Não importe outro regime jurídico para isso.
 
     Antes de escolher as perguntas, liste mentalmente os pontos DISTINTOS que o
-    documento principal enfrenta. Um julgado costuma ter vários: a questão de
+    material enfrenta sobre a controvérsia. Um julgado costuma ter vários: a questão de
     mérito; o que o Judiciário pode ou não fazer diante dela; o instrumento
     processual adequado; os efeitos da decisão; a distinção feita em relação a
     situação parecida; a exceção ou o requisito admitido. Atribua UM ponto a
@@ -190,17 +189,17 @@ elaborar_questao_completa:
     cada pergunta. Se as duas frases se apoiam no mesmo fundamento central, as
     perguntas são a mesma — REESCREVA a segunda sobre outro ponto da lista.
 
-    Se o documento enfrentar um único ponto, a segunda pergunta deve pedir uma
+    Se o material enfrentar um único ponto, a segunda pergunta deve pedir uma
     OPERAÇÃO DIFERENTE sobre ele (efeitos, limites, distinção de situação
-    vizinha mencionada no documento, instrumento cabível), e não repetir a
+    vizinha mencionada no material, instrumento cabível), e não repetir a
     análise com outras palavras.
     
     ⚠️⚠️⚠️ PERSPECTIVA DO ÓRGÃO PÚBLICO ⚠️⚠️⚠️
     Lembre-se: os candidatos buscam ingressar em órgãos públicos. Quando o
-    documento-base tratar de atuação estatal, ente público, Fazenda Pública ou
+    material pesquisado tratar de atuação estatal, ente público, Fazenda Pública ou
     defesa institucional, uma pergunta pode explorar essa perspectiva — desde
     que sobre um ponto que a outra pergunta NÃO cobre. Se esses
-    elementos NÃO aparecerem no documento-base, NÃO invente órgão público,
+    elementos NÃO aparecerem no material pesquisado, NÃO invente órgão público,
     defesa estatal, terceirização, fiscalização, regresso ou responsabilidade
     estatal para cumprir essa preferência.
     
@@ -214,7 +213,7 @@ elaborar_questao_completa:
        - Exemplo RUIM: "Analise se configura responsabilidade objetiva nos termos do art. 927..."
     
     b) **Segunda Pergunta (Nível Intermediário-Avançado):**
-       - Explore OUTRO ponto enfrentado pelo documento-base (ver TESTE DO GABARITO)
+       - Explore OUTRO ponto enfrentado pelo material pesquisado (ver TESTE DO GABARITO)
        - Teste capacidade de análise crítica dentro do recorte documental
        - Demande argumentação elaborada sem fontes externas
        - A perspectiva da defesa do órgão público é bem-vinda quando lastreada
@@ -229,7 +228,7 @@ elaborar_questao_completa:
     c) **Requisitos para AMBAS as Perguntas:**
        - Clareza e precisão técnica
        - Relação DIRETA e EXPLÍCITA com o texto de apoio
-       - Lastro direto no documento principal recuperado
+       - Lastro direto no material pesquisado
        - Use fatos/elementos mencionados no texto para contextualizar a pergunta
        - Permitam respostas elaboradas (não sim/não)
        - Entre 30-100 palavras cada
@@ -309,7 +308,7 @@ elaborar_questao_completa:
     - ✓ NENHUM artigo, súmula, tema ou tribunal mencionado
     - ✓ As 2 perguntas tratam de ASPECTOS DIFERENTES do caso (Teste 5 passou)
     - ✓ O texto de apoio não traz argumento jurídico de nenhuma das partes (Teste 4 passou)
-    - ✓ As 2 perguntas podem ser respondidas com o documento principal recuperado
+    - ✓ As 2 perguntas podem ser respondidas com o material pesquisado
     - ✓ A segunda pergunta não abre tema, regime ou defesa sem lastro documental
     - ✓ O texto de apoio não contém fatos acessórios que puxem outro regime jurídico
     - ✓ NENHUM termo técnico interno ("RAG", "base vetorial", "LLM", etc.) no texto

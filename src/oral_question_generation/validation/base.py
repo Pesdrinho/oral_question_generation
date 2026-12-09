@@ -53,7 +53,6 @@ class ContextoAvaliacao:
 
     referencias_rag: ReferenciasRAGCollection | None = None
     evidence_bundle: EvidenceBundle | None = None
-    documento_ancora_titulo: str | None = None
 
     # Contado à parte das referências porque uma consulta pode voltar vazia e
     # ainda assim ter acontecido — é a diferença entre "não buscamos" e "não
@@ -92,7 +91,6 @@ class ContextoAvaliacao:
         quesitos_especificos: list[Any] | None = None,
         referencias_rag: ReferenciasRAGCollection | None = None,
         evidence_bundle: EvidenceBundle | None = None,
-        documento_ancora_titulo: str | None = None,
         resultados_web: list[dict[str, Any]] | None = None,
         legislacao_consultada: list[dict[str, Any]] | None = None,
         jurisprudencia_recuperada: list[Any] | None = None,
@@ -106,7 +104,6 @@ class ContextoAvaliacao:
             quesitos_especificos=list(quesitos_especificos or []),
             referencias_rag=referencias_rag,
             evidence_bundle=evidence_bundle,
-            documento_ancora_titulo=documento_ancora_titulo,
             resultados_web=list(resultados_web or []),
             legislacao_consultada=list(legislacao_consultada or []),
             jurisprudencia_recuperada=list(jurisprudencia_recuperada or []),

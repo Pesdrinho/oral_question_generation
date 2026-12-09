@@ -129,8 +129,7 @@ class ReferenciasRAGCollection(BaseModel):
                 # A heurística por título só conhece as siglas comuns (REsp, ADI…):
                 # sem isto, um acórdão de classe menos usual — Carta Rogatória,
                 # Homologação de Decisão Estrangeira — virava "documento", saía
-                # das fontes jurisprudenciais e o validador acusava a âncora de
-                # ignorada justamente quando a resposta a seguia (prod, 27/11/2026).
+                # das fontes jurisprudenciais (prod, 27/11/2026).
                 tipo_documento = _SOURCE_TYPE_PARA_TIPO[metadata["source_type"]]
 
             referencia = ReferenciaRAG(

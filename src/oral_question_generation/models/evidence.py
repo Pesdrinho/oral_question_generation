@@ -20,7 +20,6 @@ invariantes são checados na construção, não em quem consome.
 from __future__ import annotations
 
 import hashlib
-import os
 import re
 from datetime import date, datetime
 from typing import Any, Literal
@@ -36,6 +35,8 @@ SourceType = Literal[
     "secondary",  # qualquer fonte não oficial
 ]
 
+# Etiqueta descritiva da origem. Não ordena nem pesa nada: todas as fontes
+# confiáveis entram no material com o mesmo peso.
 AuthorityLevel = Literal[
     "official_primary",  # inteiro teor obtido de fonte oficial
     "official_metadata",  # dado oficial, mas não é fundamento jurídico
@@ -50,26 +51,10 @@ VerificationStatus = Literal[
     "rejected",  # descartado
 ]
 
-# ADR-1 — política de evidência em dois níveis.
-#
-# `strict` exige que a âncora seja inteiro teor oficial verificado. É o destino.
-# `corpus_anchored` aceita um chunk da base vetorial como âncora, porque é o que
-# existe hoje: os chunks não têm URL oficial nem hash de origem. Aplicar `strict`
-# antes dos clientes oficiais (Fase 3) faria o pipeline não produzir nada.
-EvidencePolicy = Literal["corpus_anchored", "strict"]
-
-POLITICA_PADRAO: EvidencePolicy = "corpus_anchored"
-
 _JUDGMENT_TITLE = re.compile(
     r"^\s*(?:REsp|RE|AREsp|ADI|ADC|ADPF|ADO|HC|MS|AgInt|Rcl)\b",
     re.IGNORECASE,
 )
-
-
-def politica_vigente() -> EvidencePolicy:
-    """Lê `EVIDENCE_POLICY` do ambiente, caindo para o padrão quando ausente."""
-    valor = os.getenv("EVIDENCE_POLICY", POLITICA_PADRAO).strip().lower()
-    return valor if valor in ("corpus_anchored", "strict") else POLITICA_PADRAO  # type: ignore[return-value]
 
 
 def sha256_de(texto: str) -> str:
@@ -139,14 +124,6 @@ class EvidenceItem(BaseModel):
         return self
 
     @property
-    def e_fonte_primaria_verificada(self) -> bool:
-        """Serve de âncora sob a política `strict`."""
-        return (
-            self.authority_level == "official_primary"
-            and self.verification_status == "content_verified"
-        )
-
-    @property
     def e_julgado(self) -> bool:
         """Whether this evidence identifies a judgment, including legacy RAG chunks."""
         return self.source_type == "judgment" or bool(_JUDGMENT_TITLE.search(self.title or ""))
@@ -160,25 +137,21 @@ class EvidenceBundle(BaseModel):
     """
     Pacote de evidências congelado para uma geração.
 
-    Invariantes garantidos na construção:
+    Todos os itens entram no material da geração com o mesmo peso — não há item
+    principal nem ordem de autoridade. Invariantes garantidos na construção:
 
     - há pelo menos um item;
-    - `evidence_id` é único dentro do bundle;
-    - `anchor_evidence_id` aponta para um item existente;
-    - a âncora satisfaz a política vigente.
+    - `evidence_id` é único dentro do bundle.
     """
 
     bundle_id: str = Field(min_length=1)
     discipline: str = Field(min_length=1)
     research_query: str = ""
-    anchor_evidence_id: str = Field(min_length=1)
     items: list[EvidenceItem] = Field(min_length=1)
     rejected_items: list[EvidenceItem] = Field(default_factory=list)
 
     generated_at: datetime = Field(default_factory=datetime.now)
     research_model: str = ""
-    policy: EvidencePolicy = Field(default_factory=politica_vigente)
-    policy_version: str = "1.0"
 
     @model_validator(mode="after")
     def _validar_invariantes(self) -> EvidenceBundle:
@@ -186,48 +159,32 @@ class EvidenceBundle(BaseModel):
         duplicados = {i for i in ids if ids.count(i) > 1}
         if duplicados:
             raise ValueError(f"evidence_id duplicado no bundle: {sorted(duplicados)}")
-
-        if self.anchor_evidence_id not in ids:
-            raise ValueError(
-                f"anchor_evidence_id '{self.anchor_evidence_id}' não existe entre os itens: {ids}"
-            )
-
-        ancora = self.anchor
-        if self.policy == "strict" and not ancora.e_fonte_primaria_verificada:
-            raise ValueError(
-                "política 'strict' exige âncora com authority_level='official_primary' "
-                f"e verification_status='content_verified'; recebido "
-                f"authority_level={ancora.authority_level!r}, "
-                f"verification_status={ancora.verification_status!r}"
-            )
-
-        if not ancora.full_text.strip():
-            raise ValueError("o item-âncora não pode ter full_text vazio")
-
         return self
 
     @property
-    def anchor(self) -> EvidenceItem:
-        """O item-âncora. Garantido existir pelos invariantes."""
-        return next(i for i in self.items if i.evidence_id == self.anchor_evidence_id)
+    def itens_com_texto(self) -> list[EvidenceItem]:
+        """Itens que efetivamente entram no material da geração."""
+        return [i for i in self.items if i.full_text.strip()]
 
     @property
-    def tem_fonte_primaria_oficial(self) -> bool:
-        return any(i.authority_level == "official_primary" for i in self.items)
+    def julgados(self) -> list[EvidenceItem]:
+        return [i for i in self.items if i.e_julgado]
+
+    @property
+    def tem_julgado(self) -> bool:
+        return any(i.e_julgado for i in self.itens_com_texto)
 
     @property
     def palavras_totais(self) -> int:
         return sum(i.palavras for i in self.items)
 
-    def itens_por_nivel(self, nivel: AuthorityLevel) -> list[EvidenceItem]:
-        return [i for i in self.items if i.authority_level == nivel]
-
     def resumo_auditoria(self) -> str:
         linhas = [
-            f"📦 Bundle {self.bundle_id} | {self.discipline} | política={self.policy}",
-            f"   âncora: {self.anchor.evidence_id} ({self.anchor.authority_level}, "
-            f"{self.anchor.verification_status}, {self.anchor.palavras} palavras)",
+            f"📦 Bundle {self.bundle_id} | {self.discipline}",
             f"   {len(self.items)} item(ns), {self.palavras_totais} palavras, "
             f"{len(self.rejected_items)} rejeitado(s)",
         ]
+        linhas.extend(
+            f"   - {i.evidence_id} ({i.source_type}, {i.palavras} palavras)" for i in self.items
+        )
         return "\n".join(linhas)

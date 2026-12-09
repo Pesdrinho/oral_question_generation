@@ -94,17 +94,12 @@ class TestCitacaoLastreadaPorFonteOficial:
 
         assert resultado.nao_verificadas == 0
 
-    def test_ancora_normativa_pode_ser_complementada_por_um_julgado(self):
+    def test_norma_e_julgado_do_material_combinam_sem_flag(self):
         refs = _refs("RE 1212272. Tema 1.069. Liberdade religiosa.")
 
-        _, flags = validar_citacoes(
-            "Segundo o RE 1212272 e o Tema 1.069.",
-            refs,
-            documento_ancora_titulo="Constituição Federal — art. 5º, VI",
-            documento_ancora_e_jurisprudencia=False,
-        )
+        _, flags = validar_citacoes("Segundo o RE 1212272 e o Tema 1.069.", refs)
 
-        assert not any(flag.codigo.value == "no_anchor_respected" for flag in flags.flags)
+        assert flags.total == 0
 
     def test_informativo_abreviado_no_corpus_lastreia(self):
         """O caso exato que reprovou questão boa em produção."""
