@@ -546,7 +546,6 @@ class TestGateNormaRevogada:
     def test_artigo_revogado_reprova(self):
         gate = gate_revoked_law_use(
             self._ctx([{"norma": "Lei 8.112/1990", "artigo": "230", "revogado": True}]),
-            "corpus_anchored",
         )
         assert gate.passed is False
         assert "art. 230" in gate.reason
@@ -564,20 +563,17 @@ class TestGateNormaRevogada:
                     }
                 ]
             ),
-            "corpus_anchored",
         )
         assert gate.passed is True
 
     def test_segue_nao_bloqueante_enquanto_calibra(self):
         """Como o score em shadow: observa-se a taxa real antes de barrar."""
-        gate = gate_revoked_law_use(
-            self._ctx([{"norma": "L", "artigo": "1", "revogado": True}]), "corpus_anchored"
-        )
+        gate = gate_revoked_law_use(self._ctx([{"norma": "L", "artigo": "1", "revogado": True}]))
         assert gate.blocking is False
 
     def test_sem_consulta_aprova_mas_diz_por_que(self):
         """Aprovar por falta de dado não pode parecer aprovação por mérito."""
-        gate = gate_revoked_law_use(self._ctx([]), "corpus_anchored")
+        gate = gate_revoked_law_use(self._ctx([]))
         assert gate.passed is True
         assert "nenhuma consulta" in gate.reason
 
@@ -658,15 +654,10 @@ class TestLeiOficialLastreiaCitacao:
         assert citacao.verificada is False
 
     def test_lei_nao_conta_como_fonte_jurisprudencial(self):
-        """
-        Se contasse, `mixed_judgments` acusaria mistura de julgados por causa
-        de uma lei — reprovação inteiramente artificial.
-        """
         resultado = verificar_citacoes(
             "A Lei nº 9.868/1999 dispõe.", self._rag_vazio(), [self.LEI_9868]
         )
         assert resultado.fontes_jurisprudenciais_usadas == set()
-        assert resultado.mistura_fontes is False
 
     def test_sem_legislacao_o_comportamento_e_o_de_antes(self):
         resultado = verificar_citacoes("Aplica-se a Lei nº 9.868/1999.", self._rag_vazio())
@@ -680,4 +671,4 @@ class TestLeiOficialLastreiaCitacao:
             referencias_rag=ReferenciasRAGCollection(),
             legislacao_consultada=[self.LEI_9868],
         )
-        assert gate_unsupported_legal_citation(ctx, "corpus_anchored").passed is True
+        assert gate_unsupported_legal_citation(ctx).passed is True

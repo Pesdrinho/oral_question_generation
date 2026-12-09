@@ -210,12 +210,10 @@ class TestSTJOpenData:
         await cliente_stj.fechar()
 
     def test_espelho_vira_fonte_primaria_verificada(self):
-        """É o que torna EVIDENCE_POLICY=strict alcançável."""
         item = espelho_para_evidencia(ESPELHOS[0], "Direito Administrativo")
 
         assert item.authority_level == "official_primary"
         assert item.verification_status == "content_verified"
-        assert item.e_fonte_primaria_verificada is True
 
     def test_espelho_preserva_rastreabilidade(self):
         item = espelho_para_evidencia(ESPELHOS[0])

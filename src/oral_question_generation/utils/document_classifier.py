@@ -132,13 +132,12 @@ def extrair_ano_de_secao(secao_documento: str | None) -> int | None:
     return int(match.group())
 
 
-def identificador_ancora(metadata: dict[str, Any]) -> str:
+def identificador_fonte(metadata: dict[str, Any]) -> str:
     """
     Retorna a chave canônica que identifica a fonte de um chunk.
 
-    Usada para agrupar chunks da mesma fonte e para filtrar buscas
-    subsequentes pelo documento-âncora — é ela que dá sentido à regra de
-    fonte única.
+    Usada como `evidence_id` dos chunks do corpus: agrupa os trechos da mesma
+    fonte (o mesmo julgado ou norma) num item do material.
 
     Ordem de fallback, da granularidade mais fina para a mais grossa:
 
@@ -150,8 +149,8 @@ def identificador_ancora(metadata: dict[str, Any]) -> str:
     5. `source_file` / `source` — o caminho completo do arquivo.
 
     `source` vinha antes de `document_name` e, como é o caminho absoluto do
-    `.md`, vencia sempre: a âncora acabava sendo um relatório de extração
-    inteiro, com dezenas de julgados sem relação passando pelo mesmo filtro.
+    `.md`, vencia sempre: o item acabava sendo um relatório de extração
+    inteiro, com dezenas de julgados sem relação sob o mesmo identificador.
     """
     for campo in (
         "referencia",
@@ -166,8 +165,3 @@ def identificador_ancora(metadata: dict[str, Any]) -> str:
             return valor
 
     return "documento_desconhecido"
-
-
-def mesma_ancora(metadata_a: dict[str, Any], metadata_b: dict[str, Any]) -> bool:
-    """Verifica se dois chunks pertencem ao mesmo documento-âncora."""
-    return identificador_ancora(metadata_a) == identificador_ancora(metadata_b)

@@ -24,8 +24,8 @@ class InaceitabilidadeCodigo(str, Enum):
     """Códigos padronizados de falha jurídica."""
 
     MULTI_SOURCE_MIX = "multi_source_mix"
-    """A questão cita mais de um julgado/lei/doutrina como base, sem
-    delimitação clara. Viola o princípio da fonte única."""
+    """Legado: não é mais emitido. Combinar fontes do material é permitido;
+    o valor fica para desserializar questões antigas."""
 
     UNVERIFIED_CITATION = "unverified_citation"
     """Citação (art./Súmula/Tema/Informativo) aparece no padrão de
@@ -52,8 +52,8 @@ class InaceitabilidadeCodigo(str, Enum):
     'burro' do conteúdo recuperado."""
 
     NO_ANCHOR_RESPECTED = "no_anchor_respected"
-    """A resposta não está ancorada no documento principal selecionado,
-    contradizendo a estratégia de fonte única."""
+    """Legado: não é mais emitido (não há documento principal). O valor fica
+    para desserializar questões antigas."""
 
     RAG_NOT_USED = "rag_not_used"
     """A geração foi concluída sem nenhuma chamada RAG. A questão foi
@@ -62,7 +62,7 @@ class InaceitabilidadeCodigo(str, Enum):
 
     DOCUMENT_SCOPE_EXTRAPOLATION = "document_scope_extrapolation"
     """Pergunta, resposta ou quesito exige tema, regime, precedente ou
-    fundamento que não aparece no documento-âncora recuperado."""
+    fundamento que não aparece no material recuperado."""
 
 
 class Severidade(str, Enum):

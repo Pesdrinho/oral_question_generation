@@ -22,7 +22,6 @@ from src.oral_question_generation.research.evidence_builder import (
     bundle_tem_lastro_suficiente,
     chunk_para_evidencia,
     construir_bundle,
-    escolher_ancora,
 )
 from src.oral_question_generation.research.jurisprudence_ranking import (
     planejar_consultas,
@@ -153,66 +152,43 @@ class TestVerificador:
 
 
 @pytest.mark.unit
-class TestEscolhaDaAncora:
-    def test_prefere_oficial_verificada_a_corpus(self):
-        escolhida = escolher_ancora(
-            [corpus(), oficial(verification_status="content_verified")], "corpus_anchored"
-        )
-        assert escolhida.evidence_id == "STJ:1"
+class TestConstrucaoDoBundle:
+    def test_bundle_valido(self):
+        b = construir_bundle([oficial(), corpus()], discipline="Direito Administrativo")
+        assert [i.evidence_id for i in b.items] == ["STJ:1", "CORPUS:REsp 1"]
+        assert b.discipline == "Direito Administrativo"
 
-    def test_desempata_por_volume_de_texto(self):
-        curto = corpus("CORPUS:a", "palavra " * 30)
-        longo = corpus("CORPUS:b", "palavra " * 300)
-        assert escolher_ancora([curto, longo], "corpus_anchored").evidence_id == "CORPUS:b"
+    def test_todos_os_itens_com_texto_entram_sem_ordem_de_autoridade(self):
+        """O corpus vem antes do oficial e continua antes: não há reordenação."""
+        b = construir_bundle([corpus(), oficial()], discipline="Direito Administrativo")
+        assert [i.evidence_id for i in b.items] == ["CORPUS:REsp 1", "STJ:1"]
 
-    def test_prefere_similaridade_rag_ao_volume(self):
-        aderente = corpus("CORPUS:tema", "palavra " * 30).model_copy(
-            update={"metadata": {"similarity": 0.91}}
-        )
-        maior_mas_distante = corpus("CORPUS:distante", "palavra " * 300).model_copy(
-            update={"metadata": {"similarity": 0.55}}
-        )
-
-        escolhida = escolher_ancora([maior_mas_distante, aderente], "corpus_anchored")
-
-        assert escolhida.evidence_id == "CORPUS:tema"
-
-    def test_metadado_processual_nao_ancora(self):
+    def test_metadado_processual_e_item_sem_texto_ficam_fora(self):
         meta = EvidenceItem(
             evidence_id="DATAJUD:1",
             source_type="process_metadata",
             authority_level="official_metadata",
-            verification_status="identity_verified",
-            full_text=TEXTO_LONGO * 5,
+            verification_status="retrieved",
+            full_text=TEXTO_LONGO,
         )
-        assert escolher_ancora([meta, corpus()], "corpus_anchored").evidence_id == "CORPUS:REsp 1"
-
-    def test_strict_exige_oficial_verificada(self):
-        with pytest.raises(EvidenceBuilderError, match="strict"):
-            escolher_ancora([corpus()], "strict")
-
-    def test_strict_aceita_oficial_verificada(self):
-        item = oficial(verification_status="content_verified")
-        assert escolher_ancora([item, corpus()], "strict").evidence_id == "STJ:1"
-
-    def test_sem_texto_nenhum_nao_ha_ancora(self):
         vazio = EvidenceItem(
-            evidence_id="x",
+            evidence_id="X",
             source_type="secondary",
             authority_level="secondary",
             verification_status="discovered",
         )
-        with pytest.raises(EvidenceBuilderError, match="nenhum item com texto"):
-            escolher_ancora([vazio], "corpus_anchored")
+        b = construir_bundle([meta, vazio, corpus()], discipline="Direito Civil")
+        assert [i.evidence_id for i in b.items] == ["CORPUS:REsp 1"]
 
-
-@pytest.mark.unit
-class TestConstrucaoDoBundle:
-    def test_bundle_valido(self):
-        b = construir_bundle([oficial(), corpus()], discipline="Direito Administrativo")
-        assert b.anchor.evidence_id == "STJ:1"
-        assert len(b.items) == 2
-        assert b.discipline == "Direito Administrativo"
+    def test_sem_item_com_texto_falha(self):
+        vazio = EvidenceItem(
+            evidence_id="X",
+            source_type="secondary",
+            authority_level="secondary",
+            verification_status="discovered",
+        )
+        with pytest.raises(EvidenceBuilderError):
+            construir_bundle([vazio], discipline="Direito Civil")
 
     def test_sem_itens_falha(self):
         with pytest.raises(EvidenceBuilderError, match="nenhuma evidência"):
@@ -231,11 +207,10 @@ class TestConstrucaoDoBundle:
             discipline="Direito Civil",
         )
         assert len(b.items) == 2
-        assert b.tem_fonte_primaria_oficial is True
 
     def test_verificacao_promove_os_itens(self):
         b = construir_bundle([oficial()], discipline="Direito Civil")
-        assert b.anchor.verification_status == "content_verified"
+        assert b.items[0].verification_status == "content_verified"
 
     def test_lastro_insuficiente_e_detectado(self):
         b = construir_bundle(
@@ -265,7 +240,6 @@ class TestChunkParaEvidencia:
         )
         assert item.authority_level == "secondary"
         assert item.verification_status == "retrieved"
-        assert item.e_fonte_primaria_verificada is False
 
     def test_usa_referencia_como_identidade(self):
         item = chunk_para_evidencia(
@@ -520,7 +494,6 @@ class TestOrquestrador:
             senado=senado or FonteFalsa(),
             jurisprudencias=jurisprudencias or FonteFalsa(),
             datajud=datajud or FonteFalsa(),
-            politica="corpus_anchored",
         )
 
     async def test_reune_material_das_fontes(self):
@@ -530,7 +503,7 @@ class TestOrquestrador:
         assert rel.tem_material is True
         assert rel.palavras > 0
 
-    async def test_preserva_consulta_completa_e_seleciona_um_de_dez(self):
+    async def test_preserva_consulta_completa_e_inclui_todos_os_relevantes(self):
         candidatos = [
             EvidenceItem(
                 evidence_id=f"JURISAI:STJ:{i}",
@@ -563,14 +536,12 @@ class TestOrquestrador:
         assert busca_args[0] == "Poder Constituinte Derivado Reforma Previdência"
         assert busca_kwargs["limite"] == 10
         assert busca_kwargs["tribunal"] == "stf"
-        assert len(jurisprudencias.consultas) == 4  # uma busca + três lookups
-        principais = [
-            i for i in rel.jurisprudencia if i.metadata.get("papel_no_bundle") != "complementar"
-        ]
-        assert len(principais) == 1
-        assert principais[0].process_number == "7"
-        # Até duas ementas do mesmo ranking seguem como apoio, sem custo extra.
-        assert len(rel.jurisprudencia_complementar) <= 2
+        # Todos os relevantes entram, até o teto, sem item principal.
+        incluidos = [i.process_number for i in rel.jurisprudencia]
+        assert "7" in incluidos
+        assert len(incluidos) <= ResearchOrchestrator.MAX_JULGADOS
+        assert all("papel_no_bundle" not in i.metadata for i in rel.jurisprudencia)
+        assert rel.jurisprudencias_ai_tentativas[-1]["status"] == "incluidos"
 
     async def test_relaxa_consulta_vazia_e_audita_cada_tentativa(self):
         original = (
@@ -609,7 +580,7 @@ class TestOrquestrador:
         assert all(c[1]["tribunal"] == "stf" for c in buscas)
         assert [t["status"] for t in rel.jurisprudencias_ai_tentativas] == [
             "api_vazia",
-            "selecionada",
+            "incluidos",
         ]
         assert rel.jurisprudencias_ai_erro == ""
         assert rel.jurisprudencia[0].process_number == "ADO 1"
@@ -636,7 +607,7 @@ class TestOrquestrador:
 
         buscas = [c for c in jurisprudencias.consultas if "limite" in c[1]]
         assert len(buscas) == 1
-        assert rel.jurisprudencias_ai_tentativas[0]["status"] == "selecionada"
+        assert rel.jurisprudencias_ai_tentativas[0]["status"] == "incluidos"
 
     async def test_distingue_api_vazia_de_descarte_pelo_ranking(self):
         desconexo = EvidenceItem(
@@ -802,8 +773,7 @@ class TestOrquestrador:
             discipline="Direito Civil",
         )
 
-        assert len(rel.jurisprudencia) == 1
-        assert rel.jurisprudencia[0].evidence_id == "STJ:123:456"
+        assert {i.evidence_id for i in rel.jurisprudencia} == {"STJ:123:456"}
         assert "inteiro teor oficial" in rel.jurisprudencia[0].full_text
 
     async def test_fonte_vazia_e_falha_sao_registradas_separadamente(self):
@@ -850,7 +820,7 @@ class TestOrquestrador:
         orq = self._orq(stj=FonteFalsa(resultado=[oficial()]))
         bundle, rel = await orq.montar_bundle("x", discipline="Direito Administrativo")
 
-        assert bundle.anchor.evidence_id == "STJ:1"
+        assert [i.evidence_id for i in bundle.items] == ["STJ:1"]
         assert bundle.discipline == "Direito Administrativo"
         assert rel.tem_material
 

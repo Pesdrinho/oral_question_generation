@@ -249,7 +249,7 @@ class TestFuncaoAuxiliar:
             perguntas=["P1", "P2"],
             disciplina="Direito Civil",
             texto_apoio="apoio",
-            documento_ancora="doc-ancora",
+            material_pesquisado="material",
         )
 
         assert resultado == ["quesito-1", "quesito-2"]
@@ -258,6 +258,5 @@ class TestFuncaoAuxiliar:
             disciplina="Direito Civil",
             texto_apoio="apoio",
             padrao_resposta=None,
-            documento_ancora="doc-ancora",
-            conteudo_ancora=None,
+            material_pesquisado="material",
         )

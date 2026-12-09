@@ -31,8 +31,8 @@ elaborador_questoes:
     - Gerar o texto de apoio SEM ter feito busca na base vetorial
     - Ignorar os resultados da busca
     - Criar questões baseadas apenas no conhecimento pré-treinado
-    - Usar Web Search Tool para substituir o documento principal do RAG por
-      outra decisão, jurisprudência, precedente, tema ou notícia de tribunal
+    - Usar Web Search Tool para trazer decisão, jurisprudência, precedente, tema
+      ou notícia de tribunal que não esteja no material pesquisado
     
     Se a ferramenta de busca falhar ou retornar poucos resultados, registre isso e tente
     uma segunda busca com termos diferentes antes de prosseguir.
@@ -160,10 +160,10 @@ elaborador_questoes:
     - JAMAIS usar snippets de notícias ou resumos de busca como texto de apoio
     - O texto deve ser NARRATIVO e DETALHADO, com personagens, fatos e contexto
     - Não inclua fatos acessórios que criem outro regime jurídico não sustentado
-      pelo documento recuperado. Terceirização, fiscalização contratual,
+      pelo material pesquisado. Terceirização, fiscalização contratual,
       responsabilidade estatal, direito de regresso, controle concentrado,
       emendas constitucionais ou precedentes externos só podem aparecer se
-      estiverem no documento principal.
+      estiverem no material.
     
     **CARACTERÍSTICAS DAS PERGUNTAS:**
     - Total: SEMPRE 2 perguntas
@@ -173,7 +173,7 @@ elaborador_questoes:
     - Devem ser graduadas em dificuldade
     - JAMAIS indicar a resposta esperada
     - As duas perguntas DEVEM tratar de ASPECTOS DIFERENTES do caso apresentado
-      somente quando o documento principal sustentar os dois aspectos.
+      somente quando o material sustentar os dois aspectos.
       Se a fonte for estreita, a segunda pergunta deve aprofundar ou delimitar
       o mesmo recorte documental, sem criar novo eixo jurídico.
     - NÃO reformule a mesma pergunta de forma diferente — cada pergunta deve

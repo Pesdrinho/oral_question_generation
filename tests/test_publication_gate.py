@@ -40,7 +40,6 @@ from src.oral_question_generation.validation.publication_gate import (
     avaliar_gates,
     gate_invalid_question_count,
     gate_invalid_structured_output,
-    gate_mixed_judgments,
     gate_personal_data_not_anonymized,
     gate_probable_duplicate,
     gate_question_out_of_scope,
@@ -82,7 +81,6 @@ def contexto(**over) -> ContextoAvaliacao:
         "perguntas": list(PERGUNTAS_VALIDAS),
         "padrao_resposta": padrao_resposta_valido(),
         "referencias_rag": referencias(),
-        "documento_ancora_titulo": "REsp 1.071.741",
     }
     dados.update(over)
     return ContextoAvaliacao(**dados)
@@ -101,7 +99,6 @@ def bundle_oficial() -> EvidenceBundle:
     return EvidenceBundle(
         bundle_id="b1",
         discipline="Direito Administrativo",
-        anchor_evidence_id="STJ:1",
         items=[item],
     )
 
@@ -109,16 +106,11 @@ def bundle_oficial() -> EvidenceBundle:
 @pytest.mark.unit
 class TestConjuntoDeGates:
     def test_todos_os_gates_do_plano_estao_registrados(self):
-        ids = {g(contexto(), "corpus_anchored").gate_id for g in GATES}
+        ids = {g(contexto()).gate_id for g in GATES}
         esperados = {
             "evidence_bundle_missing",
-            "official_primary_source_missing",
-            "anchor_missing",
-            "anchor_not_verified",
             "unsupported_legal_citation",
             "unsupported_material_claim",
-            "evidence_contradiction",
-            "mixed_judgments",
             "question_out_of_scope",
             "second_question_scope_drift",
             "simulated_web_result",
@@ -131,11 +123,23 @@ class TestConjuntoDeGates:
         }
         assert esperados <= ids, f"gates faltando: {esperados - ids}"
 
+    def test_nao_ha_gate_de_ancora_nem_de_prioridade_entre_fontes(self):
+        """Todas as fontes têm o mesmo peso: combinar julgados não é defeito."""
+        ids = {g(contexto()).gate_id for g in GATES}
+        removidos = {
+            "anchor_missing",
+            "anchor_not_verified",
+            "official_primary_source_missing",
+            "mixed_judgments",
+            "evidence_contradiction",
+        }
+        assert not (removidos & ids)
+
     def test_gate_que_explode_reprova_em_vez_de_aprovar(self):
         """Falha de gate não pode virar aprovação silenciosa."""
         ctx = contexto()
         with patch(
-            "src.oral_question_generation.validation.publication_gate.gate_anchor_missing",
+            "src.oral_question_generation.validation.publication_gate.gate_evidence_bundle_missing",
             side_effect=RuntimeError("boom"),
         ):
             # A tupla GATES já capturou a função original; reavalia direto.
@@ -159,23 +163,21 @@ class TestConjuntoDeGates:
 @pytest.mark.unit
 class TestGatesDeEstrutura:
     def test_numero_de_perguntas(self):
-        assert gate_invalid_question_count(contexto(), "corpus_anchored").passed is True
+        assert gate_invalid_question_count(contexto()).passed is True
 
         uma = contexto(perguntas=[PERGUNTAS_VALIDAS[0]])
-        r = gate_invalid_question_count(uma, "corpus_anchored")
+        r = gate_invalid_question_count(uma)
         assert r.passed is False
         assert "1 pergunta" in r.reason
 
     def test_campos_essenciais_vazios(self):
         vazio = contexto(padrao_resposta="")
-        r = gate_invalid_structured_output(vazio, "corpus_anchored")
+        r = gate_invalid_structured_output(vazio)
         assert r.passed is False
         assert "padrao_resposta" in r.reason
 
     def test_pergunta_em_branco_e_detectada(self):
-        r = gate_invalid_structured_output(
-            contexto(perguntas=[PERGUNTAS_VALIDAS[0], "   "]), "corpus_anchored"
-        )
+        r = gate_invalid_structured_output(contexto(perguntas=[PERGUNTAS_VALIDAS[0], "   "]))
         assert r.passed is False
 
 
@@ -193,73 +195,67 @@ class TestGatesDeConteudo:
     def test_dado_pessoal_bloqueia(self, dado):
         """Caso real serve de inspiração, mas precisa ser anonimizado."""
         r = gate_personal_data_not_anonymized(
-            contexto(texto_apoio=texto_apoio_valido() + " " + dado), "corpus_anchored"
+            contexto(texto_apoio=texto_apoio_valido() + " " + dado)
         )
         assert r.passed is False
         assert r.evidence
 
     def test_texto_anonimizado_passa(self):
-        assert gate_personal_data_not_anonymized(contexto(), "corpus_anchored").passed is True
+        assert gate_personal_data_not_anonymized(contexto()).passed is True
 
     def test_marca_de_simulacao_bloqueia(self):
         """Rede contra o retorno da fabricação removida na Fase 1."""
         ctx = contexto(padrao_resposta=padrao_resposta_valido() + " Este é um resultado simulado.")
-        r = gate_simulated_web_result(ctx, "corpus_anchored")
+        r = gate_simulated_web_result(ctx)
         assert r.passed is False
 
     def test_marca_de_simulacao_no_resultado_web_bloqueia(self):
         ctx = contexto(resultados_web=[{"content": "Resultado simulado para fins de teste."}])
-        assert gate_simulated_web_result(ctx, "corpus_anchored").passed is False
+        assert gate_simulated_web_result(ctx).passed is False
 
     def test_pergunta_sem_relacao_com_enunciado(self):
         ctx = contexto(perguntas=[PERGUNTAS_VALIDAS[0], "Zzz qqq xxx yyy www vvv uuu ttt sss rrr?"])
-        r = gate_question_out_of_scope(ctx, "corpus_anchored")
+        r = gate_question_out_of_scope(ctx)
         assert r.passed is False
 
     def test_segunda_pergunta_que_muda_de_assunto(self):
         ctx = contexto(perguntas=[PERGUNTAS_VALIDAS[0], "Zzz qqq xxx yyy www vvv uuu ttt sss rrr?"])
-        assert gate_second_question_scope_drift(ctx, "corpus_anchored").passed is False
+        assert gate_second_question_scope_drift(ctx).passed is False
 
     def test_perguntas_coerentes_passam(self):
         ctx = contexto()
-        assert gate_question_out_of_scope(ctx, "corpus_anchored").passed is True
-        assert gate_second_question_scope_drift(ctx, "corpus_anchored").passed is True
+        assert gate_question_out_of_scope(ctx).passed is True
+        assert gate_second_question_scope_drift(ctx).passed is True
 
 
 @pytest.mark.unit
 class TestGatesDeLastro:
     def test_resposta_substancial_sem_evidencia_bloqueia(self):
         ctx = contexto(referencias_rag=None, evidence_bundle=None)
-        r = gate_unsupported_material_claim(ctx, "corpus_anchored")
+        r = gate_unsupported_material_claim(ctx)
         assert r.passed is False
         assert "conhecimento pré-treinado" in r.reason
 
     def test_resposta_curta_sem_evidencia_nao_bloqueia(self):
         """Sem afirmação material, não há o que sustentar."""
         ctx = contexto(referencias_rag=None, padrao_resposta="Resposta breve.")
-        assert gate_unsupported_material_claim(ctx, "corpus_anchored").passed is True
+        assert gate_unsupported_material_claim(ctx).passed is True
 
     def test_com_evidencia_passa(self):
-        assert gate_unsupported_material_claim(contexto(), "corpus_anchored").passed is True
+        assert gate_unsupported_material_claim(contexto()).passed is True
 
-    def test_politica_strict_exige_fonte_oficial(self):
-        """ADR-1: sob corpus_anchored é aviso; sob strict, bloqueia."""
-        ctx = contexto()
-        gates_relaxado = {g.gate_id: g for g in avaliar_gates(ctx, politica="corpus_anchored")}
-        gates_estrito = {g.gate_id: g for g in avaliar_gates(ctx, politica="strict")}
-
-        assert gates_relaxado["official_primary_source_missing"].bloqueia is False
-        assert gates_estrito["official_primary_source_missing"].bloqueia is True
-
-    def test_bundle_oficial_satisfaz_a_politica_strict(self):
+    def test_bundle_satisfaz_o_gate_de_material(self):
         ctx = contexto(evidence_bundle=bundle_oficial())
-        gates = {g.gate_id: g for g in avaliar_gates(ctx, politica="strict")}
-
-        assert gates["official_primary_source_missing"].passed is True
-        assert gates["anchor_not_verified"].passed is True
+        gates = {g.gate_id: g for g in avaliar_gates(ctx)}
         assert gates["evidence_bundle_missing"].passed is True
 
-    def test_mistura_de_julgados(self):
+    def test_sem_material_e_aviso_nao_bloqueio(self):
+        ctx = contexto(referencias_rag=None, evidence_bundle=None)
+        gates = {g.gate_id: g for g in avaliar_gates(ctx)}
+        assert gates["evidence_bundle_missing"].passed is False
+        assert gates["evidence_bundle_missing"].bloqueia is False
+
+    def test_citar_dois_julgados_do_material_nao_reprova(self):
         col = ReferenciasRAGCollection()
         for ref in ("REsp 1.111.111", "REsp 2.222.222"):
             col.adicionar_resultados(
@@ -276,23 +272,24 @@ class TestGatesDeLastro:
             referencias_rag=col,
             padrao_resposta="Conforme o REsp 1.111.111 e também o REsp 2.222.222, aplica-se a tese.",
         )
-        assert isinstance(gate_mixed_judgments(ctx, "corpus_anchored"), GateResult)
+        gates = {g.gate_id: g for g in avaliar_gates(ctx)}
+        assert gates["unsupported_legal_citation"].passed is True
 
 
 @pytest.mark.unit
 class TestGateDeDuplicacao:
     def test_sem_similaridade_calculada_nao_bloqueia(self):
-        assert gate_probable_duplicate(contexto(), "corpus_anchored").passed is True
+        assert gate_probable_duplicate(contexto()).passed is True
 
     def test_similaridade_acima_do_limiar_bloqueia(self):
         ctx = contexto(similaridade_maxima=0.97, referencia_mais_proxima="ref-1")
-        r = gate_probable_duplicate(ctx, "corpus_anchored")
+        r = gate_probable_duplicate(ctx)
         assert r.passed is False
         assert "97%" in r.reason
 
     def test_similaridade_abaixo_do_limiar_passa(self):
         ctx = contexto(similaridade_maxima=0.80)
-        assert gate_probable_duplicate(ctx, "corpus_anchored").passed is True
+        assert gate_probable_duplicate(ctx).passed is True
 
 
 @pytest.mark.unit

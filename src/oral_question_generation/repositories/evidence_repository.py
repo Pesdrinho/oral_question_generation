@@ -55,11 +55,12 @@ class EvidenceRepository(SupabaseRepository):
             "bundle_id": bundle.bundle_id,
             "discipline": bundle.discipline,
             "research_query": bundle.research_query,
-            "anchor_evidence_id": bundle.anchor_evidence_id,
+            # Colunas legadas (migration 0004): o bundle não elege âncora nem
+            # segue política; ficam nulas nos bundles novos.
+            "anchor_evidence_id": None,
             "generated_at": bundle.generated_at.isoformat(),
             "research_model": bundle.research_model,
-            "policy": bundle.policy,
-            "policy_version": bundle.policy_version,
+            "policy": None,
             "question_id": question_id,
         }
         linhas_itens = [_item_para_linha(i, bundle.bundle_id, False) for i in bundle.items] + [
@@ -99,13 +100,10 @@ class EvidenceRepository(SupabaseRepository):
             bundle_id=linha["bundle_id"],
             discipline=linha["discipline"],
             research_query=linha.get("research_query", ""),
-            anchor_evidence_id=linha["anchor_evidence_id"],
             items=ativos,
             rejected_items=rejeitados,
             generated_at=linha["generated_at"],
             research_model=linha.get("research_model", ""),
-            policy=linha.get("policy", "corpus_anchored"),
-            policy_version=linha.get("policy_version", "1.0"),
         )
 
     async def buscar_por_hash(self, sha256: str) -> list[dict[str, Any]]:

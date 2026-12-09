@@ -26,6 +26,7 @@ from .research.evidence_builder import (
     construir_bundle,
 )
 from .research.judgment_coherence import assess_judgment_coherence
+from .research.material import renderizar_material
 from .research.sources.senado_legis import extrair_citacoes
 from .tools.legal_sources_tools import consultar_legislacao, executar_async
 from .tools.supabase_vector_tool import SupabaseVectorTool
@@ -57,7 +58,10 @@ _STOP_WORDS = {
 # que o acórdão e o texto oficial da norma já estavam recuperados. O que ele
 # ainda faz, quando existe, é complementar: sugerir citações a verificar no
 # Senado e enriquecer o bundle.
-CHECAGENS_INFORMATIVAS = frozenset({"rag_filtered_by_discipline"})
+#
+# `jurisprudence_found` também só informa: não há prioridade entre fontes, e
+# normas oficiais e corpus sustentam a questão mesmo sem acórdão.
+CHECAGENS_INFORMATIVAS = frozenset({"rag_filtered_by_discipline", "jurisprudence_found"})
 
 
 class ContextNotReadyError(RuntimeError):
@@ -71,26 +75,6 @@ class ContextNotReadyError(RuntimeError):
     def _mensagem(context: GenerationContext) -> str:
         reasons = "; ".join(context.readiness.reasons) or "contexto sem lastro suficiente"
         return f"contexto '{context.context_id}' bloqueado: {reasons}"
-
-
-class JurisprudenciaNaoEncontradaError(ContextNotReadyError):
-    """
-    Nenhum julgado utilizável para a matéria e o tema pesquisados.
-
-    Erro próprio porque é a única ausência que realmente impede gerar: a
-    questão nasce do acórdão, e as normas citadas nele são buscadas em fonte
-    oficial. Sem julgado não há do que partir — enquanto a ausência de
-    lastro no corpus vetorial apenas retira um complemento.
-    """
-
-    @staticmethod
-    def _mensagem(context: GenerationContext) -> str:
-        detalhe = "; ".join(context.readiness.reasons)
-        return (
-            "Jurisprudência não encontrada para "
-            f"'{context.research_query}' (matéria: {context.discipline})"
-            f"{f': {detalhe}' if detalhe else ''}"
-        )
 
 
 def _normalize(value: str) -> str:
@@ -207,10 +191,9 @@ MAX_NORMAS_DOS_JULGADOS = 3
 
 
 def _citations_from_judgments(judgments: list[EvidenceItem]) -> list[Any]:
-    """Citações identificáveis na âncora primeiro, depois nos complementares."""
-    ordenados = sorted(judgments, key=lambda i: i.metadata.get("papel_no_bundle") == "complementar")
+    """Citações identificáveis nos julgados aceitos, na ordem de recuperação."""
     unique: dict[tuple[str, str, str, str], Any] = {}
-    for item in ordenados:
+    for item in judgments:
         for citation in extrair_citacoes(item.full_text, limite=MAX_NORMAS_DOS_JULGADOS):
             if not citation.identificavel:
                 continue
@@ -359,12 +342,6 @@ def _legislation_evidence(
             "revogado": data.get("revogado", False),
             "fonte": "senado+planalto",
             "relevance_basis": relevance_basis,
-            # Norma citada pelo julgado fundamenta a questão; não a ancora.
-            **(
-                {"papel_no_bundle": "apoio_normativo"}
-                if relevance_basis == "citation_from_accepted_judgment"
-                else {}
-            ),
         },
     )
 
@@ -548,7 +525,7 @@ class GenerationContextPreparer:
                 )
             )
 
-            # Normas citadas pelos julgados aceitos (âncora e complementares):
+            # Normas citadas pelos julgados aceitos:
             # conferidas no Senado/Planalto antes das crews, para que a
             # fundamentação legal venha do texto vigente e não da memória do
             # modelo. Sem isso, com o RAG fora, nenhuma norma era conferida.
@@ -629,8 +606,7 @@ class GenerationContextPreparer:
             "rag_filtered_by_discipline": bool(rag_accepted),
             "jurisprudence_found": bool(judgments_in_bundle),
             "evidence_bundle_created": bundle is not None,
-            "anchor_has_content": bool(bundle and bundle.anchor.full_text.strip()),
-            "anchor_is_relevant": bool(bundle and _is_relevant(bundle.anchor, query)),
+            "material_has_content": bool(bundle and bundle.itens_com_texto),
             "judgments_coherent_or_absent": bool(
                 bundle
                 and all(
@@ -641,8 +617,6 @@ class GenerationContextPreparer:
             ),
         }
         reasons: list[str] = []
-        if not checks["jurisprudence_found"]:
-            reasons.append("nenhum julgado utilizável foi recuperado das fontes oficiais")
         if not checks["evidence_bundle_created"]:
             reasons.append(official_error or "nenhum EvidenceBundle pôde ser construído")
         if bundle:
@@ -685,54 +659,6 @@ class GenerationContextPreparer:
         self.store.save(context)
         return context
 
-    # Teto de palavras do material complementar no prompt. A âncora tem o seu
-    # próprio limite (1.000); o apoio não pode crescer a ponto de diluí-la.
-    MAX_PALAVRAS_APOIO = 900
-    MAX_PALAVRAS_POR_APOIO = 350
-
-    @staticmethod
-    def _render_support(bundle, anchor) -> str:
-        """
-        Material de apoio, em ordem de utilidade e com orçamento de palavras.
-
-        1. Normas conferidas no Senado/Planalto (texto vigente): sustentam a
-           fundamentação legal sem depender de memória do modelo.
-        2. Ementas complementares do mesmo ranking: contraponto ou confirmação
-           da tese, rotuladas para não serem tratadas como a âncora.
-        3. O que mais houver (chunks do corpus etc.).
-        """
-        outros = [item for item in bundle.items if item.evidence_id != anchor.evidence_id]
-
-        def ordem(item) -> int:
-            if item.source_type == "statute":
-                return 0
-            if item.metadata.get("papel_no_bundle") == "complementar":
-                return 1
-            return 2
-
-        blocos: list[str] = []
-        restante = GenerationContextPreparer.MAX_PALAVRAS_APOIO
-        for item in sorted(outros, key=ordem):
-            if restante <= 0:
-                break
-            limite = min(GenerationContextPreparer.MAX_PALAVRAS_POR_APOIO, restante)
-            palavras = item.full_text.split()
-            trecho = " ".join(palavras[:limite])
-            if len(palavras) > limite:
-                trecho += " [...]"
-            if item.source_type == "statute":
-                rotulo = "NORMA CONFERIDA (texto vigente, fonte oficial)"
-            elif item.metadata.get("papel_no_bundle") == "complementar":
-                rotulo = (
-                    "EMENTA COMPLEMENTAR (outro julgado; use só para confirmar ou "
-                    "contrapor a tese, nunca misture os fatos com os da âncora)"
-                )
-            else:
-                rotulo = "MATERIAL DA MESMA PESQUISA"
-            blocos.append(f"[{item.evidence_id}] {rotulo}\n{item.title}\n{trecho}")
-            restante -= min(len(palavras), limite)
-        return "\n\n".join(blocos)
-
     @staticmethod
     def _render_prompt_context(discipline: str, theme: str, bundle) -> str:
         if bundle is None:
@@ -740,61 +666,32 @@ class GenerationContextPreparer:
                 f"CONTEXTO BLOQUEADO\nDISCIPLINA: {discipline}\nTEMA: {theme}\n"
                 "Nenhum material juridicamente suficiente foi recuperado."
             )
-        anchor = bundle.anchor
-        words = anchor.full_text.split()
-        anchor_text = " ".join(words[:1000])
-        if len(words) > 1000:
-            anchor_text += f"\n[...] ({len(words)} palavras no documento completo)"
-        support_text = GenerationContextPreparer._render_support(bundle, anchor)
-        judgments = [item for item in bundle.items if item.source_type == "judgment"]
-        coherence_lines: list[str] = []
-        for item in judgments:
-            assessment = item.metadata.get("subject_coherence") or {}
-            discipline_terms = ", ".join(assessment.get("discipline_terms_matched") or [])
-            theme_terms = ", ".join(assessment.get("query_terms_matched") or [])
-            caveat = str(item.metadata.get("citation_caveat") or "").strip()
-            coherence_lines.append(
-                f"- {item.evidence_id}: "
-                f"{'CONFIRMADA' if assessment.get('coherent') else 'NÃO CONFIRMADA'}; "
-                f"base=texto recuperado; matéria=[{discipline_terms or 'sem sinais'}]; "
-                f"tema=[{theme_terms or 'sem sinais'}]; "
-                f"cobertura={float(assessment.get('query_coverage') or 0.0):.1%}"
-                f"{f'; ressalva={caveat}' if caveat else ''}"
-            )
-        coherence_text = "\n".join(coherence_lines) or "- nenhum acórdão incluído no bundle"
         return (
             "CONTEXTO JURÍDICO VALIDADO — USE SOMENTE ESTE MATERIAL\n"
             f"DISCIPLINA: {discipline}\n"
-            f"TEMA: {theme}\n"
-            f"ÂNCORA: {anchor.title or anchor.evidence_id}\n"
-            f"EVIDENCE_ID: {anchor.evidence_id}\n"
-            f"TRIBUNAL/PROCESSO: {anchor.tribunal or 'n/d'} / {anchor.process_number or 'n/d'}\n"
-            f"FONTE OFICIAL: {anchor.official_url or 'não disponível'}\n\n"
-            "ATESTADO DE ADERÊNCIA DOS ACÓRDÃOS À MATÉRIA E AO TEMA "
-            "(metadados/tags não usados como prova):\n"
-            f"{coherence_text}\n\n"
-            f"CONTEÚDO DA ÂNCORA:\n{anchor_text}\n\n"
-            f"MATERIAL COMPLEMENTAR DA MESMA PESQUISA:\n{support_text or 'nenhum'}"
+            f"TEMA: {theme}\n\n"
+            f"{renderizar_material(bundle)}"
         )
 
     @staticmethod
     def _render_manifest(
         *, discipline: str, theme: str, query: str, bundle, tool_results, readiness
     ) -> str:
-        anchor = bundle.anchor if bundle else None
         lines = [
             "CONTEXTO PREPARADO",
             f"Matéria: {discipline}",
             f"Tema: {theme}",
             f"Consulta: {query}",
             (
-                f"Âncora: {anchor.title or anchor.evidence_id} | "
-                f"{anchor.authority_level}/{anchor.verification_status} | "
-                f"{anchor.palavras} palavras"
-                if anchor
-                else "Âncora: não disponível"
+                f"Material: {len(bundle.items)} fonte(s), {bundle.palavras_totais} palavras"
+                if bundle
+                else "Material: não disponível"
             ),
         ]
+        for item in bundle.items if bundle else []:
+            lines.append(
+                f"  Fonte {item.evidence_id} | {item.source_type} | {item.palavras} palavras"
+            )
         for result in tool_results:
             lines.append(
                 f"Tool {result.tool}: {result.status} | brutos={result.raw_count} | "

@@ -253,7 +253,9 @@ def pontuar_historico(
             f"{rotulo}: {mais_proximo.similaridade:.0%} de similaridade com "
             f"'{mais_proximo.reference_id}' (método {mais_proximo.metodo}, limiares provisórios)"
         )
-        recomendacoes.append("Reformular o caso a partir de outro documento-âncora.")
+        recomendacoes.append(
+            "Reformular o caso a partir de outra controvérsia do material pesquisado."
+        )
 
     # Semelhança com exemplar negativo (classe C) é agravante, nunca atenuante:
     # repetir uma saída reprovada é repetir o defeito que a reprovou.

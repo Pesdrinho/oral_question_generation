@@ -125,40 +125,6 @@ class QuestaoFlowState(BaseModel):
     started_at: datetime | None = Field(default=None, description="Timestamp de início da execução")
 
     # ============================================================
-    # DOCUMENTO-ÂNCORA (estratégia da fonte única)
-    # ============================================================
-    documento_ancora_titulo: str | None = Field(
-        default=None,
-        description=(
-            "titulo_caso do documento escolhido como âncora após primeira busca RAG. "
-            "Toda a questão (texto de apoio, perguntas, resposta) deve derivar dele."
-        ),
-    )
-    documento_ancora_id: str | None = Field(
-        default=None,
-        description=(
-            "Identificador canônico do documento-âncora, derivado dos metadados "
-            "do RAG. Preferência: titulo_caso > secao_documento > source_file."
-        ),
-    )
-    documento_ancora_secao: str | None = Field(
-        default=None,
-        description="secao_documento do documento-âncora (hierarquia canônica)",
-    )
-    documento_ancora_fonte: str | None = Field(
-        default=None,
-        description="Arquivo ou URL de origem do documento-âncora.",
-    )
-    documento_ancora_referencia: str | None = Field(
-        default=None,
-        description="Referência oficial do documento-âncora, quando disponível.",
-    )
-    tipo_documento_alvo: str | None = Field(
-        default=None,
-        description="Tipo derivado do documento-âncora: jurisprudencia | lei | doutrina",
-    )
-
-    # ============================================================
     # JURISPRUDÊNCIA E LEGISLAÇÃO RECUPERADAS
     # ============================================================
     # A jurisprudência é buscada no início do fluxo, com query formulada pelo

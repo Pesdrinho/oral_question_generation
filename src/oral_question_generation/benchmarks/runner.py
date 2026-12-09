@@ -123,14 +123,9 @@ GATES_DE_CONTRATO = frozenset(
         "invalid_question_count",
         "invalid_structured_output",
         # Dependem de trilha RAG, que prova real não tem por definição.
-        "anchor_missing",
-        "anchor_not_verified",
         "evidence_bundle_missing",
-        "official_primary_source_missing",
         "unsupported_material_claim",
         "unsupported_legal_citation",
-        "mixed_judgments",
-        "evidence_contradiction",
     }
 )
 

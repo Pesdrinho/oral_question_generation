@@ -162,9 +162,9 @@ class TestInventario:
         assert "DATAJUD_API_KEY" in estado["segredos_ausentes"]
 
     def test_config_mostra_valor_e_origem_default(self, secretos, monkeypatch):
-        monkeypatch.delenv("ANCHOR_SCOPE", raising=False)
-        registro = mod.estado_da_configuracao()["configuracao"]["ANCHOR_SCOPE"]
-        assert registro == {"valor": "documento", "origem": "default"}
+        monkeypatch.delenv("MAX_PALAVRAS_MATERIAL", raising=False)
+        registro = mod.estado_da_configuracao()["configuracao"]["MAX_PALAVRAS_MATERIAL"]
+        assert registro == {"valor": "4000", "origem": "default"}
 
     def test_default_do_evidence_pipeline_bate_com_o_fluxo(self, monkeypatch):
         """

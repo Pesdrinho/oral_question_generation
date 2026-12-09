@@ -34,8 +34,6 @@ NOTA_SEM_CITACOES = 55.0
 CITACOES_PARA_CONFIANCA_PLENA = 8
 
 PENALIDADE_SEM_RAG = 65.0
-PENALIDADE_ANCORA_IGNORADA = 30.0
-PENALIDADE_MISTURA_FONTES = 18.0
 PENALIDADE_SO_WEB = 15.0
 PENALIDADE_SEM_BUNDLE = 8.0
 
@@ -80,27 +78,13 @@ def _penalizar_bundle(
     recomendacoes: list[str],
 ) -> float:
     """
-    Avalia a qualidade da evidência congelada.
+    Diferencia quem congelou o material de quem não congelou nenhum.
 
-    Sob a política `corpus_anchored` (ADR-1), âncora não-oficial é o esperado e
-    só rende observação. A penalidade existe para diferenciar quem construiu o
-    bundle de quem não construiu nenhum.
+    Não há ordem de autoridade entre fontes: o tipo de fonte não pesa na nota.
     """
-    bundle = contexto.evidence_bundle
-    if bundle is None:
+    if contexto.evidence_bundle is None:
         achados.append("sem EvidenceBundle: a proveniência do material não foi congelada")
         return PENALIDADE_SEM_BUNDLE
-
-    if not bundle.tem_fonte_primaria_oficial:
-        achados.append(
-            f"bundle sem fonte primária oficial (âncora: {bundle.anchor.authority_level}, "
-            f"{bundle.anchor.verification_status})"
-        )
-        recomendacoes.append(
-            "Buscar inteiro teor em fonte oficial para elevar a âncora a official_primary."
-        )
-        return 0.0 if bundle.policy == "corpus_anchored" else PENALIDADE_SEM_BUNDLE
-
     return 0.0
 
 
@@ -134,12 +118,8 @@ def pontuar_evidencia(contexto: ContextoAvaliacao) -> DimensionScore:
     resultado, _ = validar_citacoes(
         padrao_resposta=contexto.padrao_resposta,
         referencias_rag=contexto.referencias,
-        documento_ancora_titulo=contexto.documento_ancora_titulo,
         legislacao_verificada=contexto.legislacao_consultada,
         jurisprudencia_verificada=contexto.jurisprudencia_recuperada,
-        documento_ancora_e_jurisprudencia=bool(
-            contexto.evidence_bundle is None or contexto.evidence_bundle.anchor.e_julgado
-        ),
     )
 
     if resultado.total_citacoes == 0:
@@ -159,26 +139,6 @@ def pontuar_evidencia(contexto: ContextoAvaliacao) -> DimensionScore:
             recomendacoes.append(
                 "Remover ou substituir as citações não encontradas no material recuperado."
             )
-
-    if resultado.mistura_fontes:
-        nota -= PENALIDADE_MISTURA_FONTES
-        fontes = sorted(resultado.fontes_jurisprudenciais_usadas)
-        achados.append(f"citações de {len(fontes)} julgados distintos: {', '.join(fontes[:4])}")
-        recomendacoes.append("Manter a fundamentação em um único julgado-âncora.")
-
-    # Só faz sentido cobrar a âncora quando houve citação jurisprudencial
-    # verificada: sem isso, a flag repetiria o que já foi dito acima.
-    ancora = contexto.documento_ancora_titulo
-    if (
-        ancora
-        and (contexto.evidence_bundle is None or contexto.evidence_bundle.anchor.e_julgado)
-        and resultado.verificadas > 0
-        and resultado.fontes_jurisprudenciais_usadas
-        and ancora not in resultado.fontes_jurisprudenciais_usadas
-    ):
-        nota -= PENALIDADE_ANCORA_IGNORADA
-        achados.append(f"documento-âncora '{ancora}' não sustenta nenhuma citação verificada")
-        recomendacoes.append("Reescrever a fundamentação a partir do documento-âncora.")
 
     nota -= _penalizar_uso_do_rag(contexto, achados, recomendacoes)
     nota -= _penalizar_bundle(contexto, achados, recomendacoes)

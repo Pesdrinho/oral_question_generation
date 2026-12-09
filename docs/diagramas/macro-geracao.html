@@ -26,7 +26,7 @@
 
 <main class="wrap">
   <h1>Macro da geração</h1>
-  <p class="meta">Retrato de <span class="mono">feature/contexto-pesquisa-otimizado @ 54a76a9</span> (02/12/2026) · nível 1 de 3</p>
+  <p class="meta">Retrato de <span class="mono">feature/fontes-sem-ancora</span> (ainda não commitado) (09/12/2026) · nível 1 de 3</p>
   <p class="lede">Uma geração é uma única execução do <span class="mono">QuestaoFlow</span>: oito passos encadeados por <span class="mono">@listen</span>, que leem e escrevem um estado Pydantic compartilhado. Os passos 3, 5 e 6 são de IA; o passo 2 chama o modelo uma vez, só para formular a consulta de jurisprudência. O resto é código determinístico.</p>
 
   <figure>
@@ -73,7 +73,7 @@
         <text x="64" y="228" class="t-name">2 · pesquisar_e_verificar_fontes</text>
         <text x="64" y="245" class="t-sub">GenerationContextPreparer.prepare()</text>
         <text x="64" y="262" class="t-sub">RAG + Senado/Planalto + STJ + Exordial ou j.ai</text>
-        <text x="64" y="278" class="t-sub">→ EvidenceBundle congelado com 1 âncora</text>
+        <text x="64" y="278" class="t-sub">→ EvidenceBundle com todas as fontes, mesmo peso</text>
         <line x1="215" y1="284" x2="215" y2="302" class="e" marker-end="url(#mc-a)"/>
 
         <!-- 3 IA -->
@@ -93,7 +93,7 @@
         <rect x="50" y="454" width="330" height="62" rx="6" class="n-ia"/>
         <text x="64" y="475" class="t-name t-ia">5 · gerar_respostas_avaliacao</text>
         <text x="64" y="492" class="t-sub">Answer Crew → padrão de resposta</text>
-        <text x="64" y="508" class="t-sub">garante a citação escrita da âncora</text>
+        <text x="64" y="508" class="t-sub">cita as fontes do material que usar</text>
         <line x1="215" y1="516" x2="215" y2="534" class="e" marker-end="url(#mc-a)"/>
 
         <!-- 6 IA -->
@@ -122,7 +122,7 @@
 
         <rect x="430" y="304" width="320" height="62" rx="6" class="n"/>
         <text x="444" y="325" class="t-title">contexto travado?</text>
-        <text x="444" y="342" class="t-sub">sim: crews sem tools, só o material-âncora</text>
+        <text x="444" y="342" class="t-sub">sim: crews sem tools, só o material pesquisado</text>
         <text x="444" y="358" class="t-sub">não: tools RAG, web, legislação, jurisprudência</text>
         <line x1="430" y1="335" x2="384" y2="335" class="e" marker-end="url(#mc-a)"/>
         <line x1="590" y1="366" x2="590" y2="456" class="e e-cond"/>
@@ -132,7 +132,7 @@
         <rect x="430" y="604" width="320" height="98" rx="6" class="n"/>
         <text x="444" y="624" class="t-title">validações no passo 8</text>
         <text x="444" y="642" class="t-sub">Citation Validator: citação existe no lastro?</text>
-        <text x="444" y="658" class="t-sub">Document Scope: extrapolou a âncora?</text>
+        <text x="444" y="658" class="t-sub">Document Scope: extrapolou o material?</text>
         <text x="444" y="674" class="t-sub">RAG não usado → bloqueante</text>
         <text x="444" y="690" class="t-sub">→ inaceitabilidades + auditoria_qualidade</text>
         <line x1="430" y1="687" x2="384" y2="687" class="e" marker-end="url(#mc-a)"/>
@@ -217,34 +217,34 @@
           <td><span class="mono">2 pesquisar_e_verificar_fontes</span></td>
           <td><span class="pill pill-det">código</span> <span class="pill pill-ia">LLM</span></td>
           <td>tema, context_id</td>
-          <td>generation_context, evidence_bundle (âncora + até 2 ementas complementares do mesmo ranking + normas citadas pelos julgados, conferidas no Senado/Planalto e marcadas como apoio), documento_ancora_*, jurisprudencia_recuperada</td>
+          <td>generation_context, evidence_bundle (todas as fontes confiáveis com texto, sem item principal: julgados relevantes até 5, STJ Dados Abertos, normas citadas pelos julgados e pelo RAG conferidas no Senado/Planalto, trechos do corpus), jurisprudencia_recuperada</td>
           <td><span class="pill pill-flag">flag</span> segue sem bundle, pelo RAG das crews</td>
         </tr>
         <tr>
           <td><span class="mono">3 gerar_questao_base</span></td>
           <td><span class="pill pill-ia">LLM</span></td>
-          <td>material-âncora, política de pesquisa</td>
-          <td>question_output; âncora pelo RAG se não houver bundle</td>
+          <td>material pesquisado</td>
+          <td>question_output</td>
           <td><span class="pill pill-risk">aborta</span> após 3 tentativas</td>
         </tr>
         <tr>
           <td><span class="mono">4 extrair_contexto_para_busca</span></td>
           <td><span class="pill pill-det">código</span></td>
           <td>texto de apoio, perguntas</td>
-          <td>contexto_extraido; contexto das tools preservando a âncora</td>
+          <td>contexto_extraido; contexto das tools (disciplina)</td>
           <td><span class="pill pill-flag">flag</span> contexto vazio</td>
         </tr>
         <tr>
           <td><span class="mono">5 gerar_respostas_avaliacao</span></td>
           <td><span class="pill pill-ia">LLM</span></td>
-          <td>question_output, contexto_extraido, material-âncora</td>
+          <td>question_output, contexto_extraido, material pesquisado</td>
           <td>answer_output</td>
           <td><span class="pill pill-risk">aborta</span> após 3 tentativas</td>
         </tr>
         <tr>
           <td><span class="mono">6 gerar_quesitos_especificos</span></td>
           <td><span class="pill pill-ia">LLM</span></td>
-          <td>perguntas, texto de apoio, padrão de resposta, âncora</td>
+          <td>perguntas, texto de apoio, padrão de resposta, material pesquisado</td>
           <td>quesitos_especificos (sempre 2)</td>
           <td><span class="pill pill-flag">flag</span> quesito genérico ou conservador</td>
         </tr>
@@ -272,15 +272,13 @@
     <table>
       <thead><tr><th>Variável</th><th>Padrão</th><th>Efeito</th></tr></thead>
       <tbody>
-        <tr><td><span class="mono">USE_EVIDENCE_PIPELINE</span></td><td class="mono">true</td><td>Liga o passo 2. Desligado, as crews escolhem o tema pelo RAG, sem âncora oficial.</td></tr>
-        <tr><td><span class="mono">JURISPRUDENCIA_FONTE_PRINCIPAL</span></td><td class="mono">jurisprudencias_ai</td><td>Base de jurisprudência do passo 2 e da ferramenta do agente. <span class="mono">exordial</span> busca na ementa (1 crédito por busca ou detalhe), detalha só o candidato escolhido e respeita o teto <span class="mono">EXORDIAL_MAX_CHAMADAS_POR_GERACAO</span> (3). Falha ou saldo zerado vira flag; a geração segue.</td></tr>
+        <tr><td><span class="mono">USE_EVIDENCE_PIPELINE</span></td><td class="mono">true</td><td>Liga o passo 2. Desligado, as crews escolhem o tema pelo RAG, sem material oficial.</td></tr>
+        <tr><td><span class="mono">JURISPRUDENCIA_FONTE_PRINCIPAL</span></td><td class="mono">jurisprudencias_ai</td><td>Base de jurisprudência do passo 2 e da ferramenta do agente. <span class="mono">exordial</span> busca na ementa (1 crédito por busca), usa a ementa da listagem sem chamar o detalhe e respeita o teto <span class="mono">EXORDIAL_MAX_CHAMADAS_POR_GERACAO</span> (3). Falha ou saldo zerado vira flag; a geração segue.</td></tr>
         <tr><td><span class="mono">JURISPRUDENCIA_FONTE_RESERVA</span></td><td class="mono">nenhuma</td><td>Consultada só quando a principal fica indisponível. Resultado vazio não aciona a reserva.</td></tr>
         <tr><td><span class="mono">USE_QUALITY_SCORING</span></td><td class="mono">true</td><td>Liga gates e score no passo 7. A recolha das fontes jurídicas roda de qualquer forma.</td></tr>
         <tr><td><span class="mono">USE_REGENERATION</span></td><td class="mono">false</td><td>Se ligado, o <span class="mono">FlowManager</span> refaz a geração do zero até 2 vezes quando o veredicto sai inaceitável.</td></tr>
-        <tr><td><span class="mono">USE_DOCUMENT_ANCHOR</span></td><td class="mono">true</td><td>Sem bundle, escolhe como âncora o resultado RAG de maior similaridade da Question Crew.</td></tr>
-        <tr><td><span class="mono">EVIDENCE_POLICY</span></td><td class="mono">corpus_anchored</td><td>Como a âncora é escolhida. <span class="mono">strict</span> aceita só fonte oficial primária com inteiro teor verificado.</td></tr>
-        <tr><td><span class="mono">ANCHOR_SCOPE</span></td><td class="mono">documento</td><td>O que o RAG trata como “o próprio documento-âncora” ao filtrar trechos.</td></tr>
-        <tr><td><span class="mono">RAG_MAX_RESULTS</span></td><td class="mono num">1</td><td>Resultados por consulta RAG (princípio da fonte única).</td></tr>
+        <tr><td><span class="mono">MAX_PALAVRAS_MATERIAL</span></td><td class="mono num">4000</td><td>Teto do material no prompt. Textos curtos entram inteiros; acima do teto, só os longos são reduzidos, por partes do acórdão (ementa, tese e dispositivo nunca são cortados).</td></tr>
+        <tr><td><span class="mono">RAG_MAX_RESULTS</span></td><td class="mono num">3</td><td>Resultados por consulta RAG.</td></tr>
         <tr><td><span class="mono">GENERATION_MAX_WORKERS</span></td><td class="mono num">1</td><td>Gerações simultâneas na API. Precisa ficar em 1: ver a nota em <a href="sistema-completo.html">Sistema</a>.</td></tr>
       </tbody>
     </table>
