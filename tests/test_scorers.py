@@ -174,9 +174,7 @@ class TestEvidenceScorer:
         assert "sem lastro" not in achados(dimensao)
 
     def test_sem_consulta_rag_desaba(self):
-        dimensao = pontuar_evidencia(
-            contexto_gold(referencias_rag=None, evidence_bundle=None, documento_ancora_titulo=None)
-        )
+        dimensao = pontuar_evidencia(contexto_gold(referencias_rag=None, evidence_bundle=None))
         assert dimensao.score < 30
         assert "nenhuma consulta à base vetorial" in achados(dimensao)
         assert dimensao.confidence <= 0.25
@@ -189,14 +187,11 @@ class TestEvidenceScorer:
         a que teve web não pode pontuar melhor. Ela pontua pior, porque produz
         aparência de pesquisa sem lastro auditável.
         """
-        sem_nada = pontuar_evidencia(
-            contexto_gold(referencias_rag=None, evidence_bundle=None, documento_ancora_titulo=None)
-        )
+        sem_nada = pontuar_evidencia(contexto_gold(referencias_rag=None, evidence_bundle=None))
         so_web = pontuar_evidencia(
             contexto_gold(
                 referencias_rag=None,
                 evidence_bundle=None,
-                documento_ancora_titulo=None,
                 resultados_web=[{"titulo": f"resultado {i}"} for i in range(10)],
             )
         )
@@ -210,10 +205,11 @@ class TestEvidenceScorer:
         assert 40 < dimensao.score < 100
         assert "sem citação jurídica" in achados(dimensao)
 
-    def test_ancora_ignorada_penaliza(self):
-        dimensao = pontuar_evidencia(contexto_gold(documento_ancora_titulo="REsp 111.111/SP"))
-        assert "não sustenta nenhuma citação verificada" in achados(dimensao)
-        assert dimensao.score < 100
+    def test_combinar_fontes_do_material_nao_penaliza(self):
+        """Sem fonte principal: citar o julgado e a norma do material é o esperado."""
+        dimensao = pontuar_evidencia(contexto_gold())
+        assert dimensao.score == 100.0
+        assert "julgados distintos" not in achados(dimensao)
 
     def test_confianca_cresce_com_o_numero_de_citacoes(self):
         poucas = pontuar_evidencia(
@@ -710,7 +706,7 @@ class TestScoreAggregator:
     def test_relatorio_expoe_motivos_legiveis(self):
         """O revisor precisa saber o porquê, não só o número."""
         relatorio = avaliar_questao(
-            contexto_gold(referencias_rag=None, evidence_bundle=None, documento_ancora_titulo=None),
+            contexto_gold(referencias_rag=None, evidence_bundle=None),
             usar_embedding=False,
         )
         motivos = " | ".join(relatorio.motivos())

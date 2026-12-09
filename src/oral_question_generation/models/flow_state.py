@@ -125,40 +125,6 @@ class QuestaoFlowState(BaseModel):
     started_at: datetime | None = Field(default=None, description="Timestamp de início da execução")
 
     # ============================================================
-    # DOCUMENTO-ÂNCORA (estratégia da fonte única)
-    # ============================================================
-    documento_ancora_titulo: str | None = Field(
-        default=None,
-        description=(
-            "titulo_caso do documento escolhido como âncora após primeira busca RAG. "
-            "Toda a questão (texto de apoio, perguntas, resposta) deve derivar dele."
-        ),
-    )
-    documento_ancora_id: str | None = Field(
-        default=None,
-        description=(
-            "Identificador canônico do documento-âncora, derivado dos metadados "
-            "do RAG. Preferência: titulo_caso > secao_documento > source_file."
-        ),
-    )
-    documento_ancora_secao: str | None = Field(
-        default=None,
-        description="secao_documento do documento-âncora (hierarquia canônica)",
-    )
-    documento_ancora_fonte: str | None = Field(
-        default=None,
-        description="Arquivo ou URL de origem do documento-âncora.",
-    )
-    documento_ancora_referencia: str | None = Field(
-        default=None,
-        description="Referência oficial do documento-âncora, quando disponível.",
-    )
-    tipo_documento_alvo: str | None = Field(
-        default=None,
-        description="Tipo derivado do documento-âncora: jurisprudencia | lei | doutrina",
-    )
-
-    # ============================================================
     # JURISPRUDÊNCIA E LEGISLAÇÃO RECUPERADAS
     # ============================================================
     # A jurisprudência é buscada no início do fluxo, com query formulada pelo
@@ -169,6 +135,14 @@ class QuestaoFlowState(BaseModel):
     consulta_jurisprudencia: str = Field(
         default="",
         description="Query de jurisprudência formulada pelo agente no início do fluxo",
+    )
+    jurisprudencias_ai_consultada: bool = Field(
+        default=False,
+        description="Se o jurisprudencias.ai foi efetivamente chamado na pesquisa (token configurado e fonte não pulada)",
+    )
+    jurisprudencias_ai_debug: dict[str, Any] = Field(
+        default_factory=dict,
+        description="Debug: query enviada, itens retornados e erro (se houver) do jurisprudencias.ai",
     )
     jurisprudencia_recuperada: list[Any] = Field(
         default_factory=list,
@@ -193,12 +167,13 @@ class QuestaoFlowState(BaseModel):
             if d.get("revogado")
         ]
 
-    def get_jurisprudencia_para_prompt(self, limite: int = 3, max_chars: int = 1200) -> str:
+    def get_jurisprudencia_para_prompt(self, limite: int = 1, max_chars: int = 12_000) -> str:
         """
         Renderiza a jurisprudência para interpolação em prompt.
 
-        Truncada por item porque o padrão de resposta já tem 600–800 palavras
-        de orçamento e um acórdão inteiro do STJ passa de 2.000.
+        O fluxo seleciona um único documento. O teto amplo evita despejar
+        decisões excepcionalmente longas no prompt sem reduzir a íntegra ao
+        mesmo volume de uma ementa.
         """
         if not self.jurisprudencia_recuperada:
             return "Nenhuma jurisprudência recuperada para esta geração."

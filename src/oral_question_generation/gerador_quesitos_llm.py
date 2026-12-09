@@ -57,8 +57,7 @@ class GeradorQuesitosLLM:
         disciplina: str,
         texto_apoio: str | None = None,
         padrao_resposta: str | None = None,
-        documento_ancora: str | None = None,
-        conteudo_ancora: str | None = None,
+        material_pesquisado: str | None = None,
     ) -> list[QuesitoPergunta]:
         """
         Gera quesitos específicos para cada pergunta usando LLM.
@@ -71,8 +70,7 @@ class GeradorQuesitosLLM:
             disciplina: Disciplina jurídica
             texto_apoio: Texto de apoio da questão (opcional)
             padrao_resposta: Espelho produzido pela Answer Crew (opcional)
-            documento_ancora: Identificação do documento-base (opcional)
-            conteudo_ancora: Trecho recuperado do documento-base (opcional)
+            material_pesquisado: Todas as fontes pesquisadas (opcional)
 
         Returns:
             Lista com exatamente 2 quesitos específicos (1 por pergunta)
@@ -96,8 +94,7 @@ class GeradorQuesitosLLM:
                         numero=i,
                         texto_apoio=texto_apoio,
                         padrao_resposta=padrao_resposta,
-                        documento_ancora=documento_ancora,
-                        conteudo_ancora=conteudo_ancora,
+                        material_pesquisado=material_pesquisado,
                     )
                 else:
                     # Pergunta vazia - gerar quesito genérico
@@ -126,8 +123,7 @@ class GeradorQuesitosLLM:
         numero: int,
         texto_apoio: str | None = None,
         padrao_resposta: str | None = None,
-        documento_ancora: str | None = None,
-        conteudo_ancora: str | None = None,
+        material_pesquisado: str | None = None,
     ) -> QuesitoPergunta:
         """
         Gera um quesito individual para uma pergunta específica.
@@ -138,8 +134,7 @@ class GeradorQuesitosLLM:
             numero: Número da pergunta
             texto_apoio: Texto de apoio (opcional)
             padrao_resposta: Espelho produzido pela Answer Crew (opcional)
-            documento_ancora: Identificação do documento-base (opcional)
-            conteudo_ancora: Trecho recuperado do documento-base (opcional)
+            material_pesquisado: Todas as fontes pesquisadas (opcional)
 
         Returns:
             QuesitoPergunta individual
@@ -151,8 +146,7 @@ class GeradorQuesitosLLM:
             numero=numero,
             texto_apoio=texto_apoio,
             padrao_resposta=padrao_resposta,
-            documento_ancora=documento_ancora,
-            conteudo_ancora=conteudo_ancora,
+            material_pesquisado=material_pesquisado,
         )
 
         # Chamar LLM
@@ -177,8 +171,7 @@ class GeradorQuesitosLLM:
             disciplina=disciplina,
             texto_apoio=texto_apoio,
             padrao_resposta=padrao_resposta,
-            documento_ancora=documento_ancora,
-            conteudo_ancora=conteudo_ancora,
+            material_pesquisado=material_pesquisado,
         )
 
         return quesito
@@ -190,8 +183,7 @@ class GeradorQuesitosLLM:
         numero: int,
         texto_apoio: str | None = None,
         padrao_resposta: str | None = None,
-        documento_ancora: str | None = None,
-        conteudo_ancora: str | None = None,
+        material_pesquisado: str | None = None,
     ) -> str:
         """
         Constrói prompt simplificado para uma pergunta individual.
@@ -202,8 +194,7 @@ class GeradorQuesitosLLM:
             numero: Número da pergunta
             texto_apoio: Texto de apoio (opcional)
             padrao_resposta: Espelho produzido pela Answer Crew (opcional)
-            documento_ancora: Identificação do documento-base (opcional)
-            conteudo_ancora: Trecho recuperado do documento-base (opcional)
+            material_pesquisado: Todas as fontes pesquisadas (opcional)
 
         Returns:
             Prompt estruturado para o LLM
@@ -211,10 +202,8 @@ class GeradorQuesitosLLM:
         contexto = f"Disciplina: {disciplina}\n"
         if texto_apoio:
             contexto += f"Texto de apoio: {texto_apoio[:800]}...\n"
-        if documento_ancora:
-            contexto += f"Documento-base obrigatório: {documento_ancora[:500]}\n"
-        if conteudo_ancora:
-            contexto += f"Trecho recuperado do documento-base: {conteudo_ancora[:2200]}...\n"
+        if material_pesquisado:
+            contexto += f"Material pesquisado (todas as fontes):\n{material_pesquisado[:6000]}\n"
         if padrao_resposta:
             contexto += f"Padrão de resposta gerado: {padrao_resposta[:2200]}...\n"
 
@@ -227,16 +216,16 @@ PERGUNTA {numero}: {pergunta}
 {contexto}
 
 REGRA CRÍTICA DE CONTENÇÃO DOCUMENTAL:
-- O quesito deve avaliar SOMENTE o que pode ser sustentado pelo documento-base,
-  pelo trecho recuperado e pelo padrão de resposta acima.
+- O quesito deve avaliar SOMENTE o que pode ser sustentado pelo material
+  pesquisado e pelo padrão de resposta acima.
 - NÃO exija artigos, emendas constitucionais, ADIs, ADPFs, REs, REsps, súmulas,
   temas, precedentes, doutrina, teorias ou regimes jurídicos que não apareçam
   expressamente no material fornecido.
 - Conceito 3 e conceito 4 devem indicar maior precisão, organização, fidelidade
-  ao documento-base e aplicação ao caso. Eles NÃO podem acrescentar novas fontes
+  ao material e aplicação ao caso. Eles NÃO podem acrescentar novas fontes
   ou fundamentos externos.
 - Se a pergunta for ampla, o critério deve restringir a avaliação aos limites
-  do documento-base e do padrão de resposta.
+  do material pesquisado e do padrão de resposta.
 
 FORMATO DE RESPOSTA OBRIGATÓRIO (apenas JSON):
 {{
@@ -266,8 +255,7 @@ Retorne APENAS o JSON, sem explicações."""
         disciplina: str,
         texto_apoio: str | None = None,
         padrao_resposta: str | None = None,
-        documento_ancora: str | None = None,
-        conteudo_ancora: str | None = None,
+        material_pesquisado: str | None = None,
     ) -> QuesitoPergunta:
         """
         Evita que o quesito exija citações ausentes no material fornecido.
@@ -288,8 +276,7 @@ Retorne APENAS o JSON, sem explicações."""
                 pergunta,
                 texto_apoio,
                 padrao_resposta,
-                documento_ancora,
-                conteudo_ancora,
+                material_pesquisado,
             )
         )
         lastro_normalizado = self._normalizar_lastro(lastro)
@@ -320,19 +307,19 @@ Retorne APENAS o JSON, sem explicações."""
         return QuesitoPergunta(
             quesito_variavel=(
                 f"Avalie a resposta à pergunta {numero} em {disciplina}, "
-                f"nos limites do documento-base e do caso apresentado: {pergunta_resumida}"
+                f"nos limites do material pesquisado e do caso apresentado: {pergunta_resumida}"
             ),
             criterios=QuesitoCriterio(
                 conceito_0=(
                     "Resposta ausente, desconectada do caso ou baseada em fundamentos "
-                    "externos incompatíveis com o documento-base."
+                    "externos incompatíveis com o material pesquisado."
                 ),
                 conceito_1=(
-                    "Resposta superficial, com baixa aderência ao documento-base ou "
+                    "Resposta superficial, com baixa aderência ao material pesquisado ou "
                     "com extrapolações relevantes de escopo."
                 ),
                 conceito_2=(
-                    "Resposta adequada, fiel ao documento-base e ao caso, ainda que "
+                    "Resposta adequada, fiel ao material pesquisado e ao caso, ainda que "
                     "com organização ou profundidade limitadas."
                 ),
                 conceito_3=(
@@ -340,7 +327,7 @@ Retorne APENAS o JSON, sem explicações."""
                     "conteúdo documentado ao caso sem exigir fontes externas."
                 ),
                 conceito_4=(
-                    "Resposta exemplar, completa nos limites do documento-base, com "
+                    "Resposta exemplar, completa nos limites do material pesquisado, com "
                     "raciocínio claro, fiel ao recorte documental e sem extrapolações."
                 ),
             ),
@@ -457,8 +444,7 @@ def gerar_quesitos_via_llm(
     disciplina: str,
     texto_apoio: str | None = None,
     padrao_resposta: str | None = None,
-    documento_ancora: str | None = None,
-    conteudo_ancora: str | None = None,
+    material_pesquisado: str | None = None,
     logger: FlowLogger | None = None,
 ) -> list[QuesitoPergunta]:
     """
@@ -469,8 +455,7 @@ def gerar_quesitos_via_llm(
         disciplina: Disciplina jurídica
         texto_apoio: Texto de apoio (opcional)
         padrao_resposta: Espelho produzido pela Answer Crew (opcional)
-        documento_ancora: Identificação do documento-base (opcional)
-        conteudo_ancora: Trecho recuperado do documento-base (opcional)
+        material_pesquisado: Todas as fontes pesquisadas (opcional)
         logger: Logger (opcional)
 
     Returns:
@@ -482,6 +467,5 @@ def gerar_quesitos_via_llm(
         disciplina=disciplina,
         texto_apoio=texto_apoio,
         padrao_resposta=padrao_resposta,
-        documento_ancora=documento_ancora,
-        conteudo_ancora=conteudo_ancora,
+        material_pesquisado=material_pesquisado,
     )

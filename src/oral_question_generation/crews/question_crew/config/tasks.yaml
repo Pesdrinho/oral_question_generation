@@ -11,85 +11,64 @@ elaborar_questao_completa:
     - ID da Matéria: {id_materia}
     - Disciplina: {disciplina}
 
-    **POLÍTICA DE PESQUISA DESTA EXECUÇÃO:**
-    {research_policy}
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  MATERIAL PESQUISADO (FONTES CONFIÁVEIS, TODAS NO MESMO NÍVEL)  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
 
-    Esta política tem prioridade sobre qualquer instrução posterior de busca.
-    Em CONTEXTO TRAVADO, todas as pesquisas já foram executadas e auditadas.
-    Não chame ferramentas, não narre uma suposta chamada e não invente nem
-    simule resultados. Use exclusivamente o material-âncora fornecido.
+    {material_pesquisado}
+
+    COMO USAR O MATERIAL ACIMA:
+    - Ele é a base de conhecimento da questão inteira: julgados, normas vigentes e
+      trechos do corpus, sem fonte principal. Use e combine as fontes que
+      sustentam o tema.
+    - Escolha a CONTROVÉRSIA a partir dele. O texto de apoio DEVE narrar uma
+      situação fática fictícia que reproduza essa controvérsia (sem mencionar
+      julgado pelo nome). Teses e fundamentos são o gabarito: ficam fora do texto
+      de apoio e das perguntas, inclusive na boca das partes.
+    - As duas perguntas DEVEM ser respondíveis com o material.
+    - Se houver ferramentas, a busca RAG (Etapa 0) traz mais material do corpus.
+    - NÃO use busca web para trazer julgado ou decisão que não esteja no material.
+
+    SE O MATERIAL INDICAR que nenhuma fonte foi recuperada:
+    - Siga o fluxo normal: a busca RAG traz o material.
+
+    ═══════════════════════════════════════════════════════════════════════════════════
+    ██  ETAPA 0: BUSCA NA BASE VETORIAL OBRIGATÓRIA (PRIMEIRA AÇÃO!)  ██
+    ═══════════════════════════════════════════════════════════════════════════════════
     
-    ═══════════════════════════════════════════════════════════════════════════════════
-    ██  ETAPA 0: O DOCUMENTO-ÂNCORA JÁ ESTÁ DEFINIDO  ██
-    ═══════════════════════════════════════════════════════════════════════════════════
+    ⚠️⚠️⚠️ ESTA É A SUA PRIMEIRA AÇÃO — ANTES DE TUDO! ⚠️⚠️⚠️
+    
+    Use a ferramenta "Supabase Legal RAG Tool" para buscar conteúdo jurídico 
+    relevante na base vetorial de {disciplina}.
+    
+    EXEMPLOS DE QUERIES PARA A BUSCA:
+    - "temas relevantes e atuais em {disciplina}"
+    - "institutos jurídicos fundamentais de {disciplina}"
+    - "casos e situações práticas em {disciplina}"
+    
+    O conteúdo retornado será a BASE FACTUAL para a criação do texto de apoio.
+    Você DEVE usar os temas, institutos e situações encontrados na busca como inspiração
+    direta para construir a questão.
 
-    ⚠️⚠️⚠️ VOCÊ NÃO ESCOLHE O TEMA. O TEMA VEM DO MATERIAL ABAIXO. ⚠️⚠️⚠️
-
-    O sistema já pesquisou fontes oficiais e selecionou o documento que ancora
-    esta questão. É a partir DELE que a questão deve nascer:
-
-    ───────────────────────────────────────────────────────────────────────────────────
-    {material_ancora}
-    ───────────────────────────────────────────────────────────────────────────────────
-
-    PRINCÍPIO DA FONTE ÚNICA: a questão tem UM documento principal — o que está
-    acima. Identifique nele a controvérsia jurídica central e construa a questão
-    sobre essa controvérsia. NÃO misture fundamentos de julgados distintos.
+    UNIDADE TEMÁTICA: a questão trata de UMA controvérsia. Várias fontes podem
+    sustentá-la juntas (julgados, normas, corpus); o que não se faz é juntar
+    controvérsias diferentes numa mesma questão.
 
     REGRA DE LASTRO DAS PERGUNTAS: formule perguntas que possam ser respondidas
-    diretamente com o documento-âncora. Não peça fundamentos, exceções,
-    distinções, efeitos ou debates que não apareçam nele. Questões mais simples
-    são aceitáveis e preferíveis quando o material for estreito.
+    diretamente com o material. Não peça fundamentos,
+    exceções, distinções, efeitos ou debates que não apareçam no conteúdo
+    recuperado. Questões mais simples são aceitáveis e preferíveis quando o
+    material recuperado for estreito.
 
-    ⚠️ O QUE NÃO PODE ATRAVESSAR DO DOCUMENTO-ÂNCORA PARA O ENUNCIADO ⚠️
-
-    Você conhece o julgado; o candidato NÃO. O enunciado é o caso, não a
-    decisão. Nunca leve para o texto de apoio nem para as perguntas:
-
-    ❌ o nome do tribunal ("Superior Tribunal de Justiça", "STF", "STJ")
-    ❌ número do processo, do informativo, do tema ou da súmula
-    ❌ o nome do relator ou do órgão julgador
-    ❌ a tese fixada, a conclusão ou o resultado do julgamento
-    ❌ vocabulário processual do julgado: "repercussão geral", "leading case",
-       "tese firmada", "precedente vinculante", "modulação de efeitos"
-    ❌ expressões de referência: "conforme decidido", "segundo a jurisprudência",
-       "de acordo com o entendimento"
-
-    Do julgado você extrai a CONTROVÉRSIA e os FATOS. Reescreva os fatos como
-    situação hipotética, com nomes fictícios. A tese fica guardada para o
-    padrão de resposta — se ela aparecer no enunciado, a questão entrega a
-    resposta e é descartada por verificação automática.
-
-    TESTE ANTES DE ENTREGAR: leia o seu texto de apoio imaginando que você não
-    conhece o julgado. Se ainda assim der para deduzir a resposta, ou se
-    aparecer qualquer termo da lista acima, reescreva.
-
-    ─── BUSCA NA BASE VETORIAL: COMPLEMENTO, NÃO FONTE DO TEMA ───
-
-    Somente em FERRAMENTAS HABILITADAS, use a ferramenta "Supabase Legal RAG
-    Tool" para buscar, na base de {disciplina}, material que aprofunde a
-    controvérsia do documento-âncora.
-
-    Monte a query a partir do tema do documento-âncora, não do nome da
-    disciplina. Exemplo: se o julgado trata de reserva de iniciativa em matéria
-    ambiental, busque "reserva de iniciativa legislativa competência ambiental",
-    e não "temas relevantes em {disciplina}".
-
-    O que a busca trouxer serve para enriquecer o enunciado e as perguntas.
-    A controvérsia continua sendo a do documento-âncora.
-
-    ─── QUANDO NÃO HOUVER MATERIAL OFICIAL ───
-
-    Se o bloco acima disser que nenhum material oficial foi recuperado, aí sim
-    a base vetorial define o tema: busque em {disciplina}, escolha o documento
-    mais relevante e ancore toda a questão nele.
-
+    Se a primeira busca retornar poucos resultados, faça UMA segunda busca
+    com termos mais específicos ou diferentes — mas mantendo o foco na
+    controvérsia já escolhida.
+    
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  ETAPA 1: PESQUISA WEB - USE PARA COMPLEMENTAR  ██
     ═══════════════════════════════════════════════════════════════════════════════════
     
-    Somente em FERRAMENTAS HABILITADAS e após a busca na base vetorial, use a
-    ferramenta WebSearchTool apenas para:
+    APÓS a busca na base vetorial, use a ferramenta WebSearchTool apenas para:
     - Buscar fatos sociais, administrativos ou econômicos recentes sobre {disciplina}
     - Identificar situações fáticas neutras para tornar o enunciado realista
     - Complementar o contexto fático sem alterar o fundamento jurídico
@@ -102,13 +81,12 @@ elaborar_questao_completa:
       ADPFs, REs, temas, informativos ou notícias de tribunais como fundamento
       da questão.
     - Criar o texto de apoio a partir de uma decisão judicial encontrada na web
-      se essa decisão não for o documento-âncora.
+      que não esteja no material pesquisado.
     - Introduzir número de processo, tribunal, relator, tese ou fundamento
-      jurídico que não esteja no documento-âncora nem no material recuperado.
+      jurídico que não esteja no material pesquisado.
 
     Se a pesquisa web trouxer decisão judicial ou notícia de tribunal, ignore-a
-    como base jurídica. A base jurídica da pergunta continua sendo exclusivamente
-    o documento-âncora.
+    como base jurídica. A base jurídica da pergunta é o material pesquisado.
     
     ═══════════════════════════════════════════════════════════════════════════════════
     ██  ETAPA 2: CRIAÇÃO DO TEXTO DE APOIO (SEM RESPOSTAS!)  ██
@@ -136,11 +114,15 @@ elaborar_questao_completa:
     c) **O QUE INCLUIR:**
        ✅ Fatos relevantes bem descritos
        ✅ Datas, nomes fictícios, valores quando relevante
-       ✅ Conduta das partes envolvidas
-       ✅ Contexto suficiente para explorar o documento-base sem criar outro regime jurídico
+       ✅ Conduta das partes envolvidas — o que FIZERAM, não o que ALEGARAM
+       ✅ O PEDIDO formulado, se houver ação judicial ("pediu indenização",
+          "requereu a anulação"): o pedido é fato
+       ✅ Contexto suficiente para explorar o material pesquisado sem criar outro regime jurídico
        ✅ Personagens com nomes, profissões e relações entre si
-       ✅ Desdobramentos da situação (início, desenvolvimento, consequência fática)
-          somente quando permanecerem dentro do tema recuperado
+       ✅ Desdobramentos FÁTICOS da situação (início, desenvolvimento, consequência
+          fática), somente quando permanecerem dentro do tema recuperado. A
+          narrativa TERMINA quando o conflito está posto — sem descrever a defesa,
+          a tramitação ou o que "foi debatido" nos tribunais
 
     d) **O QUE NÃO INCLUIR (PROIBIDO):**
        ❌ Artigos de lei ("art. 5º", "art. 37")
@@ -149,13 +131,27 @@ elaborar_questao_completa:
        ❌ Conclusões jurídicas ("isso configura", "aplica-se a regra")
        ❌ Termos que revelam a resposta ("portanto", "logo", "assim sendo")
        ❌ Indicações de solução ("deve-se alegar", "o correto seria")
+       ❌ ARGUMENTOS JURÍDICOS DAS PARTES, de qualquer lado ("sustentou que",
+          "alegou que", "argumentou que", "em sua defesa", "sua tese era").
+          O pedido é fato; a fundamentação do pedido e a defesa são a resposta.
+          A tese do vencedor entrega a resposta; a do vencido entrega a visão
+          contrária, que a resposta só precisa refutar. Atribuir o argumento a
+          um personagem NÃO o torna permitido.
+          ERRADO: "O Município sustentou que a cobrança violava a imunidade
+          recíproca, e a União respondeu que a atividade era econômica."
+          CORRETO: "O Município ajuizou ação pedindo a anulação dos lançamentos
+          feitos sobre o imóvel que abriga sua empresa de saneamento."
+       ❌ Frase que NOMEIA a controvérsia em termos técnicos ("discutiram-se os
+          limites da atuação judicial diante da omissão", "a questão central era
+          a natureza discricionária do ato") — identificar o problema jurídico é
+          tarefa do candidato
        ❌ Resumos ou descrições dos resultados de busca ("os resultados mostram...",
           "o conteúdo dos resultados de pesquisa aborda...", "a busca retornou...")
        ❌ Snippets de notícias colados diretamente sem elaboração
        ❌ Fatos acessórios que puxem outro regime jurídico não recuperado
           (ex.: terceirização, fiscalização contratual, direito de regresso,
           responsabilidade estatal, controle concentrado, emendas constitucionais,
-          dispositivos legais ou precedentes não presentes no documento principal)
+          dispositivos legais ou precedentes não presentes no material)
        ❌ Termos técnicos internos como: "RAG", "busca RAG", "base vetorial",
           "documentos retornados", "embedding", "LLM", "agente", "crew"
           — o texto deve parecer escrito por um professor humano
@@ -171,24 +167,39 @@ elaborar_questao_completa:
     Se você gerar qualquer quantidade diferente de 2 perguntas, o sistema falhará.
     
     ⚠️⚠️⚠️ REGRA CRÍTICA: DIVERSIDADE ENTRE PERGUNTAS ⚠️⚠️⚠️
-    As duas perguntas DEVEM tratar de ASPECTOS DIFERENTES do caso apresentado
-    apenas quando o documento principal sustentar ambos os aspectos. NÃO
-    reformule a mesma ideia com palavras diferentes, mas também NÃO crie um
-    segundo eixo artificial se a fonte não o sustentar. Se a fonte for estreita,
-    a segunda pergunta deve aprofundar, delimitar ou aplicar o MESMO recorte
-    documental, sem importar outro regime jurídico.
-    Cada pergunta DEVE exigir conhecimento que esteja sustentado pelo material
-    recuperado.
-    Exemplos de diversificação:
-    - Pergunta 1 sobre direito material → Pergunta 2 sobre direito processual
-    - Pergunta 1 sobre a conduta das partes → Pergunta 2 sobre a defesa do órgão público
-    - Pergunta 1 sobre conceitos jurídicos → Pergunta 2 sobre estratégias argumentativas
+    As duas perguntas DEVEM exigir RACIOCÍNIOS DIFERENTES, ambos sustentados
+    pelo material. Não importe outro regime jurídico para isso.
+
+    Antes de escolher as perguntas, liste mentalmente os pontos DISTINTOS que o
+    material enfrenta sobre a controvérsia. Um julgado costuma ter vários: a questão de
+    mérito; o que o Judiciário pode ou não fazer diante dela; o instrumento
+    processual adequado; os efeitos da decisão; a distinção feita em relação a
+    situação parecida; a exceção ou o requisito admitido. Atribua UM ponto a
+    cada pergunta.
+
+    ❌ MESMA PERGUNTA DISFARÇADA (PROIBIDO):
+    - Pedir na pergunta 2 "os argumentos da parte X" sobre o mesmo ponto que a
+      pergunta 1 já pede para analisar. Os argumentos da defesa contra um
+      pedido SÃO a análise do mérito desse pedido, vista do outro lado.
+    - Trocar apenas a perspectiva (juiz → advogado público → candidato), o
+      verbo (analise → discorra → quais argumentos) ou o grau de detalhe,
+      mantendo o mesmo fundamento central.
+
+    TESTE DO GABARITO: escreva mentalmente, em UMA frase, a tese que responde a
+    cada pergunta. Se as duas frases se apoiam no mesmo fundamento central, as
+    perguntas são a mesma — REESCREVA a segunda sobre outro ponto da lista.
+
+    Se o material enfrentar um único ponto, a segunda pergunta deve pedir uma
+    OPERAÇÃO DIFERENTE sobre ele (efeitos, limites, distinção de situação
+    vizinha mencionada no material, instrumento cabível), e não repetir a
+    análise com outras palavras.
     
     ⚠️⚠️⚠️ PERSPECTIVA DO ÓRGÃO PÚBLICO ⚠️⚠️⚠️
     Lembre-se: os candidatos buscam ingressar em órgãos públicos. Quando o
-    documento-base tratar de atuação estatal, ente público, Fazenda Pública ou
-    defesa institucional, uma pergunta pode explorar essa perspectiva. Se esses
-    elementos NÃO aparecerem no documento-base, NÃO invente órgão público,
+    material pesquisado tratar de atuação estatal, ente público, Fazenda Pública ou
+    defesa institucional, uma pergunta pode explorar essa perspectiva — desde
+    que sobre um ponto que a outra pergunta NÃO cobre. Se esses
+    elementos NÃO aparecerem no material pesquisado, NÃO invente órgão público,
     defesa estatal, terceirização, fiscalização, regresso ou responsabilidade
     estatal para cumprir essa preferência.
     
@@ -202,18 +213,22 @@ elaborar_questao_completa:
        - Exemplo RUIM: "Analise se configura responsabilidade objetiva nos termos do art. 927..."
     
     b) **Segunda Pergunta (Nível Intermediário-Avançado):**
-       - Explore aspecto adicional SOMENTE se ele aparecer no documento-base
+       - Explore OUTRO ponto enfrentado pelo material pesquisado (ver TESTE DO GABARITO)
        - Teste capacidade de análise crítica dentro do recorte documental
        - Demande argumentação elaborada sem fontes externas
-       - PREFERENCIALMENTE, explore a perspectiva da defesa do órgão público
-         apenas quando essa perspectiva estiver lastreada na fonte
-       - Exemplo BOM: "Quais argumentos a Fazenda Pública poderia apresentar em sua defesa?"
+       - A perspectiva da defesa do órgão público é bem-vinda quando lastreada
+         na fonte E aplicada a um ponto diferente do da pergunta 1
+       - Exemplo BOM (P1 analisa se o Município deve o tributo cobrado): "Caso
+         a cobrança seja afastada, que efeitos a decisão produziria sobre os
+         valores já recolhidos pelo Município nos exercícios anteriores?"
+       - Exemplo RUIM (mesma P1): "Quais argumentos a Fazenda poderia apresentar
+         para sustentar a cobrança?" — é a pergunta 1 vista do outro lado
        - Exemplo RUIM: "Discorra sobre a tese do STJ no Tema 987 sobre..."
     
     c) **Requisitos para AMBAS as Perguntas:**
        - Clareza e precisão técnica
        - Relação DIRETA e EXPLÍCITA com o texto de apoio
-       - Lastro direto no documento principal recuperado
+       - Lastro direto no material pesquisado
        - Use fatos/elementos mencionados no texto para contextualizar a pergunta
        - Permitam respostas elaboradas (não sim/não)
        - Entre 30-100 palavras cada
@@ -226,7 +241,7 @@ elaborar_questao_completa:
     ██  VALIDAÇÃO FINAL ANTI-SPOILER (OBRIGATÓRIA ANTES DE ENVIAR!)  ██
     ═══════════════════════════════════════════════════════════════════════════════════
 
-    Execute os 3 testes abaixo. Se QUALQUER teste falhar, REESCREVA o enunciado.
+    Execute os 5 testes abaixo. Se QUALQUER teste falhar, REESCREVA o enunciado.
 
     TESTE 1 — TESTE DO ALUNO LEIGO:
     Um aluno que NUNCA estudou {disciplina} consegue deduzir a resposta
@@ -248,7 +263,7 @@ elaborar_questao_completa:
       "consequentemente", "aplica-se", "deve-se aplicar", "é cabível"
 
     Referências legais:
-      "art.", "artigo", "§", "inciso", "alínea", "nos termos", "conforme", "com base",
+      "art.", "artigo", "§", "inciso", "alínea", "nos termos", "conforme",
       "segundo", "de acordo com", "previsto em", "súmula", "tema", "tese",
       "STF", "STJ", "TST", "TSE", "TRF", "precedente"
 
@@ -257,7 +272,18 @@ elaborar_questao_completa:
       "o remédio adequado", "a medida cabível", "conforme entendimento"
 
     Se encontrou QUALQUER termo acima, REESCREVA o trecho sem ele!
-    
+
+    TESTE 4 — TESTE DO PADRÃO DE RESPOSTA:
+    Algum trecho do texto de apoio poderia ser copiado, com outras palavras,
+    para dentro da resposta esperada? Procure especialmente o que alguma parte
+    "sustentou", "alegou", "argumentou" ou apresentou "em sua defesa", e frases
+    que digam o que "foi debatido" ou qual era "a discussão". Se SIM → APAGUE o
+    trecho e mantenha apenas o fato e o pedido.
+
+    TESTE 5 — TESTE DO GABARITO:
+    Escreva mentalmente a tese que responde a cada pergunta, em uma frase.
+    Se as duas se apoiam no mesmo fundamento central → REESCREVA a pergunta 2.
+
     **FORMATO DE OUTPUT OBRIGATÓRIO (JSON EXATO):**
     
     O output seguirá automaticamente o modelo QuestionCrewOutput. Exemplo completo:
@@ -280,8 +306,9 @@ elaborar_questao_completa:
     - ✓ Cada pergunta entre 30-100 palavras
     - ✓ Tipo de texto de apoio válido
     - ✓ NENHUM artigo, súmula, tema ou tribunal mencionado
-    - ✓ As 2 perguntas tratam de ASPECTOS DIFERENTES do caso
-    - ✓ As 2 perguntas podem ser respondidas com o documento principal recuperado
+    - ✓ As 2 perguntas tratam de ASPECTOS DIFERENTES do caso (Teste 5 passou)
+    - ✓ O texto de apoio não traz argumento jurídico de nenhuma das partes (Teste 4 passou)
+    - ✓ As 2 perguntas podem ser respondidas com o material pesquisado
     - ✓ A segunda pergunta não abre tema, regime ou defesa sem lastro documental
     - ✓ O texto de apoio não contém fatos acessórios que puxem outro regime jurídico
     - ✓ NENHUM termo técnico interno ("RAG", "base vetorial", "LLM", etc.) no texto
@@ -303,7 +330,7 @@ elaborar_questao_completa:
     O texto NÃO deve conter termos técnicos internos como "RAG", "busca vetorial",
     "LLM", "agente" ou qualquer referência ao processo de geração da questão.
     
-    O texto de apoio DEVE derivar do material jurídico fornecido.
+    O texto de apoio DEVE ter sido construído com base nos resultados da busca.
     
     O output será automaticamente estruturado em JSON pelo CrewAI usando o modelo 
     Pydantic QuestionCrewOutput.

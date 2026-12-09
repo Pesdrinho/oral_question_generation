@@ -164,20 +164,22 @@ def _computar_veredicto(
     flags = (inacc or {}).get("flags", [])
     severidades = [f.get("severidade", "").lower() for f in flags]
     tem_bloqueante = "bloqueante" in severidades
+    tem_aviso = "warning" in severidades
 
-    # 0 chamadas RAG é critério de inaceitabilidade prioritário,
-    # mesmo quando o JSON foi gerado antes da flag bloqueante RAG_NOT_USED.
-    sem_rag = aq.get("total_consultas_rag", 0) == 0
-    if tem_bloqueante or sem_rag:
+    # O que caracteriza inaceitabilidade é a falta de qualquer lastro
+    # documental. Zero chamadas RAG com documento-âncora recuperado só indica
+    # matéria sem corpus vetorial indexado — a questão nasceu do julgado.
+    sem_lastro = aq.get("total_consultas_rag", 0) == 0 and not aq.get("documento_ancora")
+    if tem_bloqueante or sem_lastro:
         veredicto = "inaceitavel"
-    elif flags or (aq.get("citacoes") or {}).get("nao_verificadas", 0) > 0:
+    elif tem_aviso or (aq.get("citacoes") or {}).get("nao_verificadas", 0) > 0:
         veredicto = "revisar"
     else:
         veredicto = "apta"
 
     motivos: list[str] = []
-    if aq.get("total_consultas_rag", 0) == 0:
-        motivos.append("Nenhuma chamada RAG durante a geração (alto risco de alucinação)")
+    if sem_lastro:
+        motivos.append("Sem lastro documental: nem RAG nem documento-âncora recuperado")
     cits = aq.get("citacoes") or {}
     nao_verif = cits.get("nao_verificadas", 0)
     if nao_verif:

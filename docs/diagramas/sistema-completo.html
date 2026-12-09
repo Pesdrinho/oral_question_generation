@@ -26,7 +26,7 @@
 
 <main class="wrap">
   <h1>Sistema completo</h1>
-  <p class="meta">Retrato de <span class="mono">main @ 71263c5</span> (01/12/2026) e da stack descrita em <span class="mono">docs/CONFIG_STACK_PORTAINER.md</span> · nível 3 de 3</p>
+  <p class="meta">Retrato de <span class="mono">feature/contexto-pesquisa-otimizado @ 54a76a9</span> (02/12/2026) e da stack descrita em <span class="mono">docs/CONFIG_STACK_PORTAINER.md</span> · nível 3 de 3</p>
   <p class="lede">Um único container FastAPI, uma réplica, atrás do Traefik numa VPS com Docker Swarm. Ele não tem banco próprio: lê vetores e grava schema num Supabase self-hosted, chama o OpenRouter para todo LLM e embedding, e consulta quatro fontes jurídicas públicas. Na produção, só dois diretórios do container ficam em volume; o resto se perde a cada redeploy.</p>
 
   <figure>
@@ -133,8 +133,8 @@
         <text x="854" y="450" class="t-sub">texto consolidado da lei</text>
         <text x="854" y="470" class="v b">STJ Dados Abertos</text>
         <text x="854" y="486" class="t-sub">acórdãos (CKAN)</text>
-        <text x="854" y="506" class="v b">jurisprudencias.ai</text>
-        <text x="854" y="522" class="t-sub">STF e STJ · 5 buscas por dia</text>
+        <text x="854" y="506" class="v b">Exordial ou jurisprudencias.ai</text>
+        <text x="854" y="522" class="t-sub">por flag · ementa de agregador</text>
         <text x="854" y="538" class="t-note">DataJud só com chave; LexML fora</text>
 
         <rect x="840" y="560" width="240" height="60" rx="6" class="n-ext"/>
@@ -246,7 +246,11 @@
         <tr><td><span class="mono">OPENROUTER_API_KEY</span></td><td>Todo LLM e embedding do flow</td><td>nenhuma questão é gerada</td></tr>
         <tr><td><span class="mono">SUPABASE_URL</span>, <span class="mono">SUPABASE_SERVICE_KEY</span></td><td>Busca vetorial</td><td>sem RAG; a questão sai inaceitável</td></tr>
         <tr><td><span class="mono">DATABASE_URL</span></td><td>Migrations no arranque</td><td>migrations puladas</td></tr>
-        <tr><td><span class="mono">JURISPRUDENCIA_AI_API_KEY</span></td><td>Julgados de STF e STJ</td><td>fonte pulada; resta o STJ Dados Abertos</td></tr>
+        <tr><td><span class="mono">JURISPRUDENCIA_AI_API_KEY</span></td><td>Julgados de STF e STJ pela jurisprudencias.ai</td><td>fonte pulada; resta o STJ Dados Abertos</td></tr>
+        <tr><td><span class="mono">EXORDIAL_API_KEY</span></td><td>Julgados pela Exordial (69 tribunais, busca na ementa, 1 crédito por busca ou detalhe)</td><td>Exordial pulada; a reserva entra se configurada</td></tr>
+        <tr><td><span class="mono">JURISPRUDENCIA_FONTE_PRINCIPAL</span></td><td>Qual base de jurisprudência consultar primeiro: <span class="mono">exordial</span> ou <span class="mono">jurisprudencias_ai</span> (padrão até a homologação da Exordial)</td><td>usa <span class="mono">jurisprudencias_ai</span></td></tr>
+        <tr><td><span class="mono">JURISPRUDENCIA_FONTE_RESERVA</span></td><td>Base consultada só se a principal ficar indisponível (rede, chave, saldo, limite de taxa); resultado vazio não a aciona</td><td><span class="mono">nenhuma</span></td></tr>
+        <tr><td><span class="mono">EXORDIAL_MAX_CHAMADAS_POR_GERACAO</span></td><td>Teto de chamadas faturáveis da Exordial por geração (busca + detalhe)</td><td><span class="mono">3</span></td></tr>
         <tr><td><span class="mono">SERPER_API_KEY</span></td><td>Busca web das crews</td><td>ferramenta responde indisponível</td></tr>
         <tr><td><span class="mono">DATAJUD_API_KEY</span></td><td>Metadado processual do CNJ</td><td>fonte pulada</td></tr>
       </tbody>

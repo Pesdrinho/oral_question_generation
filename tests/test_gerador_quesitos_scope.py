@@ -29,7 +29,7 @@ def test_sanitiza_quesito_com_citacao_sem_lastro():
         pergunta="Analise a liberdade de imprensa no caso.",
         numero=1,
         disciplina="Direito Constitucional",
-        conteudo_ancora=(
+        material_pesquisado=(
             "A plena proteção constitucional à liberdade de imprensa é "
             "consagrada pelo binômio liberdade com responsabilidade."
         ),
@@ -38,4 +38,4 @@ def test_sanitiza_quesito_com_citacao_sem_lastro():
     dump = json.dumps(sanitizado.model_dump(), ensure_ascii=False)
     assert "ADPF 130" not in dump
     assert "RE 1.017.513" not in dump
-    assert "documento-base" in dump
+    assert "material pesquisado" in dump

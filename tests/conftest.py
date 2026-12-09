@@ -239,9 +239,7 @@ def referencias_rag_gold():
     """
     Coleção RAG que dá lastro às citações do padrão de resposta gold.
 
-    Um julgado (a âncora) e uma norma. A separação importa: `citation_validator`
-    só acusa mistura de fontes entre documentos *jurisprudenciais*, porque a lei
-    complementa o julgado sem trocar o precedente que fundamenta a questão.
+    Um julgado e uma norma, ambos no material com o mesmo peso.
     """
     from src.oral_question_generation.models.rag_references import ReferenciasRAGCollection
 
@@ -276,14 +274,12 @@ def referencias_rag_gold():
 
 
 def evidence_bundle_gold():
-    """`EvidenceBundle` ancorado no julgado, sob a política `corpus_anchored`."""
+    """`EvidenceBundle` com o julgado e a norma, sem item principal."""
     from src.oral_question_generation.models.evidence import EvidenceBundle, EvidenceItem
 
     return EvidenceBundle(
         bundle_id="bundle-gold-001",
         discipline="Direito Administrativo",
-        anchor_evidence_id=TITULO_ANCORA,
-        policy="corpus_anchored",
         items=[
             EvidenceItem(
                 evidence_id=TITULO_ANCORA,
@@ -324,7 +320,6 @@ def contexto_gold(**overrides):
         "quesitos_especificos": [quesito_pergunta_valido(p) for p in PERGUNTAS_VALIDAS],
         "referencias_rag": referencias_rag_gold(),
         "evidence_bundle": evidence_bundle_gold(),
-        "documento_ancora_titulo": TITULO_ANCORA,
     }
     dados.update(overrides)
     return ContextoAvaliacao(**dados)

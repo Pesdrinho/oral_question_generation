@@ -1,22 +1,23 @@
 """
 Orquestração da pesquisa jurídica.
 
-Encadeia descoberta → recuperação → verificação → bundle, consultando as fontes
-em ordem de autoridade e parando quando já há lastro suficiente.
+Encadeia descoberta → recuperação → verificação → bundle. Todas as fontes
+disponíveis são consultadas e tudo o que vier com texto entra no bundle com o
+mesmo peso: não há ordem de autoridade nem item principal.
 
 Degradação é explícita: quando uma fonte oficial falha, o fato é registrado em
 `fontes_com_falha` e a pesquisa segue com as demais. O que **não** acontece é a
 falha virar silêncio — se ao final não houver material utilizável, o
 orquestrador levanta erro em vez de devolver um bundle vazio.
 
-Fontes, em ordem de autoridade decrescente:
+Fontes:
 
 - **corpus vetorial** — já recuperado, não custa rede;
-- **STJ Dados Abertos** — inteiro teor oficial (`official_primary`);
-- **jurisprudencias.ai** — busca por texto livre em 16 tribunais, o índice que
-  falta ao STJ, que só publica dumps mensais. Varre STF e depois STJ, parando
-  no primeiro acórdão: a questão é construída sobre uma decisão só, e a cota
-  gratuita são cinco buscas por dia;
+- **jurisprudência por texto livre** — Exordial ou jurisprudencias.ai, conforme
+  `JURISPRUDENCIA_FONTE_PRINCIPAL` (ver `fonte_jurisprudencia.py`). Todos os
+  candidatos que passam no filtro de relevância entram, até `MAX_JULGADOS`;
+- **STJ Dados Abertos** — acórdãos do dump mensal e a íntegra dos julgados do
+  STJ já encontrados;
 - **Senado Legis** — identidade e vigência das normas citadas;
 - **DataJud** — só identidade processual; pulado sem chave.
 
@@ -31,7 +32,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from ..log_utils.research_logger import BlocoPesquisa, ResearchLog
-from ..models.evidence import EvidenceBundle, EvidenceItem, EvidencePolicy, politica_vigente
+from ..models.evidence import EvidenceBundle, EvidenceItem
 from ..tools.exceptions import SourceEmptyError, SourceError
 from .evidence_builder import (
     EvidenceBuilderError,
@@ -39,8 +40,16 @@ from .evidence_builder import (
     chunk_para_evidencia,
     construir_bundle,
 )
+from .fonte_jurisprudencia import EXORDIAL, FonteJurisprudencia
+from .jurisprudence_ranking import (
+    CandidatoRanqueado,
+    RoteamentoTribunal,
+    planejar_consultas,
+    planejar_tentativas,
+    ranquear_candidatos,
+    rotear_tribunais,
+)
 from .sources.datajud import DataJudClient
-from .sources.jurisprudencias_ai import JurisprudenciasAIClient
 from .sources.planalto import PlanaltoClient
 from .sources.senado_legis import SenadoLegisClient
 from .sources.stj_open_data import STJOpenDataClient
@@ -57,6 +66,16 @@ class RelatorioPesquisa:
     fontes_com_falha: dict[str, str] = field(default_factory=dict)
     fontes_vazias: list[str] = field(default_factory=list)
     bloco: BlocoPesquisa | None = None
+    # debug: dados brutos do jurisprudencias.ai para rastreabilidade
+    jurisprudencias_ai_query: str = ""
+    jurisprudencias_ai_roteamento: dict[str, Any] = field(default_factory=dict)
+    jurisprudencias_ai_tentativas: list[dict[str, Any]] = field(default_factory=list)
+    jurisprudencias_ai_itens: list[dict] = field(default_factory=list)
+    jurisprudencias_ai_erro: str = ""
+    # Qual base respondeu, reserva, créditos e orçamento (ver FonteJurisprudencia).
+    # Os campos `jurisprudencias_ai_*` acima guardam a trilha da busca de
+    # jurisprudência qualquer que seja a fonte; o nome ficou por compatibilidade.
+    jurisprudencia_fonte: dict[str, Any] = field(default_factory=dict)
 
     @property
     def tem_material(self) -> bool:
@@ -95,17 +114,17 @@ class ResearchOrchestrator:
         stj: STJOpenDataClient | None = None,
         datajud: DataJudClient | None = None,
         senado: SenadoLegisClient | None = None,
-        jurisprudencias: JurisprudenciasAIClient | None = None,
+        jurisprudencias: Any | None = None,
         planalto: PlanaltoClient | None = None,
-        politica: EvidencePolicy | None = None,
         log: ResearchLog | None = None,
     ) -> None:
-        self.stj = stj or STJOpenDataClient()
-        self.datajud = datajud or DataJudClient()
-        self.senado = senado or SenadoLegisClient()
-        self.jurisprudencias = jurisprudencias or JurisprudenciasAIClient()
-        self.planalto = planalto or PlanaltoClient()
-        self.politica = politica or politica_vigente()
+        self.stj = stj or STJOpenDataClient(usar_cache=False)
+        self.datajud = datajud or DataJudClient(usar_cache=False)
+        self.senado = senado or SenadoLegisClient(usar_cache=False)
+        # Fachada com fonte principal, reserva e orçamento por geração. Um
+        # cliente injetado (testes) é usado como está.
+        self.jurisprudencias = jurisprudencias or FonteJurisprudencia()
+        self.planalto = planalto or PlanaltoClient(usar_cache=False)
         self.log = log or ResearchLog()
 
     async def fechar(self) -> None:
@@ -117,6 +136,208 @@ class ResearchOrchestrator:
 
     async def __aexit__(self, *_exc) -> None:
         await self.fechar()
+
+    # Quantos julgados do ranking entram no bundle. Todos com o mesmo peso; o
+    # teto só limita o tamanho do material.
+    MAX_JULGADOS = 5
+
+    @staticmethod
+    def _debug_ranking(
+        ranking: list[CandidatoRanqueado],
+        incluidos: list[EvidenceItem] | None = None,
+    ) -> list[dict[str, Any]]:
+        ids = {i.evidence_id for i in incluidos or []}
+        return [
+            {
+                "id": candidato.item.evidence_id,
+                "titulo": candidato.item.title,
+                "tribunal": candidato.item.tribunal,
+                "processo": candidato.item.process_number,
+                "palavras": candidato.item.palavras,
+                "score": candidato.score,
+                "criterios": candidato.criterios,
+                "penalidades": list(candidato.penalidades),
+                "incluido": candidato.item.evidence_id in ids,
+            }
+            for candidato in ranking
+        ]
+
+    async def _buscar_jurisprudencia(
+        self,
+        relatorio: RelatorioPesquisa,
+        bloco: BlocoPesquisa,
+        consulta: str,
+        discipline: str,
+        rota: RoteamentoTribunal,
+    ) -> list[EvidenceItem]:
+        """Busca candidatos com fallback e devolve todos os relevantes (até MAX_JULGADOS)."""
+        nome = self._nome_fonte_juris()
+        relatorio.fontes_consultadas.append(nome)
+        relatorio.jurisprudencias_ai_query = consulta
+        antes = getattr(self.jurisprudencias, "chamadas_rede", 0)
+        consultas = planejar_consultas(consulta)
+        tentativas = planejar_tentativas(consultas, rota)
+        tribunal = rota.primario
+        consulta_enviada = consulta
+
+        with ResearchLog.fonte(bloco, nome, consulta) as registro:
+            try:
+                for indice, (tribunal, consulta_enviada) in enumerate(tentativas):
+                    try:
+                        candidatos = await self.jurisprudencias.buscar_decisoes(
+                            consulta_enviada,
+                            tribunal=tribunal,
+                            limite=10,
+                            discipline=discipline,
+                        )
+                    except SourceEmptyError:
+                        relatorio.jurisprudencias_ai_tentativas.append(
+                            {
+                                "query": consulta_enviada,
+                                "tribunal": tribunal.upper(),
+                                "status": "api_vazia",
+                                "candidatos": 0,
+                            }
+                        )
+                        cota = getattr(self.jurisprudencias, "cota", None)
+                        if indice < len(tentativas) - 1 and getattr(cota, "restante", None) == 0:
+                            relatorio.jurisprudencias_ai_erro = (
+                                "API sem resultados; fallback não executado porque "
+                                "a cota de busca se esgotou"
+                            )
+                            break
+                        continue
+
+                    ranking_inicial = ranquear_candidatos(candidatos, consulta_enviada)
+                    if not ranking_inicial:
+                        relatorio.jurisprudencias_ai_tentativas.append(
+                            {
+                                "query": consulta_enviada,
+                                "tribunal": tribunal.upper(),
+                                "status": "ranking_descartou_todos",
+                                "candidatos": len(candidatos),
+                            }
+                        )
+                        continue
+
+                    relevantes = [c.item for c in ranking_inicial[: self.MAX_JULGADOS]]
+                    # A listagem da Exordial já traz a ementa completa: o detalhe
+                    # custaria um crédito para repetir o mesmo texto. Para a outra
+                    # base, o detalhe traz o inteiro teor.
+                    if not self._fonte_e_exordial(candidatos):
+                        relevantes = [
+                            await self._detalhar(item, tribunal, discipline) for item in relevantes
+                        ]
+                    relatorio.jurisprudencias_ai_itens = self._debug_ranking(
+                        ranking_inicial, relevantes
+                    )
+                    relatorio.jurisprudencias_ai_tentativas.append(
+                        {
+                            "query": consulta_enviada,
+                            "tribunal": tribunal.upper(),
+                            "status": "incluidos",
+                            "candidatos": len(candidatos),
+                            "processos": [i.process_number for i in relevantes],
+                        }
+                    )
+
+                    depois = getattr(self.jurisprudencias, "chamadas_rede", 0)
+                    registro.concluir(
+                        len(relevantes),
+                        unidade=f"acórdãos relevantes entre {len(candidatos)} candidatos",
+                        origem="rede" if depois > antes else "cache",
+                    )
+                    return relevantes
+
+                relatorio.fontes_vazias.append(nome)
+                if not relatorio.jurisprudencias_ai_erro:
+                    status = {
+                        tentativa["status"] for tentativa in relatorio.jurisprudencias_ai_tentativas
+                    }
+                    relatorio.jurisprudencias_ai_erro = (
+                        "API sem resultados após tentativas controladas"
+                        if status == {"api_vazia"}
+                        else "candidatos retornados, mas descartados pelo ranking local"
+                        if status == {"ranking_descartou_todos"}
+                        else "sem candidatos utilizáveis após tentativas controladas"
+                    )
+                registro.vazio(relatorio.jurisprudencias_ai_erro)
+            except SourceError as e:
+                relatorio.fontes_com_falha[nome] = e.detail or str(e)
+                relatorio.jurisprudencias_ai_erro = e.detail or str(e)
+                relatorio.jurisprudencias_ai_tentativas.append(
+                    {
+                        "query": consulta_enviada,
+                        "tribunal": tribunal.upper(),
+                        "status": "falha_fonte",
+                        "erro": e.detail or str(e),
+                    }
+                )
+                registro.falhar(e.detail or str(e))
+            except Exception as e:  # noqa: BLE001 - fonte não derruba a pesquisa
+                motivo = f"{type(e).__name__}: {e}"
+                relatorio.fontes_com_falha[nome] = motivo
+                relatorio.jurisprudencias_ai_erro = motivo
+                registro.falhar(motivo)
+        return []
+
+    async def _detalhar(self, item: EvidenceItem, tribunal: str, discipline: str) -> EvidenceItem:
+        """Troca a ementa pelo inteiro teor quando a base oferece; mantém a ementa se falhar."""
+        identificador = item.process_number or item.title
+        try:
+            return await self.jurisprudencias.consultar_decisao(
+                identificador, tribunal=tribunal, discipline=discipline
+            )
+        except (SourceError, AttributeError):
+            return item
+
+    async def _adicionar_julgado(
+        self,
+        relatorio: RelatorioPesquisa,
+        bloco: BlocoPesquisa,
+        selecionado: EvidenceItem,
+        discipline: str,
+    ) -> None:
+        """Enriquece por identidade exata no STJ ou mantém a ementa recuperada."""
+        if (selecionado.tribunal or "").upper() != "STJ" or not hasattr(
+            self.stj, "consultar_inteiro_teor"
+        ):
+            relatorio.itens.append(selecionado)
+            return
+
+        nome = "STJ Dados Abertos (íntegra exata)"
+        relatorio.fontes_consultadas.append(nome)
+        antes = getattr(self.stj, "chamadas_rede", 0)
+        with ResearchLog.fonte(
+            bloco,
+            nome,
+            selecionado.process_number or selecionado.title,
+        ) as registro:
+            try:
+                enriquecido = await self.stj.consultar_inteiro_teor(
+                    selecionado,
+                    discipline=discipline,
+                )
+                relatorio.itens.append(enriquecido)
+                depois = getattr(self.stj, "chamadas_rede", 0)
+                registro.concluir(
+                    1,
+                    unidade="íntegra do mesmo documento",
+                    origem="rede" if depois > antes else "cache",
+                )
+            except SourceEmptyError as e:
+                relatorio.itens.append(selecionado)
+                relatorio.fontes_vazias.append(nome)
+                registro.vazio(f"{e.detail or 'não localizada'}; ementa mantida")
+            except SourceError as e:
+                relatorio.itens.append(selecionado)
+                relatorio.fontes_com_falha[nome] = e.detail or str(e)
+                registro.falhar(f"{e.detail or str(e)}; ementa mantida")
+            except Exception as e:  # noqa: BLE001 - enriquecimento é opcional
+                relatorio.itens.append(selecionado)
+                motivo = f"{type(e).__name__}: {e}"
+                relatorio.fontes_com_falha[nome] = motivo
+                registro.falhar(f"{motivo}; ementa mantida")
 
     async def pesquisar(
         self,
@@ -174,25 +395,44 @@ class ResearchOrchestrator:
                 relatorio.fontes_consultadas.append("corpus vetorial")
                 registro.concluir(len(itens), unidade="trechos", origem="cache")
 
-        await self._consultar(
-            relatorio,
-            bloco,
-            "STJ Dados Abertos",
-            consulta,
-            self.stj.buscar_acordaos(
-                consulta, orgao=orgao_stj, limite=limite_por_fonte, discipline=discipline
-            ),
-            cliente=self.stj,
-            unidade="acórdãos",
-        )
-
+        # A base de jurisprudência devolve candidatos; todos os relevantes entram
+        # no bundle. Para julgados do STJ, tenta-se recuperar a íntegra do mesmo
+        # documento por identidade, nunca por outra busca temática.
         consulta_juris = consulta_jurisprudencia.strip() or consulta
+        rota = rotear_tribunais(discipline, consulta_juris)
+        relatorio.jurisprudencias_ai_roteamento = rota.para_debug()
+        julgados: list[EvidenceItem] = []
         if self.jurisprudencias.configurado:
-            await self._consultar_jurisprudencias(
-                relatorio, bloco, consulta_juris, discipline=discipline
+            julgados = await self._buscar_jurisprudencia(
+                relatorio,
+                bloco,
+                consulta_juris,
+                discipline,
+                rota,
             )
         else:
-            self._pular(relatorio, bloco, "jurisprudencias.ai", "sem token, pulado")
+            self._pular(relatorio, bloco, self._nome_fonte_juris(), "sem token, pulado")
+            relatorio.jurisprudencias_ai_erro = "sem token"
+        if hasattr(self.jurisprudencias, "auditoria"):
+            relatorio.jurisprudencia_fonte = self.jurisprudencias.auditoria()
+
+        for julgado in julgados:
+            await self._adicionar_julgado(relatorio, bloco, julgado, discipline)
+
+        if "stj" in {rota.primario, rota.fallback}:
+            await self._consultar(
+                relatorio,
+                bloco,
+                "STJ Dados Abertos",
+                consulta_juris,
+                self.stj.buscar_acordaos(
+                    consulta_juris, orgao=orgao_stj, limite=limite_por_fonte, discipline=discipline
+                ),
+                cliente=self.stj,
+                unidade="acórdãos",
+            )
+        else:
+            self._pular(relatorio, bloco, "STJ Dados Abertos", "STJ fora da rota calculada")
 
         await self._consultar(
             relatorio,
@@ -222,49 +462,13 @@ class ResearchOrchestrator:
 
         return relatorio
 
-    async def _consultar_jurisprudencias(
-        self,
-        relatorio: RelatorioPesquisa,
-        bloco: BlocoPesquisa,
-        consulta: str,
-        *,
-        discipline: str,
-    ) -> None:
-        """
-        Varre os tribunais e para no primeiro acórdão encontrado.
+    def _nome_fonte_juris(self) -> str:
+        """Nome no log e no relatório: a fonte que respondeu, ou a principal."""
+        return str(getattr(self.jurisprudencias, "nome_exibicao", None) or "jurisprudencias.ai")
 
-        Duas decisões deliberadas aqui.
-
-        **Um acórdão por questão.** A questão é construída em cima dele; trazer
-        três convida o gerador a misturar fundamentos de casos distintos, que é
-        exatamente o que `mistura_fontes` sinaliza como defeito.
-
-        **Parar no primeiro tribunal que responde.** O `tribunal` nunca era
-        passado, então a fonte caía no padrão `stj` e duplicava o STJ Dados
-        Abertos — o STF, que é o que ela acrescenta, jamais era consultado.
-        Varrer em ordem e parar cedo cobre os dois tribunais sem gastar duas
-        requisições da cota diária de cinco quando a primeira já basta.
-        """
-        for tribunal in self.jurisprudencias.tribunais:
-            nome = f"jurisprudencias.ai[{tribunal}]"
-            antes = len(relatorio.itens)
-            await self._consultar(
-                relatorio,
-                bloco,
-                nome,
-                consulta,
-                self.jurisprudencias.buscar_decisoes(
-                    consulta, tribunal=tribunal, limite=1, discipline=discipline
-                ),
-                cliente=self.jurisprudencias,
-                unidade="acórdãos",
-            )
-            if len(relatorio.itens) > antes:
-                return
-            if nome in relatorio.fontes_com_falha:
-                # Cota estourada ou fonte fora: insistir nos demais tribunais
-                # só queima o que restou da cota.
-                return
+    @staticmethod
+    def _fonte_e_exordial(candidatos: list[EvidenceItem]) -> bool:
+        return bool(candidatos) and candidatos[0].metadata.get("fonte") == EXORDIAL
 
     @staticmethod
     def _pular(relatorio: RelatorioPesquisa, bloco: BlocoPesquisa, nome: str, motivo: str) -> None:
@@ -350,7 +554,6 @@ class ResearchOrchestrator:
                 discipline=discipline,
                 research_query=consulta,
                 research_model=research_model,
-                politica=self.politica,
             )
 
             suficiente, motivo = bundle_tem_lastro_suficiente(bundle)
@@ -361,8 +564,7 @@ class ResearchOrchestrator:
             bloco.resumo = (
                 f"bundle {bundle.bundle_id} · {len(bundle.items)} itens · "
                 f"{bundle.palavras_totais} palavras · "
-                f"{'lastro ok' if suficiente else '⚠️ lastro fino'} · "
-                f"âncora: {bundle.anchor.title[:44]}"
+                f"{'lastro ok' if suficiente else '⚠️ lastro fino'}"
             )
 
         return bundle, relatorio

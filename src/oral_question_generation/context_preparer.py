@@ -26,6 +26,7 @@ from .research.evidence_builder import (
     construir_bundle,
 )
 from .research.judgment_coherence import assess_judgment_coherence
+from .research.material import renderizar_material
 from .research.sources.senado_legis import extrair_citacoes
 from .tools.legal_sources_tools import consultar_legislacao, executar_async
 from .tools.supabase_vector_tool import SupabaseVectorTool
@@ -57,7 +58,10 @@ _STOP_WORDS = {
 # que o acórdão e o texto oficial da norma já estavam recuperados. O que ele
 # ainda faz, quando existe, é complementar: sugerir citações a verificar no
 # Senado e enriquecer o bundle.
-CHECAGENS_INFORMATIVAS = frozenset({"rag_filtered_by_discipline"})
+#
+# `jurisprudence_found` também só informa: não há prioridade entre fontes, e
+# normas oficiais e corpus sustentam a questão mesmo sem acórdão.
+CHECAGENS_INFORMATIVAS = frozenset({"rag_filtered_by_discipline", "jurisprudence_found"})
 
 
 class ContextNotReadyError(RuntimeError):
@@ -71,26 +75,6 @@ class ContextNotReadyError(RuntimeError):
     def _mensagem(context: GenerationContext) -> str:
         reasons = "; ".join(context.readiness.reasons) or "contexto sem lastro suficiente"
         return f"contexto '{context.context_id}' bloqueado: {reasons}"
-
-
-class JurisprudenciaNaoEncontradaError(ContextNotReadyError):
-    """
-    Nenhum julgado utilizável para a matéria e o tema pesquisados.
-
-    Erro próprio porque é a única ausência que realmente impede gerar: a
-    questão nasce do acórdão, e as normas citadas nele são buscadas em fonte
-    oficial. Sem julgado não há do que partir — enquanto a ausência de
-    lastro no corpus vetorial apenas retira um complemento.
-    """
-
-    @staticmethod
-    def _mensagem(context: GenerationContext) -> str:
-        detalhe = "; ".join(context.readiness.reasons)
-        return (
-            "Jurisprudência não encontrada para "
-            f"'{context.research_query}' (matéria: {context.discipline})"
-            f"{f': {detalhe}' if detalhe else ''}"
-        )
 
 
 def _normalize(value: str) -> str:
@@ -117,9 +101,11 @@ def _has_query_coverage(text: str, query: str) -> bool:
 
 def _is_relevant(item: EvidenceItem, query: str) -> bool:
     """Impede que termos dispersos em um documento longo criem falsa aderência."""
-    if (
-        item.source_type == "statute"
-        and item.metadata.get("relevance_basis") == "citation_from_accepted_rag"
+    # Norma citada por material já aceito (chunk RAG ou julgado coerente) é
+    # relevante pela citação, não por repetir as palavras da consulta.
+    if item.source_type == "statute" and item.metadata.get("relevance_basis") in (
+        "citation_from_accepted_rag",
+        "citation_from_accepted_judgment",
     ):
         return True
     content = item.full_text
@@ -191,12 +177,104 @@ def _citations_from_rag(results: list[dict[str, Any]]) -> list[Any]:
     return list(unique.values())
 
 
+def _rotulo_fonte_juris(report: Any) -> str:
+    """Base de jurisprudência que efetivamente respondeu, para o rótulo do bundle."""
+    fonte = (getattr(report, "jurisprudencia_fonte", None) or {}).get("fonte_que_respondeu")
+    return {"exordial": "exordial", "jurisprudencias_ai": "jurisprudencias.ai"}.get(
+        fonte or "", "jurisprudencias.ai"
+    )
+
+
+# Quantas normas citadas pelos julgados conferir por contexto. Cada uma custa
+# duas chamadas (Senado e Planalto), gratuitas mas lentas.
+MAX_NORMAS_DOS_JULGADOS = 3
+
+
+def _citations_from_judgments(judgments: list[EvidenceItem]) -> list[Any]:
+    """Citações identificáveis nos julgados aceitos, na ordem de recuperação."""
+    unique: dict[tuple[str, str, str, str], Any] = {}
+    for item in judgments:
+        for citation in extrair_citacoes(item.full_text, limite=MAX_NORMAS_DOS_JULGADOS):
+            if not citation.identificavel:
+                continue
+            key = (citation.sigla, citation.numero, citation.ano, citation.artigo or "")
+            unique.setdefault(key, citation)
+            if len(unique) >= MAX_NORMAS_DOS_JULGADOS:
+                return list(unique.values())
+    return list(unique.values())
+
+
+def _conferir_legislacao(
+    citations: list[Any],
+    *,
+    discipline: str,
+    query: str,
+    tool: str,
+    relevance_basis: str,
+) -> tuple[list[EvidenceItem], ToolResult | None]:
+    """
+    Confere vigência (Senado) e texto (Planalto) das citações.
+
+    Norma revogada ou sem texto consolidado é rejeitada com motivo; nada é
+    inventado. Sem citações, não consulta nada e não registra resultado.
+    """
+    if not citations:
+        return [], None
+    started = time.monotonic()
+    accepted: list[EvidenceItem] = []
+    rejected: list[RejectedToolItem] = []
+    for citation in citations:
+        reference = str(citation)
+        try:
+            data = executar_async(consultar_legislacao(reference, citation.artigo or ""))
+            evidence = _legislation_evidence(data, discipline, relevance_basis=relevance_basis)
+        except Exception as error:  # noqa: BLE001 - rejection remains auditable
+            rejected.append(
+                RejectedToolItem(
+                    item_id=reference, title=reference, reason=f"{type(error).__name__}: {error}"
+                )
+            )
+            continue
+        if evidence is None:
+            reason = str(
+                data.get("erro_texto")
+                or data.get("erro_vigencia")
+                or "texto consolidado não recuperado"
+            )
+            rejected.append(RejectedToolItem(item_id=reference, title=reference, reason=reason))
+            continue
+        if data.get("revogado"):
+            rejected.append(
+                RejectedToolItem(
+                    item_id=evidence.evidence_id,
+                    title=evidence.title,
+                    reason="dispositivo revogado",
+                )
+            )
+            continue
+        accepted.append(evidence)
+
+    return accepted, ToolResult(
+        tool=tool,
+        query=query,
+        filters={"citations": [str(citation) for citation in citations]},
+        status="ok" if accepted else "failed",
+        raw_count=len(citations),
+        accepted_count=len(accepted),
+        accepted_ids=[item.evidence_id for item in accepted],
+        rejected_items=rejected,
+        duration_ms=round((time.monotonic() - started) * 1000, 1),
+    )
+
+
 def _source_evidence_ids(source_name: str, items: list[EvidenceItem]) -> list[str]:
     """Relate source-level logs to the evidence IDs that source produced."""
     normalized = _normalize(source_name)
     source_markers: tuple[str, ...]
     if normalized.startswith("jurisprudencias ai"):
         source_markers = ("jurisprudencias_ai",)
+    elif normalized.startswith("exordial"):
+        source_markers = ("exordial",)
     elif normalized.startswith("stj dados abertos"):
         source_markers = ("stj_dados_abertos",)
     elif normalized.startswith("senado legis"):
@@ -218,7 +296,12 @@ def _source_evidence_ids(source_name: str, items: list[EvidenceItem]) -> list[st
     ]
 
 
-def _legislation_evidence(data: dict[str, Any], discipline: str) -> EvidenceItem | None:
+def _legislation_evidence(
+    data: dict[str, Any],
+    discipline: str,
+    *,
+    relevance_basis: str = "citation_from_accepted_rag",
+) -> EvidenceItem | None:
     text = str(data.get("texto") or "").strip()
     official_url = str(data.get("url_texto") or "").strip()
     if not text or not official_url:
@@ -258,7 +341,7 @@ def _legislation_evidence(data: dict[str, Any], discipline: str) -> EvidenceItem
             "situacao": data.get("situacao"),
             "revogado": data.get("revogado", False),
             "fonte": "senado+planalto",
-            "relevance_basis": "citation_from_accepted_rag",
+            "relevance_basis": relevance_basis,
         },
     )
 
@@ -315,64 +398,15 @@ class GenerationContextPreparer:
             )
         )
 
-        legislation_items: list[EvidenceItem] = []
-        citations = _citations_from_rag(rag_accepted)
-        if citations:
-            legislation_started = time.monotonic()
-            legislation_rejected: list[RejectedToolItem] = []
-            for citation in citations:
-                reference = str(citation)
-                try:
-                    data = executar_async(consultar_legislacao(reference, citation.artigo or ""))
-                    evidence = _legislation_evidence(data, discipline)
-                except Exception as error:  # noqa: BLE001 - rejection remains auditable
-                    evidence = None
-                    legislation_rejected.append(
-                        RejectedToolItem(
-                            item_id=reference,
-                            title=reference,
-                            reason=f"{type(error).__name__}: {error}",
-                        )
-                    )
-                    continue
-                if evidence is None:
-                    reason = str(
-                        data.get("erro_texto")
-                        or data.get("erro_vigencia")
-                        or "texto consolidado não recuperado"
-                    )
-                    legislation_rejected.append(
-                        RejectedToolItem(
-                            item_id=reference,
-                            title=reference,
-                            reason=reason,
-                        )
-                    )
-                    continue
-                if data.get("revogado"):
-                    legislation_rejected.append(
-                        RejectedToolItem(
-                            item_id=evidence.evidence_id,
-                            title=evidence.title,
-                            reason="dispositivo revogado",
-                        )
-                    )
-                    continue
-                legislation_items.append(evidence)
-
-            tool_results.append(
-                ToolResult(
-                    tool="senado_planalto_legislation",
-                    query=query,
-                    filters={"citations": [str(citation) for citation in citations]},
-                    status="ok" if legislation_items else "failed",
-                    raw_count=len(citations),
-                    accepted_count=len(legislation_items),
-                    accepted_ids=[item.evidence_id for item in legislation_items],
-                    rejected_items=legislation_rejected,
-                    duration_ms=round((time.monotonic() - legislation_started) * 1000, 1),
-                )
-            )
+        legislation_items, legislation_result = _conferir_legislacao(
+            _citations_from_rag(rag_accepted),
+            discipline=discipline,
+            query=query,
+            tool="senado_planalto_legislation",
+            relevance_basis="citation_from_accepted_rag",
+        )
+        if legislation_result is not None:
+            tool_results.append(legislation_result)
 
         official_error: str | None = None
         report = None
@@ -393,14 +427,23 @@ class GenerationContextPreparer:
             official_error = f"{type(error).__name__}: {error}"
 
         if report and report.bloco:
+            fonte_juris = getattr(report, "jurisprudencia_fonte", None) or {}
             for source in report.bloco.registros:
                 status_map = {"ok": "ok", "vazio": "empty", "falha": "failed", "pulado": "skipped"}
                 accepted_ids = _source_evidence_ids(source.fonte, report.itens)
+                filtros: dict[str, Any] = {"discipline": discipline}
+                if fonte_juris and _normalize(source.fonte).startswith(
+                    ("exordial", "jurisprudencias ai")
+                ):
+                    # Qual base respondeu, se houve reserva, e o consumo — sem chave.
+                    filtros["jurisprudencia_fonte"] = {
+                        chave: valor for chave, valor in fonte_juris.items() if chave != "eventos"
+                    }
                 tool_results.append(
                     ToolResult(
                         tool=source.fonte,
                         query=source.consulta or query,
-                        filters={"discipline": discipline},
+                        filters=filtros,
                         status=status_map[source.status],
                         raw_count=source.itens,
                         accepted_count=source.itens if source.status == "ok" else 0,
@@ -482,6 +525,35 @@ class GenerationContextPreparer:
                 )
             )
 
+            # Normas citadas pelos julgados aceitos:
+            # conferidas no Senado/Planalto antes das crews, para que a
+            # fundamentação legal venha do texto vigente e não da memória do
+            # modelo. Sem isso, com o RAG fora, nenhuma norma era conferida.
+            ja_conferidas = {
+                (
+                    i.metadata.get("sigla"),
+                    i.metadata.get("numero"),
+                    i.metadata.get("ano"),
+                    str(i.metadata.get("artigo") or ""),
+                )
+                for i in legislation_items
+            }
+            citacoes_julgados = [
+                c
+                for c in _citations_from_judgments(coherent_judgments)
+                if (c.sigla, c.numero, c.ano, c.artigo or "") not in ja_conferidas
+            ]
+            normas_julgados, resultado_normas = _conferir_legislacao(
+                citacoes_julgados,
+                discipline=discipline,
+                query=query,
+                tool="senado_planalto_legislation_from_judgments",
+                relevance_basis="citation_from_accepted_judgment",
+            )
+            legislation_items.extend(normas_julgados)
+            if resultado_normas is not None:
+                tool_results.append(resultado_normas)
+
             relevant_items: list[EvidenceItem] = []
             legislation_ids = {item.evidence_id for item in legislation_items}
             relevance_candidates = [*subject_validated_items, *legislation_items]
@@ -522,7 +594,7 @@ class GenerationContextPreparer:
                     relevant_items,
                     discipline=discipline,
                     research_query=query,
-                    research_model="corpus+senado+jurisprudencias.ai+stj",
+                    research_model=f"corpus+senado+{_rotulo_fonte_juris(report)}+stj",
                 )
             except EvidenceBuilderError as error:
                 official_error = str(error)
@@ -534,8 +606,7 @@ class GenerationContextPreparer:
             "rag_filtered_by_discipline": bool(rag_accepted),
             "jurisprudence_found": bool(judgments_in_bundle),
             "evidence_bundle_created": bundle is not None,
-            "anchor_has_content": bool(bundle and bundle.anchor.full_text.strip()),
-            "anchor_is_relevant": bool(bundle and _is_relevant(bundle.anchor, query)),
+            "material_has_content": bool(bundle and bundle.itens_com_texto),
             "judgments_coherent_or_absent": bool(
                 bundle
                 and all(
@@ -546,8 +617,6 @@ class GenerationContextPreparer:
             ),
         }
         reasons: list[str] = []
-        if not checks["jurisprudence_found"]:
-            reasons.append("nenhum julgado utilizável foi recuperado das fontes oficiais")
         if not checks["evidence_bundle_created"]:
             reasons.append(official_error or "nenhum EvidenceBundle pôde ser construído")
         if bundle:
@@ -597,65 +666,32 @@ class GenerationContextPreparer:
                 f"CONTEXTO BLOQUEADO\nDISCIPLINA: {discipline}\nTEMA: {theme}\n"
                 "Nenhum material juridicamente suficiente foi recuperado."
             )
-        anchor = bundle.anchor
-        words = anchor.full_text.split()
-        anchor_text = " ".join(words[:1000])
-        if len(words) > 1000:
-            anchor_text += f"\n[...] ({len(words)} palavras no documento completo)"
-        support = [item for item in bundle.items if item.evidence_id != anchor.evidence_id][:2]
-        support_text = "\n\n".join(
-            f"[{item.evidence_id}] {item.title}\n{' '.join(item.full_text.split()[:500])}"
-            for item in support
-        )
-        judgments = [item for item in bundle.items if item.source_type == "judgment"]
-        coherence_lines: list[str] = []
-        for item in judgments:
-            assessment = item.metadata.get("subject_coherence") or {}
-            discipline_terms = ", ".join(assessment.get("discipline_terms_matched") or [])
-            theme_terms = ", ".join(assessment.get("query_terms_matched") or [])
-            caveat = str(item.metadata.get("citation_caveat") or "").strip()
-            coherence_lines.append(
-                f"- {item.evidence_id}: "
-                f"{'CONFIRMADA' if assessment.get('coherent') else 'NÃO CONFIRMADA'}; "
-                f"base=texto recuperado; matéria=[{discipline_terms or 'sem sinais'}]; "
-                f"tema=[{theme_terms or 'sem sinais'}]; "
-                f"cobertura={float(assessment.get('query_coverage') or 0.0):.1%}"
-                f"{f'; ressalva={caveat}' if caveat else ''}"
-            )
-        coherence_text = "\n".join(coherence_lines) or "- nenhum acórdão incluído no bundle"
         return (
             "CONTEXTO JURÍDICO VALIDADO — USE SOMENTE ESTE MATERIAL\n"
             f"DISCIPLINA: {discipline}\n"
-            f"TEMA: {theme}\n"
-            f"ÂNCORA: {anchor.title or anchor.evidence_id}\n"
-            f"EVIDENCE_ID: {anchor.evidence_id}\n"
-            f"TRIBUNAL/PROCESSO: {anchor.tribunal or 'n/d'} / {anchor.process_number or 'n/d'}\n"
-            f"FONTE OFICIAL: {anchor.official_url or 'não disponível'}\n\n"
-            "ATESTADO DE ADERÊNCIA DOS ACÓRDÃOS À MATÉRIA E AO TEMA "
-            "(metadados/tags não usados como prova):\n"
-            f"{coherence_text}\n\n"
-            f"CONTEÚDO DA ÂNCORA:\n{anchor_text}\n\n"
-            f"MATERIAL COMPLEMENTAR DA MESMA PESQUISA:\n{support_text or 'nenhum'}"
+            f"TEMA: {theme}\n\n"
+            f"{renderizar_material(bundle)}"
         )
 
     @staticmethod
     def _render_manifest(
         *, discipline: str, theme: str, query: str, bundle, tool_results, readiness
     ) -> str:
-        anchor = bundle.anchor if bundle else None
         lines = [
             "CONTEXTO PREPARADO",
             f"Matéria: {discipline}",
             f"Tema: {theme}",
             f"Consulta: {query}",
             (
-                f"Âncora: {anchor.title or anchor.evidence_id} | "
-                f"{anchor.authority_level}/{anchor.verification_status} | "
-                f"{anchor.palavras} palavras"
-                if anchor
-                else "Âncora: não disponível"
+                f"Material: {len(bundle.items)} fonte(s), {bundle.palavras_totais} palavras"
+                if bundle
+                else "Material: não disponível"
             ),
         ]
+        for item in bundle.items if bundle else []:
+            lines.append(
+                f"  Fonte {item.evidence_id} | {item.source_type} | {item.palavras} palavras"
+            )
         for result in tool_results:
             lines.append(
                 f"Tool {result.tool}: {result.status} | brutos={result.raw_count} | "

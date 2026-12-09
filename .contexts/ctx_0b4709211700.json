@@ -1,0 +1,295 @@
+{
+  "context_id": "ctx_0b4709211700",
+  "request_id": "req_da7e2a4cce1d",
+  "discipline": "Direito Penal",
+  "subject_id": "ay73908596t35739ec3aee3i2d3fca6e",
+  "theme": "Princípio da insignificância crime ambiental",
+  "research_query": "Princípio da insignificância crime ambiental",
+  "created_at": "2026-08-24T10:37:11.138430",
+  "bundle": {
+    "bundle_id": "bundle-c6e5fae5b34b",
+    "discipline": "Direito Penal",
+    "research_query": "Princípio da insignificância crime ambiental",
+    "anchor_evidence_id": "CORPUS:**Insignificância e Reiteração (Tema 1218 - Info 802)**",
+    "items": [
+      {
+        "evidence_id": "CORPUS:**Insignificância e Reiteração (Tema 1218 - Info 802)**",
+        "source_type": "corpus_chunk",
+        "authority_level": "secondary",
+        "verification_status": "retrieved",
+        "title": "**Insignificância e Reiteração (Tema 1218 - Info 802)**",
+        "full_text": "**Conteúdo da Jurisprudência (REsp 2.083.701):**\n\n\"A reiteração da conduta delitiva obsta a aplicação do princípio da\ninsignificância ao crime de descaminho - independentemente do valor.\"\n\n**Contexto de Aplicação:** Contumácia Fiscal. No descaminho (sonegação na\nimportação), o valor até R$ 20 mil é insignificante (portaria da Fazenda). Mas\nse o réu é \"sacoleiro profissional\" (habitual), o princípio não se aplica, mesmo\nque a apreensão seja pequena. A reiteração demonstra desprezo pela lei e\nconcorrência desleal. O benefício fiscal não pode virar salvo-conduto para o\ncomércio ilegal habitual.",
+        "sha256": "fd619031aec0a4bb3348c46291be09902ad0cd039c5940c45f38f360d08b3c25",
+        "official_url": null,
+        "tribunal": null,
+        "process_number": null,
+        "decision_date": null,
+        "publication_date": null,
+        "judging_body": null,
+        "rapporteur": null,
+        "discipline": "Direito Penal",
+        "retrieved_at": "2026-08-24T10:37:10.414348",
+        "supported_claims": [],
+        "metadata": {
+          "area": "Direito Penal",
+          "tema": "Reiteração da conduta delitiva impede a aplicação do princípio da insignificância no crime de descaminho, independentemente do valor.",
+          "tipo": "jurisprudencia",
+          "source": "/Users/pedrofernandes/Documents/GitHub/oral_question_generation/src/docs/Direito_Penal/c89e970f-bf58-436d-b915-11e2fd00e516_2F_Relatrio_de_Extrao_Direito_Penal_(Infos_21_Extra_e_800-804_STJ_-_2024).md",
+          "chunk_id": "c89e970f-bf58-436d-b915-11e2fd00e516_2F_Relatrio_de_Extrao_Direito_Penal_(Infos_21_Extra_e_800-804_STJ_-_2024)_4",
+          "tribunal": "STJ",
+          "disciplina": "Direito Penal",
+          "referencia": "**Insignificância e Reiteração (Tema 1218 - Info 802)**",
+          "chunk_index": 4,
+          "document_name": "c89e970f-bf58-436d-b915-11e2fd00e516_2F_Relatrio_de_Extrao_Direito_Penal_(Infos_21_Extra_e_800-804_STJ_-_2024).md",
+          "similarity": 0.623745934751766,
+          "fonte": "corpus_vetorial"
+        }
+      },
+      {
+        "evidence_id": "JURISAI:STF:ARE 1617755",
+        "source_type": "judgment",
+        "authority_level": "secondary",
+        "verification_status": "identity_verified",
+        "title": "RECURSO EXTRAORDINÁRIO COM AGRAVO ARE 1617755",
+        "full_text": "icílio rejeitada. O acesso à residência decorreu das fundadas suspeitas da existência de crime permanente. Precedentes. \n3. A quantidade de maços de cigarro introduzidos clandestinamente no território brasileiro e objeto do transporte realizado pelo acusado configura expressiva lesão ao bem jurídico tutelado pela norma penal, fato que também impede a aplicação do princípio da insignificância",
+        "sha256": "75fff11fec3ed154b43a772711cfe4b186e6116eb18917274c86bb0a93e80c77",
+        "official_url": "http://portal.stf.jus.br/processos/downloadPeca.asp?id=15389398389&ext=.pdf",
+        "tribunal": "STF",
+        "process_number": "ARE 1617755",
+        "decision_date": null,
+        "publication_date": "2026-08-19",
+        "judging_body": "Presidência",
+        "rapporteur": "PRESIDENTE - EDSON FACHIN",
+        "discipline": "Direito Penal",
+        "retrieved_at": "2026-08-24T10:37:11.127776",
+        "supported_claims": [],
+        "metadata": {
+          "process_type": "RECURSO EXTRAORDINÁRIO COM AGRAVO",
+          "fonte": "jurisprudencias_ai",
+          "content_scope": "summary_or_excerpt",
+          "citation_caveat": null,
+          "subject_coherence": {
+            "evidence_id": "JURISAI:STF:ARE 1617755",
+            "discipline": "Direito Penal",
+            "query": "Princípio da insignificância crime ambiental",
+            "coherent": true,
+            "discipline_terms_matched": [
+              "penal",
+              "crime"
+            ],
+            "query_terms_matched": [
+              "principio",
+              "insignificancia",
+              "crime"
+            ],
+            "query_terms_expected": [
+              "principio",
+              "insignificancia",
+              "crime",
+              "ambiental"
+            ],
+            "query_coverage": 0.75,
+            "strongest_competing_discipline": null,
+            "strongest_competing_matches": [],
+            "basis": "retrieved_title_and_full_text",
+            "reasons": [
+              "aderência confirmada pelo texto: 2 sinal(is) da matéria e 3/4 termo(s) do tema"
+            ]
+          }
+        }
+      }
+    ],
+    "rejected_items": [],
+    "generated_at": "2026-08-24T10:37:11.138267",
+    "research_model": "corpus+senado+jurisprudencias.ai+stj",
+    "policy": "corpus_anchored",
+    "policy_version": "1.0"
+  },
+  "tool_results": [
+    {
+      "tool": "supabase_rag",
+      "query": "Princípio da insignificância crime ambiental",
+      "filters": {
+        "area": "Direito Penal",
+        "disciplina": "Direito Penal"
+      },
+      "status": "ok",
+      "raw_count": 3,
+      "accepted_count": 1,
+      "rejected_items": [
+        {
+          "item_id": "98ec9c22-3e37-4047-9c28-f9d34921d1eb_2F_Relatrio_de_Extrao_Direito_Penal_(Infos_865-870_STJ_-_2025)_2",
+          "title": "**Lei nº 9.605/1998 (Crimes Ambientais)**",
+          "reason": "conteúdo sem cobertura temática suficiente"
+        },
+        {
+          "item_id": "af4724db-7273-4145-8810-70a15a159e7f_2F_Relatrio_de_Extrao_Direito_Penal_(Infos_792-796_STJ_-_2023)_4",
+          "title": "**Insignificância e Restituição do Bem (Tema 1205 - Info 793)**",
+          "reason": "conteúdo sem cobertura temática suficiente"
+        }
+      ],
+      "accepted_ids": [
+        "c89e970f-bf58-436d-b915-11e2fd00e516_2F_Relatrio_de_Extrao_Direito_Penal_(Infos_21_Extra_e_800-804_STJ_-_2024)_4"
+      ],
+      "duration_ms": 948.6,
+      "source": "network",
+      "error": null
+    },
+    {
+      "tool": "corpus vetorial",
+      "query": "Princípio da insignificância crime ambiental",
+      "filters": {
+        "discipline": "Direito Penal"
+      },
+      "status": "ok",
+      "raw_count": 1,
+      "accepted_count": 1,
+      "rejected_items": [],
+      "accepted_ids": [
+        "CORPUS:**Insignificância e Reiteração (Tema 1218 - Info 802)**"
+      ],
+      "duration_ms": 0.2,
+      "source": "cache",
+      "error": null
+    },
+    {
+      "tool": "STJ Dados Abertos",
+      "query": "Princípio da insignificância crime ambiental",
+      "filters": {
+        "discipline": "Direito Penal"
+      },
+      "status": "ok",
+      "raw_count": 3,
+      "accepted_count": 3,
+      "rejected_items": [],
+      "accepted_ids": [
+        "STJ:201903860426",
+        "STJ:202300320746",
+        "STJ:202503268522"
+      ],
+      "duration_ms": 8.1,
+      "source": "cache",
+      "error": null
+    },
+    {
+      "tool": "jurisprudencias.ai[stf]",
+      "query": "Princípio da insignificância crime ambiental",
+      "filters": {
+        "discipline": "Direito Penal"
+      },
+      "status": "ok",
+      "raw_count": 1,
+      "accepted_count": 1,
+      "rejected_items": [],
+      "accepted_ids": [
+        "JURISAI:STF:ARE 1617755"
+      ],
+      "duration_ms": 705.2,
+      "source": "rede",
+      "error": null
+    },
+    {
+      "tool": "Senado Legis",
+      "query": "Princípio da insignificância crime ambiental",
+      "filters": {
+        "discipline": "Direito Penal"
+      },
+      "status": "empty",
+      "raw_count": 0,
+      "accepted_count": 0,
+      "rejected_items": [],
+      "accepted_ids": [],
+      "duration_ms": 0.0,
+      "source": "rede",
+      "error": null
+    },
+    {
+      "tool": "DataJud",
+      "query": "Princípio da insignificância crime ambiental",
+      "filters": {
+        "discipline": "Direito Penal"
+      },
+      "status": "skipped",
+      "raw_count": 0,
+      "accepted_count": 0,
+      "rejected_items": [],
+      "accepted_ids": [],
+      "duration_ms": 0.0,
+      "source": "rede",
+      "error": null
+    },
+    {
+      "tool": "jurisprudence_subject_coherence",
+      "query": "Princípio da insignificância crime ambiental",
+      "filters": {
+        "discipline": "Direito Penal",
+        "basis": "retrieved_title_and_full_text",
+        "metadata_tags_used_as_proof": false
+      },
+      "status": "ok",
+      "raw_count": 4,
+      "accepted_count": 4,
+      "rejected_items": [],
+      "accepted_ids": [
+        "STJ:201903860426",
+        "STJ:202300320746",
+        "STJ:202503268522",
+        "JURISAI:STF:ARE 1617755"
+      ],
+      "duration_ms": 0.0,
+      "source": "local",
+      "error": null
+    },
+    {
+      "tool": "context_relevance_filter",
+      "query": "Princípio da insignificância crime ambiental",
+      "filters": {
+        "discipline": "Direito Penal",
+        "official_statutes_linked_from_accepted_rag": true
+      },
+      "status": "ok",
+      "raw_count": 5,
+      "accepted_count": 2,
+      "rejected_items": [
+        {
+          "item_id": "STJ:201903860426",
+          "title": "INQUÉRITO 1298",
+          "reason": "conteúdo sem correspondência lexical com o tema pesquisado"
+        },
+        {
+          "item_id": "STJ:202300320746",
+          "title": "AGRAVO REGIMENTAL NOS EMBARGOS DE DIVERGENCIA EM RECURSO ESPECIAL 2050518",
+          "reason": "conteúdo sem correspondência lexical com o tema pesquisado"
+        },
+        {
+          "item_id": "STJ:202503268522",
+          "title": "QUESTÃO DE ORDEM NA AÇÃO PENAL 1140",
+          "reason": "conteúdo sem correspondência lexical com o tema pesquisado"
+        }
+      ],
+      "accepted_ids": [
+        "CORPUS:**Insignificância e Reiteração (Tema 1218 - Info 802)**",
+        "JURISAI:STF:ARE 1617755"
+      ],
+      "duration_ms": 0.0,
+      "source": "local",
+      "error": null
+    }
+  ],
+  "readiness": {
+    "ready": true,
+    "checks": {
+      "rag_filtered_by_discipline": true,
+      "jurisprudence_found": true,
+      "evidence_bundle_created": true,
+      "anchor_has_content": true,
+      "anchor_is_relevant": true,
+      "judgments_coherent_or_absent": true,
+      "sufficient_evidence": true
+    },
+    "reasons": []
+  },
+  "prompt_context": "CONTEXTO JURÍDICO VALIDADO — USE SOMENTE ESTE MATERIAL\nDISCIPLINA: Direito Penal\nTEMA: Princípio da insignificância crime ambiental\nÂNCORA: **Insignificância e Reiteração (Tema 1218 - Info 802)**\nEVIDENCE_ID: CORPUS:**Insignificância e Reiteração (Tema 1218 - Info 802)**\nTRIBUNAL/PROCESSO: n/d / n/d\nFONTE OFICIAL: não disponível\n\nATESTADO DE ADERÊNCIA DOS ACÓRDÃOS À MATÉRIA E AO TEMA (metadados/tags não usados como prova):\n- JURISAI:STF:ARE 1617755: CONFIRMADA; base=texto recuperado; matéria=[penal, crime]; tema=[principio, insignificancia, crime]; cobertura=75.0%\n\nCONTEÚDO DA ÂNCORA:\n**Conteúdo da Jurisprudência (REsp 2.083.701):** \"A reiteração da conduta delitiva obsta a aplicação do princípio da insignificância ao crime de descaminho - independentemente do valor.\" **Contexto de Aplicação:** Contumácia Fiscal. No descaminho (sonegação na importação), o valor até R$ 20 mil é insignificante (portaria da Fazenda). Mas se o réu é \"sacoleiro profissional\" (habitual), o princípio não se aplica, mesmo que a apreensão seja pequena. A reiteração demonstra desprezo pela lei e concorrência desleal. O benefício fiscal não pode virar salvo-conduto para o comércio ilegal habitual.\n\nMATERIAL COMPLEMENTAR DA MESMA PESQUISA:\n[JURISAI:STF:ARE 1617755] RECURSO EXTRAORDINÁRIO COM AGRAVO ARE 1617755\nicílio rejeitada. O acesso à residência decorreu das fundadas suspeitas da existência de crime permanente. Precedentes. 3. A quantidade de maços de cigarro introduzidos clandestinamente no território brasileiro e objeto do transporte realizado pelo acusado configura expressiva lesão ao bem jurídico tutelado pela norma penal, fato que também impede a aplicação do princípio da insignificância",
+  "manifest": "CONTEXTO PREPARADO\nMatéria: Direito Penal\nTema: Princípio da insignificância crime ambiental\nConsulta: Princípio da insignificância crime ambiental\nÂncora: **Insignificância e Reiteração (Tema 1218 - Info 802)** | secondary/retrieved | 86 palavras\nTool supabase_rag: ok | brutos=3 | aceitos=1 | rejeitados=2 | 948.6ms\n  IDs aceitos: c89e970f-bf58-436d-b915-11e2fd00e516_2F_Relatrio_de_Extrao_Direito_Penal_(Infos_21_Extra_e_800-804_STJ_-_2024)_4\n  Rejeitado 98ec9c22-3e37-4047-9c28-f9d34921d1eb_2F_Relatrio_de_Extrao_Direito_Penal_(Infos_865-870_STJ_-_2025)_2: conteúdo sem cobertura temática suficiente\n  Rejeitado af4724db-7273-4145-8810-70a15a159e7f_2F_Relatrio_de_Extrao_Direito_Penal_(Infos_792-796_STJ_-_2023)_4: conteúdo sem cobertura temática suficiente\nTool corpus vetorial: ok | brutos=1 | aceitos=1 | rejeitados=0 | 0.2ms\n  IDs aceitos: CORPUS:**Insignificância e Reiteração (Tema 1218 - Info 802)**\nTool STJ Dados Abertos: ok | brutos=3 | aceitos=3 | rejeitados=0 | 8.1ms\n  IDs aceitos: STJ:201903860426, STJ:202300320746, STJ:202503268522\nTool jurisprudencias.ai[stf]: ok | brutos=1 | aceitos=1 | rejeitados=0 | 705.2ms\n  IDs aceitos: JURISAI:STF:ARE 1617755\nTool Senado Legis: empty | brutos=0 | aceitos=0 | rejeitados=0 | 0.0ms\nTool DataJud: skipped | brutos=0 | aceitos=0 | rejeitados=0 | 0.0ms\nTool jurisprudence_subject_coherence: ok | brutos=4 | aceitos=4 | rejeitados=0 | 0.0ms\n  IDs aceitos: STJ:201903860426, STJ:202300320746, STJ:202503268522, JURISAI:STF:ARE 1617755\nTool context_relevance_filter: ok | brutos=5 | aceitos=2 | rejeitados=3 | 0.0ms\n  IDs aceitos: CORPUS:**Insignificância e Reiteração (Tema 1218 - Info 802)**, JURISAI:STF:ARE 1617755\n  Rejeitado STJ:201903860426: conteúdo sem correspondência lexical com o tema pesquisado\n  Rejeitado STJ:202300320746: conteúdo sem correspondência lexical com o tema pesquisado\n  Rejeitado STJ:202503268522: conteúdo sem correspondência lexical com o tema pesquisado\nReadiness: READY",
+  "context_hash": "48e8be080e2b74615c6c38b402073f2dc6756a25d991441f723e9a8daa4734b7"
+}

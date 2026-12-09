@@ -31,6 +31,10 @@ from src.oral_question_generation.research.sources.senado_legis import (
     montar_norma,
     resolver_citacao,
 )
+from src.oral_question_generation.research.sources.stj_open_data import (
+    localizar_metadado_integra,
+)
+from src.oral_question_generation.tools.legal_sources_tools import resolver_tribunal_da_busca
 from src.oral_question_generation.utils.citation_validator import verificar_citacoes
 from src.oral_question_generation.validation.base import ContextoAvaliacao
 from src.oral_question_generation.validation.publication_gate import (
@@ -364,7 +368,82 @@ class TestJurisprudenciasAI:
         assert item.verification_status == "discovered"
 
 
+@pytest.mark.unit
+class TestIdentidadeDaIntegraSTJ:
+    ITEM = decisao_para_evidencia(TestJurisprudenciasAI.DECISAO, tribunal="stj")
+
+    def test_localiza_o_mesmo_documento_por_numero_de_registro(self):
+        registros = [
+            {
+                "SeqDocumento": 396697371,
+                "dataPublicacao": "2026-06-29",
+                "tipoDocumento": "ACÓRDÃO",
+                "numeroRegistro": "202503902031",
+                "processo": "REsp 2240213",
+                "NM_MINISTRO": "REGINA HELENA COSTA",
+                "recurso": "AgInt",
+            }
+        ]
+
+        encontrado = localizar_metadado_integra(registros, self.ITEM)
+
+        assert encontrado is not None
+        assert encontrado["SeqDocumento"] == 396697371
+
+    def test_nao_substitui_por_processo_apenas_semelhante(self):
+        registros = [
+            {
+                "SeqDocumento": 999,
+                "dataPublicacao": "2026-06-29",
+                "numeroRegistro": "202503902099",
+                "processo": "REsp 2240299",
+                "NM_MINISTRO": "REGINA HELENA COSTA",
+                "recurso": "AgInt",
+            }
+        ]
+
+        assert localizar_metadado_integra(registros, self.ITEM) is None
+
+    def test_identidade_ambigua_nao_enriquece(self):
+        registro = {
+            "dataPublicacao": "2026-06-29",
+            "numeroRegistro": "202503902031",
+            "processo": "REsp 2240213",
+            "NM_MINISTRO": "REGINA HELENA COSTA",
+            "recurso": "AgInt",
+        }
+        registros = [
+            {**registro, "SeqDocumento": 1},
+            {**registro, "SeqDocumento": 2},
+        ]
+
+        assert localizar_metadado_integra(registros, self.ITEM) is None
+
+
 # -------------------------------------------------------------------- o log
+
+
+@pytest.mark.unit
+class TestRoteamentoDaFerramenta:
+    def test_auto_usa_mesmos_criterios_do_orquestrador(self):
+        assert (
+            resolver_tribunal_da_busca(
+                '"controle de constitucionalidade" omissão',
+                "auto",
+                "Direito Constitucional",
+            )
+            == "stf"
+        )
+
+    def test_tribunal_explicito_prevalece_sobre_roteamento(self):
+        assert (
+            resolver_tribunal_da_busca(
+                '"controle de constitucionalidade" omissão',
+                "stj",
+                "Direito Constitucional",
+            )
+            == "stj"
+        )
 
 
 @pytest.mark.unit
@@ -467,7 +546,6 @@ class TestGateNormaRevogada:
     def test_artigo_revogado_reprova(self):
         gate = gate_revoked_law_use(
             self._ctx([{"norma": "Lei 8.112/1990", "artigo": "230", "revogado": True}]),
-            "corpus_anchored",
         )
         assert gate.passed is False
         assert "art. 230" in gate.reason
@@ -485,20 +563,17 @@ class TestGateNormaRevogada:
                     }
                 ]
             ),
-            "corpus_anchored",
         )
         assert gate.passed is True
 
     def test_segue_nao_bloqueante_enquanto_calibra(self):
         """Como o score em shadow: observa-se a taxa real antes de barrar."""
-        gate = gate_revoked_law_use(
-            self._ctx([{"norma": "L", "artigo": "1", "revogado": True}]), "corpus_anchored"
-        )
+        gate = gate_revoked_law_use(self._ctx([{"norma": "L", "artigo": "1", "revogado": True}]))
         assert gate.blocking is False
 
     def test_sem_consulta_aprova_mas_diz_por_que(self):
         """Aprovar por falta de dado não pode parecer aprovação por mérito."""
-        gate = gate_revoked_law_use(self._ctx([]), "corpus_anchored")
+        gate = gate_revoked_law_use(self._ctx([]))
         assert gate.passed is True
         assert "nenhuma consulta" in gate.reason
 
@@ -579,15 +654,10 @@ class TestLeiOficialLastreiaCitacao:
         assert citacao.verificada is False
 
     def test_lei_nao_conta_como_fonte_jurisprudencial(self):
-        """
-        Se contasse, `mixed_judgments` acusaria mistura de julgados por causa
-        de uma lei — reprovação inteiramente artificial.
-        """
         resultado = verificar_citacoes(
             "A Lei nº 9.868/1999 dispõe.", self._rag_vazio(), [self.LEI_9868]
         )
         assert resultado.fontes_jurisprudenciais_usadas == set()
-        assert resultado.mistura_fontes is False
 
     def test_sem_legislacao_o_comportamento_e_o_de_antes(self):
         resultado = verificar_citacoes("Aplica-se a Lei nº 9.868/1999.", self._rag_vazio())
@@ -601,4 +671,4 @@ class TestLeiOficialLastreiaCitacao:
             referencias_rag=ReferenciasRAGCollection(),
             legislacao_consultada=[self.LEI_9868],
         )
-        assert gate_unsupported_legal_citation(ctx, "corpus_anchored").passed is True
+        assert gate_unsupported_legal_citation(ctx).passed is True

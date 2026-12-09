@@ -1,0 +1,304 @@
+{
+  "context_id": "ctx_7063390c6e89",
+  "request_id": "req_7985be7eca10",
+  "discipline": "Direito Constitucional",
+  "subject_id": "45f88f55c75ad199792acf683fa8b616",
+  "theme": "MANDADO DE INJUNÇÃO ASSISTÊNCIA SAÚDE",
+  "research_query": "MANDADO DE INJUNÇÃO ASSISTÊNCIA SAÚDE",
+  "created_at": "2026-08-24T10:36:32.511196",
+  "bundle": {
+    "bundle_id": "bundle-dc9d0127e556",
+    "discipline": "Direito Constitucional",
+    "research_query": "MANDADO DE INJUNÇÃO ASSISTÊNCIA SAÚDE",
+    "anchor_evidence_id": "STJ:202404671668",
+    "items": [
+      {
+        "evidence_id": "STJ:202404671668",
+        "source_type": "judgment",
+        "authority_level": "official_primary",
+        "verification_status": "content_verified",
+        "title": "MANDADO DE INJUNÇÃO 379",
+        "full_text": "EMENTA:\nCONSTITUCIONAL E PROCESSUAL CIVIL. MANDADO DE INJUNÇÃO. CULTIVO\n DOMÉSTICO DE CANNABIS SATIVA PARA USO TERAPÊUTICO. PRELIMINAR DE\n ILEGITIMIDADE PASSIVA DA ANVISA. REJEIÇÃO. COMPETÊNCIAS\n COMPARTILHADAS NO ÂMBITO DO SISNAD. CABIMENTO DO WRIT. OMISSÃO\n NORMATIVA. DIREITO FUNDAMENTAL À SAÚDE. AUSÊNCIA DE DIREITO\n SUBJETIVO AO CULTIVO INDIVIDUAL. REGULAÇÃO JÁ EXISTENTE QUANTO A\n PRODUTOS, IMPORTAÇÃO EXCEPCIONAL E AUTORIZAÇÕES ESPECÍFICAS. RISCOS\n DE DESVIO DE FINALIDADE, AUSÊNCIA DE CONTROLE DE QUALIDADE E\n DIFICULDADE DE FISCALIZAÇÃO. PRINCÍPIO DA SEPARAÇÃO DOS PODERES.\n ORDEM DENEGADA.\n 1. A Agência Nacional de Vigilância Sanitária - Anvisa possui\n legitimidade para integrar o polo passivo, em conjunto com o\n Ministério da Saúde, por exercer papel regulatório e fiscalizatório\n relevante no tratamento sanitário da Cannabis, nos termos da Lei n.\n 11.343/2006, do Decreto n. 5.912/2006 e das Resoluções RDC n.\n 327/2019 e 660/2022.\n 2. O mandado de injunção é cabível quando a ausência de norma\n regulamentadora inviabiliza o exercício de direitos constitucionais\n (CF, art. 5º, LXXI; Lei n. 13.300/2016).\n 3. O direito à saúde impõe ao Estado o dever de estruturar políticas\n públicas e regulamentações, mas não confere ao indivíduo direito\n fundamental de cultivar planta proscrita ou de fabricar\n artesanalmente sua medicação.\n 4. O ordenamento já contempla disciplina parcial sobre produtos\n industrializados à base de Cannabis, importação excepcional por\n pessoa física e autorizações específicas para pessoas jurídicas, não\n havendo omissão absoluta a justificar provimento judicial que\n substitua a atuação do legislador ou da administração.\n 5. A autorização judicial para cultivo doméstico individual\n apresenta riscos relevantes, como a inviabilidade de fiscalização\n estatal, o potencial desvio de finalidade, a ausência de controle de\n qualidade e a consequente insegurança regulatória, em afronta à\n lógica de proteção coletiva da saúde pública.\n 6. O mandado de injunção não pode servir como meio de instituir, por\n decisão judicial, regime excepcional de plantio doméstico, sob pena\n de ofensa ao princípio da separação de poderes.\n 7. O julgamento do mérito da demanda torna prejudicado o agravo\n interno manejado contra o indeferimento do pedido liminar.\n 8. Ordem denegada. Prejudicado o agravo interno.\n\nDECISÃO:\nVistos e relatados estes autos em que são partes as acima indicadas,\n acordam os Ministros da CORTE ESPECIAL, por unanimidade, denegar a\n ordem e julgar prejudicado o agravo regimental de fls. 189/206, nos\n termos do voto do Sr. Ministro Relator.\n Os Srs. Ministros Luis Felipe Salomão, Benedito Gonçalves, Raul\n Araújo, Maria Isabel Gallotti, Ricardo Villas Bôas Cueva, Sebastião\n Reis Júnior, Sérgio Kukina, Afrânio Vilela, Nancy Andrighi, João\n Otávio de Noronha e Humberto Martins votaram com o Sr. Ministro\n Relator.\n Ausentes, justificadamente, os Srs. Ministros Francisco Falcão,\n Maria Thereza de Assis Moura, Mauro Campbell Marques e Antonio\n Carlos Ferreira.\n Convocados os Srs. Ministros Sérgio Kukina e Afrânio Vilela.\n Presidiu o julgamento o Sr. Ministro Herman Benjamin.",
+        "sha256": "5ded7047f26c944a68edf0802919b44fb4c1b35cbda1bf6f2b2c56aa8b70a3f3",
+        "official_url": "https://scon.stj.jus.br/SCON/pesquisar.jsp?b=ACOR&livre=202404671668",
+        "tribunal": "STJ",
+        "process_number": "379",
+        "decision_date": "2026-05-06",
+        "publication_date": null,
+        "judging_body": "CORTE ESPECIAL",
+        "rapporteur": "OG FERNANDES",
+        "discipline": "Direito Constitucional",
+        "retrieved_at": "2026-08-24T10:36:32.076089",
+        "supported_claims": [],
+        "metadata": {
+          "numero_registro": "202404671668",
+          "sigla_classe": "MI",
+          "data_publicacao": "DJEN       DATA:29/05/2026",
+          "referencias_legislativas": [],
+          "jurisprudencia_citada": null,
+          "tema": null,
+          "fonte": "stj_dados_abertos",
+          "subject_coherence": {
+            "evidence_id": "STJ:202404671668",
+            "discipline": "Direito Constitucional",
+            "query": "MANDADO DE INJUNÇÃO ASSISTÊNCIA SAÚDE",
+            "coherent": true,
+            "discipline_terms_matched": [
+              "constitucional",
+              "mandado de injuncao"
+            ],
+            "query_terms_matched": [
+              "mandado",
+              "injuncao",
+              "saude"
+            ],
+            "query_terms_expected": [
+              "mandado",
+              "injuncao",
+              "assistencia",
+              "saude"
+            ],
+            "query_coverage": 0.75,
+            "strongest_competing_discipline": "Direito Processual Civil",
+            "strongest_competing_matches": [
+              "processual civil",
+              "competencia"
+            ],
+            "basis": "retrieved_title_and_full_text",
+            "reasons": [
+              "aderência confirmada pelo texto: 2 sinal(is) da matéria e 3/4 termo(s) do tema"
+            ]
+          }
+        }
+      },
+      {
+        "evidence_id": "JURISAI:STF:ARE 1614230",
+        "source_type": "judgment",
+        "authority_level": "secondary",
+        "verification_status": "identity_verified",
+        "title": "RECURSO EXTRAORDINÁRIO COM AGRAVO ARE 1614230",
+        "full_text": "nega provimento” (ARE nº 800.777/RS-AgR, Segunda Turma, Relator o Ministro Ricardo Lewandowski, DJe de 29/05/2014). \n\nAlém disso, observa-se que, na origem, \"[t]rata-se de mandado de injunção impetrado por JOÃO DE JESUS ALECRIM [ora recorrente] em face do PRESIDENTE DO INSTITUTO DE PREVIDÊNCIA E ASSISTÊNCIA SOCIAL DOS FUNCIONÁRIOS MUNICIPAIS DE PIRACICABA - IPASP, objetivando o reconhecimento de omissão legislativa atinente à aposentadoria especial que o impetrante alega fazer jus, a fim de que seja aplicado subsidiariamente a Lei Complementar n° 142/2013, que regula a aposentadoria de pessoas com deficiência no Regime Geral de Previdência Social (RGPS), até que sobrevenha norma regulamentadora pelo ente federado",
+        "sha256": "83aaf0ccc19087bd67c1be56a6d34b571aca09b6726bbfc29673ec78597734a7",
+        "official_url": "http://portal.stf.jus.br/processos/downloadPeca.asp?id=15388982307&ext=.pdf",
+        "tribunal": "STF",
+        "process_number": "ARE 1614230",
+        "decision_date": null,
+        "publication_date": "2026-08-05",
+        "judging_body": "Decisão Monocrática",
+        "rapporteur": "DIAS TOFFOLI",
+        "discipline": "Direito Constitucional",
+        "retrieved_at": "2026-08-24T10:36:32.503620",
+        "supported_claims": [],
+        "metadata": {
+          "process_type": "RECURSO EXTRAORDINÁRIO COM AGRAVO",
+          "fonte": "jurisprudencias_ai",
+          "content_scope": "summary_or_excerpt",
+          "citation_caveat": null,
+          "subject_coherence": {
+            "evidence_id": "JURISAI:STF:ARE 1614230",
+            "discipline": "Direito Constitucional",
+            "query": "MANDADO DE INJUNÇÃO ASSISTÊNCIA SAÚDE",
+            "coherent": true,
+            "discipline_terms_matched": [
+              "mandado de injuncao"
+            ],
+            "query_terms_matched": [
+              "mandado",
+              "injuncao",
+              "assistencia"
+            ],
+            "query_terms_expected": [
+              "mandado",
+              "injuncao",
+              "assistencia",
+              "saude"
+            ],
+            "query_coverage": 0.75,
+            "strongest_competing_discipline": "Direito Previdenciário",
+            "strongest_competing_matches": [
+              "aposentadoria",
+              "rgps"
+            ],
+            "basis": "retrieved_title_and_full_text",
+            "reasons": [
+              "aderência confirmada pelo texto: 1 sinal(is) da matéria e 3/4 termo(s) do tema"
+            ]
+          }
+        }
+      }
+    ],
+    "rejected_items": [],
+    "generated_at": "2026-08-24T10:36:32.510810",
+    "research_model": "corpus+senado+jurisprudencias.ai+stj",
+    "policy": "corpus_anchored",
+    "policy_version": "1.0"
+  },
+  "tool_results": [
+    {
+      "tool": "supabase_rag",
+      "query": "MANDADO DE INJUNÇÃO ASSISTÊNCIA SAÚDE",
+      "filters": {
+        "area": "Direito Constitucional",
+        "disciplina": "Direito Constitucional"
+      },
+      "status": "empty",
+      "raw_count": 3,
+      "accepted_count": 0,
+      "rejected_items": [
+        {
+          "item_id": "197f90c3-10ad-476e-a4ef-ecc23c193e15_2F_Relatrio_de_Extrao_Direito_Constitucional_(Info_17-STJ_Extraordinrio_-_2024)_5",
+          "title": "**Medicina Baseada em Evidências**",
+          "reason": "conteúdo sem cobertura temática suficiente"
+        },
+        {
+          "item_id": "5987f2e0-de54-4615-9124-b809819ea467_2F_Relatrio_de_Extrao_Direito_Constitucional_(Infos_1105-1109_STF)_4",
+          "title": "**Irrepetibilidade de Verbas de Saúde (Info 1109)**",
+          "reason": "conteúdo sem cobertura temática suficiente"
+        },
+        {
+          "item_id": "197f90c3-10ad-476e-a4ef-ecc23c193e15_2F_Relatrio_de_Extrao_Direito_Constitucional_(Info_17-STJ_Extraordinrio_-_2024)_2",
+          "title": "**Requisitos para Medicamentos Não Incorporados (Info 17)**",
+          "reason": "conteúdo sem cobertura temática suficiente"
+        }
+      ],
+      "accepted_ids": [],
+      "duration_ms": 1199.5,
+      "source": "network",
+      "error": null
+    },
+    {
+      "tool": "STJ Dados Abertos",
+      "query": "MANDADO DE INJUNÇÃO ASSISTÊNCIA SAÚDE",
+      "filters": {
+        "discipline": "Direito Constitucional"
+      },
+      "status": "ok",
+      "raw_count": 3,
+      "accepted_count": 3,
+      "rejected_items": [],
+      "accepted_ids": [
+        "STJ:202404671668",
+        "STJ:202504962471",
+        "STJ:202504667942"
+      ],
+      "duration_ms": 10.8,
+      "source": "cache",
+      "error": null
+    },
+    {
+      "tool": "jurisprudencias.ai[stf]",
+      "query": "MANDADO DE INJUNÇÃO ASSISTÊNCIA SAÚDE",
+      "filters": {
+        "discipline": "Direito Constitucional"
+      },
+      "status": "ok",
+      "raw_count": 1,
+      "accepted_count": 1,
+      "rejected_items": [],
+      "accepted_ids": [
+        "JURISAI:STF:ARE 1614230"
+      ],
+      "duration_ms": 427.1,
+      "source": "rede",
+      "error": null
+    },
+    {
+      "tool": "Senado Legis",
+      "query": "MANDADO DE INJUNÇÃO ASSISTÊNCIA SAÚDE",
+      "filters": {
+        "discipline": "Direito Constitucional"
+      },
+      "status": "empty",
+      "raw_count": 0,
+      "accepted_count": 0,
+      "rejected_items": [],
+      "accepted_ids": [],
+      "duration_ms": 0.0,
+      "source": "rede",
+      "error": null
+    },
+    {
+      "tool": "DataJud",
+      "query": "MANDADO DE INJUNÇÃO ASSISTÊNCIA SAÚDE",
+      "filters": {
+        "discipline": "Direito Constitucional"
+      },
+      "status": "skipped",
+      "raw_count": 0,
+      "accepted_count": 0,
+      "rejected_items": [],
+      "accepted_ids": [],
+      "duration_ms": 0.0,
+      "source": "rede",
+      "error": null
+    },
+    {
+      "tool": "jurisprudence_subject_coherence",
+      "query": "MANDADO DE INJUNÇÃO ASSISTÊNCIA SAÚDE",
+      "filters": {
+        "discipline": "Direito Constitucional",
+        "basis": "retrieved_title_and_full_text",
+        "metadata_tags_used_as_proof": false
+      },
+      "status": "ok",
+      "raw_count": 4,
+      "accepted_count": 3,
+      "rejected_items": [
+        {
+          "item_id": "STJ:202504962471",
+          "title": "AGRAVO INTERNO NA SUSPENSÃO DE SEGURANÇA 3628",
+          "reason": "texto não contém sinal material de 'Direito Constitucional'"
+        }
+      ],
+      "accepted_ids": [
+        "STJ:202404671668",
+        "STJ:202504667942",
+        "JURISAI:STF:ARE 1614230"
+      ],
+      "duration_ms": 0.0,
+      "source": "local",
+      "error": null
+    },
+    {
+      "tool": "context_relevance_filter",
+      "query": "MANDADO DE INJUNÇÃO ASSISTÊNCIA SAÚDE",
+      "filters": {
+        "discipline": "Direito Constitucional",
+        "official_statutes_linked_from_accepted_rag": true
+      },
+      "status": "ok",
+      "raw_count": 3,
+      "accepted_count": 2,
+      "rejected_items": [
+        {
+          "item_id": "STJ:202504667942",
+          "title": "AGRAVO INTERNO NA SUSPENSÃO DE LIMINAR E DE SENTENÇA 3677",
+          "reason": "conteúdo sem correspondência lexical com o tema pesquisado"
+        }
+      ],
+      "accepted_ids": [
+        "STJ:202404671668",
+        "JURISAI:STF:ARE 1614230"
+      ],
+      "duration_ms": 0.0,
+      "source": "local",
+      "error": null
+    }
+  ],
+  "readiness": {
+    "ready": true,
+    "checks": {
+      "rag_filtered_by_discipline": false,
+      "jurisprudence_found": true,
+      "evidence_bundle_created": true,
+      "anchor_has_content": true,
+      "anchor_is_relevant": true,
+      "judgments_coherent_or_absent": true,
+      "sufficient_evidence": true
+    },
+    "reasons": []
+  },
+  "prompt_context": "CONTEXTO JURÍDICO VALIDADO — USE SOMENTE ESTE MATERIAL\nDISCIPLINA: Direito Constitucional\nTEMA: MANDADO DE INJUNÇÃO ASSISTÊNCIA SAÚDE\nÂNCORA: MANDADO DE INJUNÇÃO 379\nEVIDENCE_ID: STJ:202404671668\nTRIBUNAL/PROCESSO: STJ / 379\nFONTE OFICIAL: https://scon.stj.jus.br/SCON/pesquisar.jsp?b=ACOR&livre=202404671668\n\nATESTADO DE ADERÊNCIA DOS ACÓRDÃOS À MATÉRIA E AO TEMA (metadados/tags não usados como prova):\n- STJ:202404671668: CONFIRMADA; base=texto recuperado; matéria=[constitucional, mandado de injuncao]; tema=[mandado, injuncao, saude]; cobertura=75.0%\n- JURISAI:STF:ARE 1614230: CONFIRMADA; base=texto recuperado; matéria=[mandado de injuncao]; tema=[mandado, injuncao, assistencia]; cobertura=75.0%\n\nCONTEÚDO DA ÂNCORA:\nEMENTA: CONSTITUCIONAL E PROCESSUAL CIVIL. MANDADO DE INJUNÇÃO. CULTIVO DOMÉSTICO DE CANNABIS SATIVA PARA USO TERAPÊUTICO. PRELIMINAR DE ILEGITIMIDADE PASSIVA DA ANVISA. REJEIÇÃO. COMPETÊNCIAS COMPARTILHADAS NO ÂMBITO DO SISNAD. CABIMENTO DO WRIT. OMISSÃO NORMATIVA. DIREITO FUNDAMENTAL À SAÚDE. AUSÊNCIA DE DIREITO SUBJETIVO AO CULTIVO INDIVIDUAL. REGULAÇÃO JÁ EXISTENTE QUANTO A PRODUTOS, IMPORTAÇÃO EXCEPCIONAL E AUTORIZAÇÕES ESPECÍFICAS. RISCOS DE DESVIO DE FINALIDADE, AUSÊNCIA DE CONTROLE DE QUALIDADE E DIFICULDADE DE FISCALIZAÇÃO. PRINCÍPIO DA SEPARAÇÃO DOS PODERES. ORDEM DENEGADA. 1. A Agência Nacional de Vigilância Sanitária - Anvisa possui legitimidade para integrar o polo passivo, em conjunto com o Ministério da Saúde, por exercer papel regulatório e fiscalizatório relevante no tratamento sanitário da Cannabis, nos termos da Lei n. 11.343/2006, do Decreto n. 5.912/2006 e das Resoluções RDC n. 327/2019 e 660/2022. 2. O mandado de injunção é cabível quando a ausência de norma regulamentadora inviabiliza o exercício de direitos constitucionais (CF, art. 5º, LXXI; Lei n. 13.300/2016). 3. O direito à saúde impõe ao Estado o dever de estruturar políticas públicas e regulamentações, mas não confere ao indivíduo direito fundamental de cultivar planta proscrita ou de fabricar artesanalmente sua medicação. 4. O ordenamento já contempla disciplina parcial sobre produtos industrializados à base de Cannabis, importação excepcional por pessoa física e autorizações específicas para pessoas jurídicas, não havendo omissão absoluta a justificar provimento judicial que substitua a atuação do legislador ou da administração. 5. A autorização judicial para cultivo doméstico individual apresenta riscos relevantes, como a inviabilidade de fiscalização estatal, o potencial desvio de finalidade, a ausência de controle de qualidade e a consequente insegurança regulatória, em afronta à lógica de proteção coletiva da saúde pública. 6. O mandado de injunção não pode servir como meio de instituir, por decisão judicial, regime excepcional de plantio doméstico, sob pena de ofensa ao princípio da separação de poderes. 7. O julgamento do mérito da demanda torna prejudicado o agravo interno manejado contra o indeferimento do pedido liminar. 8. Ordem denegada. Prejudicado o agravo interno. DECISÃO: Vistos e relatados estes autos em que são partes as acima indicadas, acordam os Ministros da CORTE ESPECIAL, por unanimidade, denegar a ordem e julgar prejudicado o agravo regimental de fls. 189/206, nos termos do voto do Sr. Ministro Relator. Os Srs. Ministros Luis Felipe Salomão, Benedito Gonçalves, Raul Araújo, Maria Isabel Gallotti, Ricardo Villas Bôas Cueva, Sebastião Reis Júnior, Sérgio Kukina, Afrânio Vilela, Nancy Andrighi, João Otávio de Noronha e Humberto Martins votaram com o Sr. Ministro Relator. Ausentes, justificadamente, os Srs. Ministros Francisco Falcão, Maria Thereza de Assis Moura, Mauro Campbell Marques e Antonio Carlos Ferreira. Convocados os Srs. Ministros Sérgio Kukina e Afrânio Vilela. Presidiu o julgamento o Sr. Ministro Herman Benjamin.\n\nMATERIAL COMPLEMENTAR DA MESMA PESQUISA:\n[JURISAI:STF:ARE 1614230] RECURSO EXTRAORDINÁRIO COM AGRAVO ARE 1614230\nnega provimento” (ARE nº 800.777/RS-AgR, Segunda Turma, Relator o Ministro Ricardo Lewandowski, DJe de 29/05/2014). Além disso, observa-se que, na origem, \"[t]rata-se de mandado de injunção impetrado por JOÃO DE JESUS ALECRIM [ora recorrente] em face do PRESIDENTE DO INSTITUTO DE PREVIDÊNCIA E ASSISTÊNCIA SOCIAL DOS FUNCIONÁRIOS MUNICIPAIS DE PIRACICABA - IPASP, objetivando o reconhecimento de omissão legislativa atinente à aposentadoria especial que o impetrante alega fazer jus, a fim de que seja aplicado subsidiariamente a Lei Complementar n° 142/2013, que regula a aposentadoria de pessoas com deficiência no Regime Geral de Previdência Social (RGPS), até que sobrevenha norma regulamentadora pelo ente federado",
+  "manifest": "CONTEXTO PREPARADO\nMatéria: Direito Constitucional\nTema: MANDADO DE INJUNÇÃO ASSISTÊNCIA SAÚDE\nConsulta: MANDADO DE INJUNÇÃO ASSISTÊNCIA SAÚDE\nÂncora: MANDADO DE INJUNÇÃO 379 | official_primary/content_verified | 446 palavras\nTool supabase_rag: empty | brutos=3 | aceitos=0 | rejeitados=3 | 1199.5ms\n  Rejeitado 197f90c3-10ad-476e-a4ef-ecc23c193e15_2F_Relatrio_de_Extrao_Direito_Constitucional_(Info_17-STJ_Extraordinrio_-_2024)_5: conteúdo sem cobertura temática suficiente\n  Rejeitado 5987f2e0-de54-4615-9124-b809819ea467_2F_Relatrio_de_Extrao_Direito_Constitucional_(Infos_1105-1109_STF)_4: conteúdo sem cobertura temática suficiente\n  Rejeitado 197f90c3-10ad-476e-a4ef-ecc23c193e15_2F_Relatrio_de_Extrao_Direito_Constitucional_(Info_17-STJ_Extraordinrio_-_2024)_2: conteúdo sem cobertura temática suficiente\nTool STJ Dados Abertos: ok | brutos=3 | aceitos=3 | rejeitados=0 | 10.8ms\n  IDs aceitos: STJ:202404671668, STJ:202504962471, STJ:202504667942\nTool jurisprudencias.ai[stf]: ok | brutos=1 | aceitos=1 | rejeitados=0 | 427.1ms\n  IDs aceitos: JURISAI:STF:ARE 1614230\nTool Senado Legis: empty | brutos=0 | aceitos=0 | rejeitados=0 | 0.0ms\nTool DataJud: skipped | brutos=0 | aceitos=0 | rejeitados=0 | 0.0ms\nTool jurisprudence_subject_coherence: ok | brutos=4 | aceitos=3 | rejeitados=1 | 0.0ms\n  IDs aceitos: STJ:202404671668, STJ:202504667942, JURISAI:STF:ARE 1614230\n  Rejeitado STJ:202504962471: texto não contém sinal material de 'Direito Constitucional'\nTool context_relevance_filter: ok | brutos=3 | aceitos=2 | rejeitados=1 | 0.0ms\n  IDs aceitos: STJ:202404671668, JURISAI:STF:ARE 1614230\n  Rejeitado STJ:202504667942: conteúdo sem correspondência lexical com o tema pesquisado\nReadiness: READY",
+  "context_hash": "4086a3b4f3e3ad662c57c23ae605571f3eae0c45fe9240b605b237ac4cf59d41"
+}

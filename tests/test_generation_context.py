@@ -174,8 +174,7 @@ def test_materia_sem_corpus_indexado_gera_com_jurisprudencia(tmp_path):
 
     assert context.readiness.checks["rag_filtered_by_discipline"] is False
     assert context.readiness.ready is True
-    assert context.anchor is not None
-    assert context.anchor.source_type == "judgment"
+    assert any(fonte["source_type"] == "judgment" for fonte in context.sources)
 
 
 @pytest.mark.unit
@@ -228,8 +227,8 @@ def test_rag_fora_do_ar_nao_bloqueia_quando_ha_jurisprudencia(tmp_path):
 
 
 @pytest.mark.unit
-def test_sem_julgado_o_contexto_e_bloqueado(tmp_path):
-    """Sem acórdão não há do que partir, e o motivo precisa dizer isso."""
+def test_sem_julgado_o_contexto_segue_com_as_demais_fontes(tmp_path):
+    """Não há prioridade entre fontes: sem acórdão, corpus e normas sustentam a questão."""
     result = _rag_result()
     rag_tool = Mock()
     rag_tool._last_results = [result]
@@ -261,8 +260,8 @@ def test_sem_julgado_o_contexto_e_bloqueado(tmp_path):
         )
 
     assert context.readiness.checks["jurisprudence_found"] is False
-    assert context.readiness.ready is False
-    assert any("julgado" in reason for reason in context.readiness.reasons)
+    assert context.readiness.ready is True
+    assert not any("julgado" in reason for reason in context.readiness.reasons)
 
 
 @pytest.mark.unit
@@ -348,7 +347,7 @@ def test_resultado_rag_da_materia_mas_de_outro_tema_e_rejeitado(tmp_path):
 
 
 @pytest.mark.unit
-def test_fonte_com_apenas_um_termo_do_tema_nao_substitui_ancora_rag(tmp_path):
+def test_fonte_com_apenas_um_termo_do_tema_fica_fora_do_material(tmp_path):
     result = _rag_result()
     rag_tool = Mock()
     rag_tool._last_results = [result]
@@ -394,8 +393,9 @@ def test_fonte_com_apenas_um_termo_do_tema_nao_substitui_ancora_rag(tmp_path):
         )
 
     assert context.readiness.ready is True
-    assert context.anchor is not None
-    assert context.anchor.source_type == "corpus_chunk"
+    ids = [fonte["evidence_id"] for fonte in context.sources]
+    assert "JURISAI:STF:RE 000000" not in ids
+    assert "JURISAI:STF:RE 000000" not in context.prompt_context
     relevance_result = next(
         result
         for result in context.tool_results
@@ -494,9 +494,9 @@ def test_citacao_rag_recupera_texto_oficial_antes_da_geracao(tmp_path):
         )
 
     assert context.readiness.ready is True
-    assert context.anchor is not None
-    assert context.anchor.evidence_id == "PLANALTO:LEI:9868:1999:art-27"
-    assert context.anchor.authority_level == "official_primary"
+    ids = [fonte["evidence_id"] for fonte in context.sources]
+    assert "PLANALTO:LEI:9868:1999:art-27" in ids
+    assert "PLANALTO:LEI:9868:1999:art-27" in context.prompt_context
     legislation_result = next(
         result for result in context.tool_results if result.tool == "senado_planalto_legislation"
     )

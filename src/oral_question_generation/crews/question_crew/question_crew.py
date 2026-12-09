@@ -23,7 +23,7 @@ class QuestionCrew:
     Um agente, uma task, conduzidos por `agente_tool_calling.executar_agente`
     (tool calling nativo, sem o laço ReAct do CrewAI). Prompts nos YAML de
     `config/`; ferramentas resilientes com limite de chamadas. Sem memória: o
-    material-âncora entra inteiro no prompt.
+    material pesquisado entra inteiro no prompt.
     """
 
     def __init__(self, *, enable_tools: bool = True):
@@ -47,7 +47,7 @@ class QuestionCrew:
         - SupabaseVectorTool (RAG) para buscar conteúdo jurídico relevante na base vetorial
         - WebSearchTool para buscar notícias e casos reais para contextualização
         - BuscarLegislacao para o texto vigente de todo dispositivo citado
-        - BuscarJurisprudencia para aprofundar um ponto do julgado-âncora
+        - BuscarJurisprudencia para aprofundar um ponto do material pesquisado
 
         LIMITE: Máximo 2 chamadas RAG e 2 chamadas WebSearch.
         """
@@ -66,7 +66,7 @@ class QuestionCrew:
             except Exception as e:
                 print(f"Aviso: ContextAwareWebSearchTool não disponível: {e}")
 
-            # Fontes jurídicas oficiais. A jurisprudência-âncora já vem do
+            # Fontes jurídicas oficiais. O material pesquisado já vem do
             # pipeline de evidência; estas ficam disponíveis para o agente
             # aprofundar um ponto específico e, sobretudo, para conferir o
             # texto vigente de qualquer lei que ele resolva citar.

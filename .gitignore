@@ -21,3 +21,6 @@ data/corpus/intermediario/
 
 # Relatório de transferência para o serviço de questões subjetivas
 docs/transferencia-subjetivas/
+
+# Notas locais, não versionadas
+.local/

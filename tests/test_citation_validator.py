@@ -44,7 +44,7 @@ def test_extrai_ec_adct_resolucao_codigo_e_adi_plural():
     assert any("ADIs 5353" in t for t in textos)
 
 
-def test_lei_complementar_nao_configura_mistura_de_jurisprudencia():
+def test_julgado_e_lei_do_material_nao_geram_flag():
     refs = ReferenciasRAGCollection()
     refs.adicionar_resultados(
         "ancora linguagem neutra",
@@ -82,25 +82,40 @@ def test_lei_complementar_nao_configura_mistura_de_jurisprudencia():
         refs,
     )
     colecao = InaceitabilidadeColecao()
-    aplicar_flags_inaceitabilidade(
-        resultado,
-        colecao,
-        documento_ancora_titulo="ADPF 123 - Linguagem neutra",
-    )
+    aplicar_flags_inaceitabilidade(resultado, colecao)
 
     assert resultado.verificadas == 2
-    assert resultado.mistura_fontes is False
     assert resultado.fontes_jurisprudenciais_usadas == {"ADPF 123 - Linguagem neutra"}
     assert colecao.total == 0
 
 
-def test_ancora_de_classe_incomum_citada_na_resposta_e_respeitada():
+def test_combinar_dois_julgados_do_material_nao_gera_flag():
+    """Todas as fontes têm o mesmo peso: citar mais de um julgado não é defeito."""
+    refs = ReferenciasRAGCollection()
+    for titulo in ("ADPF 123 - Linguagem neutra", "ADI 5537 - Escola sem partido"):
+        refs.adicionar_resultados(
+            titulo,
+            [
+                {
+                    "content": f"No julgamento da {titulo.split(' - ')[0]}, o STF decidiu.",
+                    "similarity": 0.9,
+                    "metadata": {"titulo_caso": titulo, "tipo": "jurisprudencia"},
+                }
+            ],
+        )
+
+    resultado = verificar_citacoes("A ADPF 123 e a ADI 5537 sustentam a resposta.", refs)
+    colecao = InaceitabilidadeColecao()
+    aplicar_flags_inaceitabilidade(resultado, colecao)
+
+    assert len(resultado.fontes_jurisprudenciais_usadas) == 2
+    assert colecao.total == 0
+
+
+def test_julgado_de_classe_incomum_e_reconhecido_como_jurisprudencia():
     """
-    Regressão (prod, 27/11/2026): a questão sobre a "CARTA ROGATÓRIA 22380" a
-    citava ao longo de toda a resposta, mas foi reprovada como "âncora ignorada".
-    A âncora era classificada como "documento" (sigla desconhecida pela
-    heurística), e o único julgado contado era outro acórdão do bundle que
-    verificou "CPC" por acaso.
+    Regressão (prod, 27/11/2026): a "CARTA ROGATÓRIA 22380" era classificada
+    como "documento" (sigla desconhecida pela heurística).
     """
     refs = ReferenciasRAGCollection()
     refs.adicionar_resultados(
@@ -142,11 +157,7 @@ def test_ancora_de_classe_incomum_citada_na_resposta_e_respeitada():
         refs,
     )
     colecao = InaceitabilidadeColecao()
-    aplicar_flags_inaceitabilidade(
-        resultado,
-        colecao,
-        documento_ancora_titulo="CARTA ROGATÓRIA 22380",
-    )
+    aplicar_flags_inaceitabilidade(resultado, colecao)
 
     assert resultado.tipos_fontes_usadas["CARTA ROGATÓRIA 22380"] == "jurisprudencia"
     assert "CARTA ROGATÓRIA 22380" in resultado.fontes_jurisprudenciais_usadas

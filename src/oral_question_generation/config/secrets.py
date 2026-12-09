@@ -196,6 +196,7 @@ VARIAVEIS_SECRETAS: tuple[str, ...] = (
     "DATABASE_URL",  # traz a senha do Postgres embutida
     "SERPER_API_KEY",
     "JURISPRUDENCIA_AI_API_KEY",
+    "EXORDIAL_API_KEY",
     "DATAJUD_API_KEY",
     "QDRANT_API_KEY",
     "CHROMA_OPENAI_API_KEY",
@@ -211,16 +212,16 @@ VARIAVEIS_DE_CONFIG: dict[str, str] = {
     "USE_EVIDENCE_PIPELINE": "true",
     "USE_QUALITY_SCORING": "true",
     "USE_REGENERATION": "false",
-    "USE_DOCUMENT_ANCHOR": "true",
-    "ANCHOR_SCOPE": "documento",
-    "EVIDENCE_POLICY": "corpus_anchored",
-    "ALLOW_NON_JURISPRUDENTIAL_COMPLEMENT": "false",
-    "RAG_MAX_RESULTS": "1",
+    "RAG_MAX_RESULTS": "3",
+    "MAX_PALAVRAS_MATERIAL": "4000",
     "MAX_QUESTOES_POR_RODADA": "3",
     "API_JOBS_DIR": ".jobs",
     "API_CONTEXTS_DIR": ".contexts",
     "RESEARCH_CACHE_DIR": ".cache/research",
     "GENERATION_MAX_WORKERS": "1",
+    "JURISPRUDENCIA_FONTE_PRINCIPAL": "jurisprudencias_ai",
+    "JURISPRUDENCIA_FONTE_RESERVA": "nenhuma",
+    "EXORDIAL_MAX_CHAMADAS_POR_GERACAO": "3",
 }
 
 

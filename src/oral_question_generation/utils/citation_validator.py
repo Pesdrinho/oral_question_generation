@@ -1,17 +1,12 @@
 """
 Citation Validator — verificação determinística de citações jurídicas.
 
-Resolve dois problemas críticos identificados na revisão com o advogado:
+**Anti-alucinação**: confere se cada citação que aparece no
+`padrao_resposta` (art. X, Súmula N, Tema Y, Informativo Z, RE, REsp,
+ADI, ADPF, HC, MS, Lei N/AAAA) tem **substring correspondente** em ao
+menos uma das fontes recuperadas. Citação sem lastro = provável invenção.
 
-1. **Anti-alucinação**: confere se cada citação que aparece no
-   `padrao_resposta` (art. X, Súmula N, Tema Y, Informativo Z, RE, REsp,
-   ADI, ADPF, HC, MS, Lei N/AAAA) tem **substring correspondente** em
-   ao menos um dos `content` retornados pelo RAG. Citação sem lastro =
-   provável invenção.
-
-2. **Anti-mistura**: detecta se a resposta cita conteúdo de mais de
-   um documento-âncora distinto (compara `titulo_caso` das referências
-   efetivamente usadas).
+Combinar várias fontes do material é permitido: todas têm o mesmo peso.
 
 Importante: este validador **não bloqueia** o fluxo. Apenas registra
 flags de inaceitabilidade para o revisor humano avaliar.
@@ -171,10 +166,6 @@ class ResultadoVerificacao:
     def citacoes_nao_verificadas(self) -> list[CitacaoEncontrada]:
         return [c for c in self.citacoes if not c.verificada]
 
-    @property
-    def mistura_fontes(self) -> bool:
-        return len(self.fontes_jurisprudenciais_usadas) > 1
-
     def como_dict(self) -> dict:
         return {
             "total_citacoes": self.total_citacoes,
@@ -184,7 +175,6 @@ class ResultadoVerificacao:
             "fontes_distintas_usadas": sorted(self.fontes_distintas_usadas),
             "fontes_jurisprudenciais_usadas": sorted(self.fontes_jurisprudenciais_usadas),
             "tipos_fontes_usadas": self.tipos_fontes_usadas,
-            "mistura_fontes": self.mistura_fontes,
             "citacoes": [c.como_dict() for c in self.citacoes],
         }
 
@@ -228,7 +218,7 @@ def _normalizar_citacao(texto: str) -> str:
 
 
 def _normalizar_tipo_documento(tipo: str | None) -> str:
-    """Normaliza o tipo de documento para a auditoria de mistura de fontes."""
+    """Normaliza o tipo de documento para a auditoria das fontes usadas."""
     tipo_norm = (tipo or "desconhecido").lower()
     if "juris" in tipo_norm or "julg" in tipo_norm or "decis" in tipo_norm:
         return "jurisprudencia"
@@ -384,9 +374,9 @@ def _lastreada_por_julgado_oficial(
     ainda é consultado como segunda tentativa, porque uma citação de súmula ou
     de tema aparece dentro da ementa.
 
-    Existe porque a pesquisa em fonte oficial passou a ancorar a questão: sem
-    isto, a citação do acórdão que ORIGINOU a questão seria marcada como
-    invenção, já que ele não está no corpus vetorial.
+    Existe porque os acórdãos da pesquisa em fonte oficial entram no material:
+    sem isto, a citação de um deles seria marcada como invenção, já que ele
+    não está no corpus vetorial.
 
     Returns:
         O título do julgado que lastreia, ou None.
@@ -510,9 +500,7 @@ def verificar_citacoes(
                 citacao.verificada = True
                 citacao.fonte_verificadora = norma
                 resultado.fontes_distintas_usadas.add(norma)
-                # Registrada como "lei", nunca como jurisprudência: contá-la
-                # entre as fontes jurisprudenciais faria `mixed_judgments`
-                # acusar mistura de julgados por causa de uma lei.
+                # Registrada como "lei", nunca como jurisprudência.
                 resultado.tipos_fontes_usadas[norma] = "lei"
 
         if citacao.verificada:
@@ -526,79 +514,32 @@ def verificar_citacoes(
 def aplicar_flags_inaceitabilidade(
     resultado: ResultadoVerificacao,
     colecao: InaceitabilidadeColecao,
-    documento_ancora_titulo: str | None = None,
-    documento_ancora_e_jurisprudencia: bool = True,
 ) -> None:
     """
     Traduz o resultado da verificação em flags de inaceitabilidade.
     Adiciona à coleção passada (mutação intencional).
 
-    Args:
-        resultado: resultado da verificação de citações.
-        colecao: coleção de flags (mutada).
-        documento_ancora_titulo: se a estratégia da fonte única estiver ativa,
-            passar aqui o titulo_caso do documento-âncora para checar se a
-            resposta efetivamente o respeitou.
+    Citar vários julgados do material é esperado — todas as fontes têm o mesmo
+    peso —, então só a citação sem lastro vira flag.
     """
-    # Citações não verificadas → potencial alucinação
     for citacao in resultado.citacoes_nao_verificadas:
         colecao.adicionar(
             codigo=InaceitabilidadeCodigo.UNVERIFIED_CITATION,
             descricao=(
                 f"Citação '{citacao.texto_original}' não foi encontrada em nenhum "
-                f"documento recuperado pelo RAG. Verifique se é alucinação."
+                f"documento recuperado. Verifique se é alucinação."
             ),
             evidencia=citacao.texto_original,
             severidade=Severidade.WARNING,
         )
-
-    # Mistura de jurisprudências → viola fonte única. Leis/doutrina podem
-    # complementar o documento-âncora sem contar como troca de julgado.
-    if resultado.mistura_fontes:
-        fontes_lista = sorted(resultado.fontes_jurisprudenciais_usadas)
-        colecao.adicionar(
-            codigo=InaceitabilidadeCodigo.MULTI_SOURCE_MIX,
-            descricao=(
-                f"A resposta cita conteúdo de {len(fontes_lista)} documentos "
-                f"jurisprudenciais distintos. Princípio da fonte única violado."
-            ),
-            evidencia="; ".join(fontes_lista[:5]),
-            severidade=Severidade.WARNING,
-        )
-
-    # Verifica se o documento-âncora foi respeitado (S1).
-    # Só aplica a checagem se: (a) há âncora definido, (b) houve citações,
-    # (c) ao menos uma foi verificada (caso contrário a flag não diz nada
-    # além do que já foi sinalizado por UNVERIFIED_CITATION).
-    if (
-        documento_ancora_titulo
-        and documento_ancora_e_jurisprudencia
-        and resultado.fontes_jurisprudenciais_usadas
-        and resultado.verificadas > 0
-    ):
-        ancora_respeitada = documento_ancora_titulo in resultado.fontes_jurisprudenciais_usadas
-        if not ancora_respeitada:
-            fontes_efetivas = sorted(resultado.fontes_jurisprudenciais_usadas)
-            colecao.adicionar(
-                codigo=InaceitabilidadeCodigo.NO_ANCHOR_RESPECTED,
-                descricao=(
-                    f"O documento-âncora era '{documento_ancora_titulo}', mas as "
-                    f"citações verificadas vieram de outras fontes: "
-                    f"{', '.join(fontes_efetivas)}."
-                ),
-                evidencia=f"âncora='{documento_ancora_titulo}' | usado={fontes_efetivas}",
-                severidade=Severidade.BLOQUEANTE,
-            )
 
 
 def validar_citacoes(
     padrao_resposta: str,
     referencias_rag: ReferenciasRAGCollection,
     colecao_inaceitabilidade: InaceitabilidadeColecao | None = None,
-    documento_ancora_titulo: str | None = None,
     legislacao_verificada: list[dict] | None = None,
     jurisprudencia_verificada: list | None = None,
-    documento_ancora_e_jurisprudencia: bool = True,
 ) -> tuple[ResultadoVerificacao, InaceitabilidadeColecao]:
     """
     Função de conveniência: roda verificação e já popula flags.
@@ -607,15 +548,11 @@ def validar_citacoes(
         padrao_resposta: texto do padrão de resposta a verificar.
         referencias_rag: coleção de referências RAG capturadas.
         colecao_inaceitabilidade: coleção a popular (nova se None).
-        documento_ancora_titulo: titulo_caso do documento-âncora (S1).
         legislacao_verificada: normas conferidas no Senado e no Planalto,
             usadas como segunda via de lastro para citação de lei.
         jurisprudencia_verificada: acórdãos recuperados das fontes oficiais
             nesta execução (`EvidenceItem`), usados como via de lastro para
-            citação de julgado — inclusive o que ancorou a questão.
-        documento_ancora_e_jurisprudencia: habilita a regra de fonte única.
-            Âncoras normativas podem ser complementadas por um julgado do
-            mesmo bundle sem serem falsamente classificadas como ignoradas.
+            citação de julgado.
 
     Returns:
         (resultado, coleção_de_flags). A coleção é a passada ou uma nova.
@@ -628,10 +565,5 @@ def validar_citacoes(
     )
     if colecao_inaceitabilidade is None:
         colecao_inaceitabilidade = InaceitabilidadeColecao()
-    aplicar_flags_inaceitabilidade(
-        resultado,
-        colecao_inaceitabilidade,
-        documento_ancora_titulo=documento_ancora_titulo,
-        documento_ancora_e_jurisprudencia=documento_ancora_e_jurisprudencia,
-    )
+    aplicar_flags_inaceitabilidade(resultado, colecao_inaceitabilidade)
     return resultado, colecao_inaceitabilidade

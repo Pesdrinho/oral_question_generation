@@ -32,6 +32,7 @@ from ..models.inaceitabilidade import (
 )
 from ..models.rag_references import ReferenciasRAGCollection
 from ..observability import ExecutionTrace
+from ..research.material import renderizar_material
 from ..tools import (
     clear_rag_results,
     clear_tool_context,
@@ -42,7 +43,6 @@ from ..tools import (
 from ..tools.legal_sources_tools import (
     clear_fontes_juridicas,
     definir_log_de_pesquisa,
-    formatar_julgados,
     get_jurisprudencia_capturada,
     get_legislacao_capturada,
     verificar_citacoes_do_texto,
@@ -52,10 +52,6 @@ from ..utils.context_extractor import (
     extrair_contexto_juridico,
 )
 from ..utils.crew_utils import validar_output_crew
-from ..utils.document_classifier import (
-    detectar_tipo_documento,
-    identificador_ancora,
-)
 from ..utils.document_scope_validator import validar_escopo_documental
 from ..utils.enunciado_validator import EnunciadoValidator
 from ..utils.step_debugger import StepDebugger
@@ -148,7 +144,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         Passou a ser o default quando as fontes ficaram utilizáveis: o Senado
         entrega vigência de norma e a jurisprudencias.ai indexa 16 tribunais
         por texto livre. As ferramentas do agente dependem deste passo para ter
-        âncora, e mantê-lo desligado era o motivo de as buscas em fonte oficial
+        material, e mantê-lo desligado era o motivo de as buscas em fonte oficial
         não aparecerem em log nenhum — elas simplesmente não ocorriam.
 
         A query de jurisprudência é formulada pelo agente (ele conhece o
@@ -227,15 +223,6 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         ]
 
         self.logger.info(bundle.resumo_auditoria())
-        anchor = bundle.anchor
-        self.state.documento_ancora_titulo = anchor.title or anchor.evidence_id
-        self.state.documento_ancora_id = anchor.evidence_id
-        self.state.documento_ancora_fonte = anchor.official_url
-        self.state.documento_ancora_referencia = anchor.process_number
-        self.state.tipo_documento_alvo = (
-            "jurisprudencia" if anchor.source_type == "judgment" else anchor.source_type
-        )
-
         return disciplina
 
     def _obter_contexto_de_geracao(self, disciplina: str, flags):
@@ -335,14 +322,6 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 f"✅ Question Crew usou RAG: {len(rag_results_after_question)} consulta(s), {total_docs} documento(s)"
             )
 
-        # Seleção do documento-âncora (estratégia da fonte única).
-        # Ativada por padrão. Setar USE_DOCUMENT_ANCHOR=false para desligar
-        # em testes A/B ou em rollback de emergência.
-        if self.state.evidence_bundle is None and os.getenv(
-            "USE_DOCUMENT_ANCHOR", "true"
-        ).lower() in ("true", "1", "yes"):
-            self._selecionar_documento_ancora(rag_results_after_question, flags)
-
         # Validação anti-spoiler do enunciado (observabilidade — não bloqueia o fluxo)
         if question_output and question_output.texto_apoio:
             validator = EnunciadoValidator(strict_mode=True)
@@ -410,8 +389,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 self.logger.info(f"Temas identificados: {contexto_model.temas_principais}")
                 self.logger.info(f"Palavras-chave: {contexto_model.palavras_chave}")
 
-            # Configurar contexto para as ferramentas, preservando a âncora
-            # selecionada na Question Crew para todas as buscas da Answer Crew.
+            # Configurar contexto para as ferramentas (disciplina da questão).
             contexto_dict = self._montar_contexto_ferramentas(contexto_model)
             set_tool_context(contexto_dict)
 
@@ -472,10 +450,8 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 "query_sugerida_web": contexto_dict.get("query_sugerida_web", ""),
                 # Contexto RAG da etapa anterior (Question Crew)
                 "contexto_rag_anterior": self._formatar_contexto_rag_anterior(),
-                "research_policy": self._research_policy(context_locked),
-                # O mesmo julgado que ancorou a questão, para que pergunta e
-                # resposta citem a mesma decisão.
-                "material_ancora": self._material_ancora(),
+                # Todo o material pesquisado, o mesmo que a Question Crew leu.
+                "material_pesquisado": self._material_pesquisado(),
             }
 
             # DEBUG: Log dos dados passados
@@ -518,10 +494,6 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 self.logger.warning(f"⚠️ Answer Crew: {issue}")
                 flags.add_warning(f"Answer Crew: {issue}")
 
-            # Garantia determinística: o padrão de resposta deve trazer a
-            # referência escrita do material usado como documento-âncora.
-            answer_output = self._garantir_referencia_ancora_no_padrao(answer_output)
-
         except EssentialStepFailedError:
             raise
 
@@ -551,10 +523,9 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 self.logger.info(
                     "Answer Crew usou o GenerationContext preparado; nova busca RAG dispensada"
                 )
-            elif self._obter_referencias_documento_ancora():
+            elif self.state.evidence_bundle is not None:
                 self.logger.info(
-                    "Answer Crew recebeu o documento-âncora da etapa anterior; "
-                    "nova busca RAG dispensada"
+                    "Answer Crew recebeu o material pesquisado; nova busca RAG dispensada"
                 )
             else:
                 self.logger.warning("⚠️ Answer Crew NÃO usou busca RAG!")
@@ -598,13 +569,8 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
 
         try:
             self.logger.info("Gerando quesitos específicos...")
-            referencias_ancora = self._obter_referencias_documento_ancora()
-            conteudo_ancora = "\n\n".join(ref.get("content", "") for ref in referencias_ancora)
-            documento_ancora = (
-                self.state.documento_ancora_referencia
-                or self.state.documento_ancora_titulo
-                or self.state.documento_ancora_id
-                or None
+            material = (
+                self._material_pesquisado() if self.state.evidence_bundle is not None else None
             )
             quesitos_especificos = executar_com_retry(
                 "Quesitos",
@@ -613,8 +579,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                     disciplina=self.state.disciplina,
                     texto_apoio=texto_apoio,
                     padrao_resposta=(answer_output.padrao_resposta if answer_output else None),
-                    documento_ancora=documento_ancora,
-                    conteudo_ancora=conteudo_ancora or None,
+                    material_pesquisado=material,
                     logger=self.logger,
                 ),
                 ao_repetir=self._registrar_repeticao("Quesitos", flags),
@@ -677,7 +642,6 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 quesitos_especificos=self.state.quesitos_especificos,
                 referencias_rag=referencias_rag,
                 evidence_bundle=self.state.evidence_bundle,
-                documento_ancora_titulo=self.state.documento_ancora_titulo,
                 resultados_web=[
                     resultado
                     for entrada in get_web_results()
@@ -821,66 +785,13 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
         """Retorna as flags de execução atuais."""
         return self.execution_context.get_flags().get_error_summary()
 
-    def _selecionar_documento_ancora(self, rag_results: list, flags) -> None:
-        """
-        Escolhe o documento-âncora a partir dos resultados RAG da Question Crew.
-
-        Heurística:
-        1. Achatar todos os results.
-        2. Ordenar por similaridade desc.
-        3. Top-1 vira o âncora — salvar titulo_caso e secao_documento no state.
-        4. Detectar tipo (jurisprudencia | lei | doutrina) por heurística.
-
-        Atrás da flag USE_DOCUMENT_ANCHOR.
-        """
-        if not rag_results:
-            return
-
-        candidatos: list = []
-        for entry in rag_results:
-            for result in entry.get("results", []):
-                meta = result.get("metadata", {}) or {}
-                similaridade = result.get("similarity", 0.0)
-                candidatos.append((similaridade, result, meta))
-
-        if not candidatos:
-            return
-
-        candidatos.sort(key=lambda x: x[0], reverse=True)
-        _sim, top_result, top_meta = candidatos[0]
-
-        titulo = top_meta.get("titulo_caso") or top_meta.get("document_name")
-        secao = top_meta.get("secao_documento")
-        ancora_id = identificador_ancora(top_meta)
-        fonte = top_meta.get("source_file") or top_meta.get("source")
-        referencia = top_meta.get("referencia") or top_meta.get("referencia_caso")
-
-        tipo = detectar_tipo_documento(
-            titulo_caso=titulo,
-            secao_documento=secao,
-            content=top_result.get("content", ""),
-            tipo_metadata=top_meta.get("tipo"),
-        )
-
-        self.state.documento_ancora_titulo = titulo
-        self.state.documento_ancora_id = ancora_id
-        self.state.documento_ancora_secao = secao
-        self.state.documento_ancora_fonte = fonte
-        self.state.documento_ancora_referencia = referencia
-        self.state.tipo_documento_alvo = tipo if tipo != "desconhecido" else None
-
-        self.logger.info(
-            f"⚓ Documento-âncora selecionado: '{ancora_id}' | tipo={tipo} | similaridade={_sim:.1%}"
-        )
-        flags.add_warning(f"Documento-âncora ativo: '{ancora_id[:80]}' (tipo={tipo})")
-
     def _montar_contexto_ferramentas(
         self,
         contexto: ContextoExtraidoModel | None = None,
     ) -> dict:
         """
-        Monta o contexto global das ferramentas preservando a disciplina e o
-        documento-âncora. Esse contexto é lido pelos wrappers RAG/Web em runtime.
+        Monta o contexto global das ferramentas com a disciplina da questão.
+        Esse contexto é lido pelos wrappers RAG/Web em runtime.
         """
         if contexto:
             contexto_dict = contexto.model_dump()
@@ -889,19 +800,6 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
 
         contexto_dict["disciplina_atual"] = (
             contexto_dict.get("disciplina_atual") or self.state.disciplina
-        )
-        contexto_dict.update(
-            {
-                "documento_ancora_id": self.state.documento_ancora_id or "",
-                "documento_ancora_titulo": self.state.documento_ancora_titulo or "",
-                "documento_ancora_secao": self.state.documento_ancora_secao or "",
-                "documento_ancora_fonte": self.state.documento_ancora_fonte or "",
-                "documento_ancora_referencia": self.state.documento_ancora_referencia or "",
-                "permitir_complemento_nao_jurisprudencial": (
-                    os.getenv("ALLOW_NON_JURISPRUDENTIAL_COMPLEMENT", "false").lower()
-                    in ("true", "1", "yes")
-                ),
-            }
         )
         return contexto_dict
 
@@ -950,13 +848,8 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 padrao_resposta=padrao_resposta,
                 referencias_rag=referencias_rag,
                 colecao_inaceitabilidade=colecao,
-                documento_ancora_titulo=self.state.documento_ancora_titulo,
                 legislacao_verificada=self.state.legislacao_consultada,
                 jurisprudencia_verificada=self.state.jurisprudencia_recuperada,
-                documento_ancora_e_jurisprudencia=bool(
-                    self.state.evidence_bundle is None
-                    or self.state.evidence_bundle.anchor.e_julgado
-                ),
             )
             self.logger.info(
                 f"📋 Citation Validator: {resultado_citacoes.verificadas}/{resultado_citacoes.total_citacoes} "
@@ -1003,8 +896,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                     colecao.adicionar(
                         codigo=InaceitabilidadeCodigo.DOCUMENT_SCOPE_EXTRAPOLATION,
                         descricao=(
-                            f"{issue.section}: '{issue.label}' não aparece no "
-                            "documento-âncora recuperado."
+                            f"{issue.section}: '{issue.label}' não aparece no material pesquisado."
                         ),
                         evidencia=issue.evidence,
                         severidade=severidade,
@@ -1026,11 +918,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             "total_consultas_rag": (
                 referencias_rag.total_consultas_realizadas if referencias_rag else 0
             ),
-            "documento_ancora": getattr(self.state, "documento_ancora_titulo", None),
-            "documento_ancora_id": getattr(self.state, "documento_ancora_id", None),
-            "documento_ancora_referencia": getattr(self.state, "documento_ancora_referencia", None),
-            "documento_ancora_fonte": getattr(self.state, "documento_ancora_fonte", None),
-            "tipo_documento_alvo": getattr(self.state, "tipo_documento_alvo", None),
+            "fontes_usadas": self._fontes_usadas(),
             "fontes_web": self._resumir_fontes_web(),
             "fontes_juridicas": self._resumir_fontes_juridicas(),
             "generation_context": (
@@ -1124,75 +1012,36 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             "dispositivos_revogados": self.state.dispositivos_revogados,
         }
 
-    # Aviso entregue às crews quando a pesquisa em fonte oficial não produziu
-    # âncora. Precisa ser instrução, não string vazia: vazio é lido pelo modelo
-    # como licença para completar de memória.
-    _SEM_ANCORA_OFICIAL = (
-        "⚠️ NENHUM MATERIAL OFICIAL FOI RECUPERADO NESTA EXECUÇÃO.\n"
-        "Use a base vetorial para escolher o tema e ancorar a questão, como de praxe.\n"
-        "NÃO cite acórdão, súmula ou informativo que não apareça no material recuperado — "
-        "não invente número de processo."
-    )
-
-    # Teto de palavras do inteiro teor da âncora dentro do prompt.
-    #
-    # O texto completo continua no bundle, que é o que os validadores conferem;
-    # aqui o que importa é o recorte que o agente precisa ler para identificar a
-    # controvérsia. O acórdão do STJ que ancorou a validação tem 2.102 palavras,
-    # e o laço do agente reenvia o prompt inteiro a cada volta: a geração passou
-    # de 48 s para 291 s. Mil palavras cobrem ementa e fundamentação sem pagar
-    # o inteiro teor cinco vezes.
-    _MAX_PALAVRAS_ANCORA = 1000
-
-    def _material_ancora(self) -> str:
+    def _material_pesquisado(self) -> str:
         """
-        O documento-âncora, renderizado para entrar no prompt das crews.
+        Todo o material pesquisado, renderizado para o prompt das crews.
 
-        Esta é a peça que liga a pesquisa à questão. A âncora já era escolhida
-        antes da geração — `pesquisar_e_verificar_fontes` congela o bundle e
-        preenche `documento_ancora_*` —, mas o material nunca chegava ao agente:
-        a crew recebia só a disciplina e escolhia o tema por conta própria, na
-        base vetorial.
-
-        O efeito, medido em duas execuções reais de 10/08/2026, era a pesquisa
-        oficial trazer acórdão sobre um assunto e a questão sair sobre outro.
-        Numa delas a consulta foi sobre coisa julgada e a questão versou sobre
-        proteção animal; `fontes_jurisprudenciais_usadas` voltou vazio nas duas.
-
-        Reusa `formatar_julgados`, a mesma renderização que as ferramentas
-        entregam ao agente — identificação verificável em primeiro plano e
-        instrução de escopo explícita.
+        Todas as fontes confiáveis do bundle entram no mesmo nível — não há
+        documento principal. Com o contexto pronto, é o `prompt_context`
+        preparado (que já traz o material); sem ele, renderiza o bundle direto.
         """
         generation_context = getattr(self.state, "generation_context", None)
         if generation_context and generation_context.readiness.ready:
             return generation_context.prompt_context
+        return renderizar_material(self.state.evidence_bundle)
 
+    def _fontes_usadas(self) -> list[dict]:
+        """Identificação de todas as fontes do material, para a auditoria."""
         bundle = self.state.evidence_bundle
         if bundle is None:
-            return self._SEM_ANCORA_OFICIAL
-
-        try:
-            ancora = bundle.anchor
-        except (StopIteration, AttributeError):
-            return self._SEM_ANCORA_OFICIAL
-
-        if not (ancora.full_text or "").strip():
-            return self._SEM_ANCORA_OFICIAL
-
-        palavras = ancora.full_text.split()
-        if len(palavras) > self._MAX_PALAVRAS_ANCORA:
-            recorte = " ".join(palavras[: self._MAX_PALAVRAS_ANCORA])
-            # Cópia efêmera, só para renderizar: o `sha256` dela não corresponde
-            # mais ao texto e por isso ela não pode voltar ao bundle. O item
-            # íntegro segue lá, e é ele que os validadores conferem.
-            ancora = ancora.model_copy(
-                update={
-                    "full_text": f"{recorte}\n[...] (texto truncado; "
-                    f"{len(palavras)} palavras no total)"
-                }
-            )
-
-        return formatar_julgados([ancora], bundle.research_query or self.state.disciplina)
+            return []
+        return [
+            {
+                "id": item.evidence_id,
+                "titulo": item.title,
+                "tipo": item.source_type,
+                "tribunal": item.tribunal,
+                "processo": item.process_number,
+                "url": item.official_url,
+                "palavras": item.palavras,
+            }
+            for item in bundle.items
+        ]
 
     def _recolher_fontes_juridicas(self) -> None:
         """
@@ -1290,9 +1139,12 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             f"concurso público na disciplina: {disciplina}.\n\n"
             "Escreva UMA consulta de busca para um acervo de acórdãos brasileiros.\n"
             "Regras:\n"
-            "- 3 a 7 palavras, na linguagem do acórdão (termos do instituto jurídico);\n"
+            "- use uma expressão técnica central de 2 a 4 palavras entre aspas;\n"
+            "- acrescente 1 ou 2 termos que identifiquem o ponto controvertido;\n"
+            "- prefira 3 a 6 palavras de conteúdo, na linguagem do acórdão;\n"
             "- escolha um ponto controvertido concreto e atual da disciplina;\n"
-            "- sem nomes de tribunal, sem datas, sem operadores, sem aspas;\n"
+            "- sem nomes de tribunal, datas, explicações ou operadores OR/NOT;\n"
+            '- exemplo de formato: "poder constituinte derivado" previdência;\n'
             "- responda APENAS com a consulta, sem explicação.\n\n"
             "Consulta:"
         )
@@ -1302,9 +1154,19 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 [{"role": "user", "content": instrucao}]
             )
             consulta = " ".join(str(resposta).strip().splitlines()[0].split())
-            consulta = consulta.strip().strip('"').strip("'").strip(".")
+            consulta = consulta.strip().strip(".")
             # Um modelo que devolve um parágrafo não formulou uma consulta.
             if 3 <= len(consulta.split()) <= 14:
+                from ..research.jurisprudence_ranking import planejar_consultas
+
+                consultas_planejadas = planejar_consultas(consulta)
+                if len(consultas_planejadas) > 1:
+                    original = consulta
+                    consulta = consultas_planejadas[-1]
+                    self.logger.info(
+                        "🧹 Consulta de jurisprudência normalizada antes da busca: "
+                        f"'{original}' → '{consulta}'"
+                    )
                 self.logger.info(f"🧠 Consulta de jurisprudência formulada: '{consulta}'")
                 return consulta
             self.logger.warning(
@@ -1492,20 +1354,6 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
 
         return anotar
 
-    @staticmethod
-    def _research_policy(context_locked: bool) -> str:
-        """Describe whether crews may perform additional research."""
-        if context_locked:
-            return (
-                "CONTEXTO TRAVADO. O pipeline já executou e auditou todas as pesquisas. "
-                "Não chame tools, não simule buscas e não invente resultados. Use somente "
-                "o material-âncora e o contexto fornecidos."
-            )
-        return (
-            "FERRAMENTAS HABILITADAS. Faça as buscas exigidas pela task e use somente "
-            "resultados efetivamente retornados pelas tools."
-        )
-
     def _normalizar_question_output(
         self, question_output: QuestionCrewOutput | None, flags
     ) -> None:
@@ -1564,8 +1412,7 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
             crew_inputs = {
                 "disciplina": self.state.disciplina,
                 "id_materia": self.state.id_materia,
-                "material_ancora": self._material_ancora(),
-                "research_policy": self._research_policy(context_locked),
+                "material_pesquisado": self._material_pesquisado(),
             }
 
             self.logger.info("Executando Question Crew...")
@@ -1666,73 +1513,22 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
 
     def _formatar_contexto_rag_anterior(self) -> str:
         """
-        Formata os resultados RAG capturados até agora como texto legível
-        para passar como contexto ao Answer Crew.
+        Resultados RAG capturados até agora, como texto para a Answer Crew.
 
-        Se o documento-âncora estiver definido (feature flag USE_DOCUMENT_ANCHOR),
-        emite SOMENTE os chunks pertencentes ao mesmo titulo_caso, com cabeçalho
-        de instrução de fonte única. Caso contrário, mantém comportamento legado
-        (envia todos os resultados).
-
-        Returns:
-            String com contexto a ser injetado no prompt do Answer Crew.
+        Todos os trechos recuperados entram, sem filtro por documento.
         """
         rag_data = get_rag_results()
-
         if not rag_data:
             return "Nenhuma consulta RAG foi realizada na etapa anterior."
 
-        ancora_id = self.state.documento_ancora_id
-        ancora_titulo = self.state.documento_ancora_titulo
-        modo_ancora = bool(ancora_id or ancora_titulo)
-
-        if modo_ancora:
-            linhas = [
-                "═══════════════════════════════════════════════════════════════════",
-                "DOCUMENTO-ÂNCORA (FONTE ÚNICA OBRIGATÓRIA)",
-                "═══════════════════════════════════════════════════════════════════",
-                f"Identificador: {ancora_id or ancora_titulo}",
-                f"Título: {ancora_titulo or 'n/d'}",
-                f"Referência: {self.state.documento_ancora_referencia or 'n/d'}",
-                f"Seção: {self.state.documento_ancora_secao or 'n/d'}",
-                f"Fonte: {self.state.documento_ancora_fonte or 'n/d'}",
-                f"Tipo: {self.state.tipo_documento_alvo or 'n/d'}",
-                "",
-                "REGRA: toda a resposta deve estar ancorada NESTE documento.",
-                "Use o conteúdo abaixo como material de fundamentação da resposta.",
-                "Cite expressamente esta fonte no padrão de resposta.",
-                "Não cite teses, dispositivos ou informativos que não estejam aqui.",
-                "",
-                "─── CONTEÚDO DO DOCUMENTO-ÂNCORA ───",
-            ]
-        else:
-            linhas = [
-                "Documentos recuperados pela busca RAG na etapa de geração do texto de apoio:\n"
-            ]
-
-        emitido_algum = False
-
+        linhas = ["Documentos recuperados pela busca RAG na etapa de geração do texto de apoio:\n"]
         for entry in rag_data:
-            query = entry.get("query", "")
             results = entry.get("results", [])
-
-            chunks_relevantes = []
-            for result in results:
-                meta = result.get("metadata", {}) or {}
-                if modo_ancora:
-                    doc_id = identificador_ancora(meta)
-                    titulo_chunk = meta.get("titulo_caso") or meta.get("document_name")
-                    if doc_id != ancora_id and titulo_chunk != ancora_titulo:
-                        continue
-                chunks_relevantes.append((result, meta))
-
-            if not chunks_relevantes:
+            if not results:
                 continue
-
-            if not modo_ancora:
-                linhas.append(f"Query: '{query}'")
-
-            for i, (result, metadata) in enumerate(chunks_relevantes, 1):
+            linhas.append(f"Query: '{entry.get('query', '')}'")
+            for i, result in enumerate(results, 1):
+                metadata = result.get("metadata", {}) or {}
                 doc_name = metadata.get("titulo_caso") or metadata.get("document_name", "Documento")
                 source = metadata.get("source_file") or metadata.get("source", "")
                 referencia = metadata.get("referencia_caso", "")
@@ -1740,146 +1536,16 @@ class QuestaoFlow(Flow[QuestaoFlowState]):
                 tipo = metadata.get("tipo", "documento")
                 content = result.get("content", "")
                 content_preview = content[:1200] + "..." if len(content) > 1200 else content
-
-                if modo_ancora:
-                    linhas.append(f"  Trecho {i}:")
-                    if referencia:
-                        linhas.append(f"  Referência: {referencia}")
-                    if doc_name:
-                        linhas.append(f"  Documento: {doc_name}")
-                    linhas.append(f"  {content_preview}")
-                    if source:
-                        linhas.append(f"  Fonte: {source}")
-                    linhas.append("")
-                else:
-                    linhas.append(f"  {i}. [{tipo.upper()}] {doc_name}")
-                    if referencia:
-                        linhas.append(f"     Referência: {referencia}")
-                    if tema:
-                        linhas.append(f"     Tema: {tema}")
-                    if source:
-                        linhas.append(f"     Fonte: {source}")
-                    linhas.append(f"     Conteúdo: {content_preview}")
-                emitido_algum = True
-
-            if not modo_ancora:
-                linhas.append("")
-
-        if modo_ancora and not emitido_algum:
-            linhas.append(
-                "(Nenhum trecho do documento-âncora foi recuperado nas consultas registradas.)"
-            )
-
+                linhas.append(f"  {i}. [{tipo.upper()}] {doc_name}")
+                if referencia:
+                    linhas.append(f"     Referência: {referencia}")
+                if tema:
+                    linhas.append(f"     Tema: {tema}")
+                if source:
+                    linhas.append(f"     Fonte: {source}")
+                linhas.append(f"     Conteúdo: {content_preview}")
+            linhas.append("")
         return "\n".join(linhas)
-
-    def _obter_referencias_documento_ancora(self) -> list[dict]:
-        """Retorna chunks RAG capturados que pertencem ao documento-âncora."""
-        ancora_id = self.state.documento_ancora_id
-        ancora_titulo = self.state.documento_ancora_titulo
-        if not (ancora_id or ancora_titulo):
-            return []
-
-        bundle = self.state.evidence_bundle
-        if bundle and bundle.anchor:
-            anchor = bundle.anchor
-            aliases = [anchor.title or ""]
-            sigla = anchor.metadata.get("sigla")
-            numero = anchor.metadata.get("numero")
-            ano = anchor.metadata.get("ano")
-            if sigla and numero and ano:
-                aliases.append(f"{sigla} {numero}/{ano}")
-            aliases.append(anchor.full_text)
-            return [
-                {
-                    "query": bundle.research_query,
-                    "content": "\n".join(alias for alias in aliases if alias),
-                    "metadata": {
-                        **anchor.metadata,
-                        "document_name": anchor.title or anchor.evidence_id,
-                        "source": anchor.official_url or anchor.evidence_id,
-                    },
-                }
-            ]
-
-        referencias = []
-        for entry in get_rag_results():
-            for result in entry.get("results", []):
-                meta = result.get("metadata", {}) or {}
-                doc_id = identificador_ancora(meta)
-                titulo = meta.get("titulo_caso") or meta.get("document_name")
-                if doc_id == ancora_id or titulo == ancora_titulo:
-                    referencias.append(
-                        {
-                            "query": entry.get("query", ""),
-                            "content": result.get("content", ""),
-                            "metadata": meta,
-                        }
-                    )
-        return referencias
-
-    def _formatar_referencia_ancora_para_resposta(self) -> str:
-        """Monta bloco determinístico de fonte principal para o padrão de resposta."""
-        if not (self.state.documento_ancora_id or self.state.documento_ancora_titulo):
-            return ""
-
-        titulo = self.state.documento_ancora_titulo or self.state.documento_ancora_id
-        referencia = self.state.documento_ancora_referencia
-        secao = self.state.documento_ancora_secao
-        fonte = self.state.documento_ancora_fonte
-
-        partes = [f"Fonte principal: {titulo}"]
-        if referencia:
-            partes.append(f"Referência oficial: {referencia}")
-        if secao:
-            partes.append(f"Seção: {secao}")
-        if fonte:
-            partes.append(f"Origem: {fonte}")
-
-        refs_ancora = self._obter_referencias_documento_ancora()
-        trecho = ""
-        if refs_ancora:
-            conteudo = refs_ancora[0].get("content", "").strip()
-            if conteudo:
-                trecho = conteudo[:600] + ("..." if len(conteudo) > 600 else "")
-
-        linhas = [
-            "FONTE PRINCIPAL DE FUNDAMENTAÇÃO:",
-            "; ".join(partes) + ".",
-        ]
-        if trecho:
-            linhas.append(f"Trecho-base da fonte: [...] {trecho} [...]")
-
-        return "\n".join(linhas)
-
-    def _garantir_referencia_ancora_no_padrao(
-        self,
-        answer_output: AnswerCrewOutput | None,
-    ) -> AnswerCrewOutput | None:
-        """
-        Garante que o padrão de resposta contenha a referência escrita do
-        documento-âncora. Se a crew já citou a fonte, não altera o texto.
-        """
-        if not answer_output or not answer_output.padrao_resposta:
-            return answer_output
-
-        bloco = self._formatar_referencia_ancora_para_resposta()
-        if not bloco:
-            return answer_output
-
-        padrao = answer_output.padrao_resposta
-        referencias_candidatas = [
-            self.state.documento_ancora_titulo,
-            self.state.documento_ancora_referencia,
-            self.state.documento_ancora_fonte,
-        ]
-        ja_citado = any(
-            ref and ref.strip().lower() in padrao.lower() for ref in referencias_candidatas
-        )
-        if ja_citado:
-            return answer_output
-
-        answer_output.padrao_resposta = f"{padrao.rstrip()}\n\n{bloco}"
-        return answer_output
 
     # Os antigos `_create_fallback_question_output`, `_create_fallback_answer_output`,
     # `_gerar_padrao_personalizado` e `_gerar_padrao_disciplina` foram removidos.
