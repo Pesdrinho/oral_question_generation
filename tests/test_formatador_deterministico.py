@@ -25,7 +25,7 @@ from src.oral_question_generation.formatador_deterministico import (
     formatar_questao_juridica_deterministicamente,
     obter_estatisticas_questao,
 )
-from src.oral_question_generation.models.base import TopicoAvaliacao
+from src.oral_question_generation.models.base import QuesitosFixos, TopicoAvaliacao
 from src.oral_question_generation.models.final_output import QuestaoJuridica
 from src.oral_question_generation.quesitos_constantes import obter_quesitos_fixos
 
@@ -169,6 +169,33 @@ class TestFormatadorDeterministico:
         assert quesitos.comunicacao is not None
         assert quesitos.vernaculo is not None
         assert quesitos.linguagem_juridica is not None
+
+    def test_quesitos_fixos_tem_nome_acentuado_no_json(self):
+        """A chave segue em snake_case; o rótulo exibido vem acentuado em `nome`."""
+        resultado = formatar_questao_juridica_deterministicamente(
+            question_output=make_question_output(),
+            answer_output=make_answer_output(),
+            quesitos_especificos=[],
+            disciplina="Direito Administrativo",
+            id_materia="ADM001",
+        )
+
+        nomes = {
+            chave: valor["nome"]
+            for chave, valor in resultado.model_dump(mode="json")["quesitos_fixos"].items()
+        }
+        assert nomes == {
+            "argumentacao": "Argumentação",
+            "raciocinio": "Raciocínio",
+            "comunicacao": "Comunicação",
+            "vernaculo": "Vernáculo",
+            "linguagem_juridica": "Linguagem Jurídica",
+        }
+
+    def test_quesitos_fixos_sem_nome_continuam_validos(self):
+        """Questões salvas antes do campo `nome` ainda carregam."""
+        antigo = obter_quesitos_fixos().model_dump(exclude={"argumentacao": {"nome"}})
+        assert QuesitosFixos.model_validate(antigo).argumentacao.nome is None
 
 
 class TestFuncoesExtracao:

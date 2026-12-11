@@ -1,5 +1,5 @@
 # Imports de terceiros
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class QuesitoCriterio(BaseModel):
@@ -29,6 +29,21 @@ class QuesitoCriterio(BaseModel):
     )
 
 
+class QuesitoFixo(QuesitoCriterio):
+    """
+    Quesito fixo com nome de exibição.
+
+    A chave no JSON (`argumentacao`, `linguagem_juridica`...) é identificador e
+    segue em snake_case; o texto que vai para a tela é `nome`, com acentuação.
+    Opcional para continuar lendo questões salvas antes do campo existir.
+    """
+
+    # Aceita um QuesitoCriterio já construído (lê os atributos) em vez de rejeitá-lo
+    model_config = ConfigDict(from_attributes=True)
+
+    nome: str | None = Field(default=None, description="Nome de exibição do quesito fixo")
+
+
 class QuesitosFixos(BaseModel):
     """
     Conjunto de quesitos fixos para avaliação oral.
@@ -41,15 +56,13 @@ class QuesitosFixos(BaseModel):
     5. Linguagem jurídica técnica
     """
 
-    argumentacao: QuesitoCriterio = Field(
+    argumentacao: QuesitoFixo = Field(
         description="Critérios para avaliação da argumentação jurídica"
     )
-    raciocinio: QuesitoCriterio = Field(description="Critérios para avaliação do raciocínio lógico")
-    comunicacao: QuesitoCriterio = Field(description="Critérios para avaliação da comunicação oral")
-    vernaculo: QuesitoCriterio = Field(
-        description="Critérios para avaliação do domínio do vernáculo"
-    )
-    linguagem_juridica: QuesitoCriterio = Field(
+    raciocinio: QuesitoFixo = Field(description="Critérios para avaliação do raciocínio lógico")
+    comunicacao: QuesitoFixo = Field(description="Critérios para avaliação da comunicação oral")
+    vernaculo: QuesitoFixo = Field(description="Critérios para avaliação do domínio do vernáculo")
+    linguagem_juridica: QuesitoFixo = Field(
         description="Critérios para avaliação da linguagem jurídica técnica"
     )
 
