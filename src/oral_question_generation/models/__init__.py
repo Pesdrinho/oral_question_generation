@@ -9,7 +9,7 @@ Este módulo contém todos os modelos Pydantic organizados por responsabilidade:
 - error_flags: Modelos para rastreamento de erros e flags de execução
 """
 
-from .base import QuesitoCriterio, QuesitoPergunta, QuesitosFixos, TopicoAvaliacao
+from .base import QuesitoCriterio, QuesitoFixo, QuesitoPergunta, QuesitosFixos, TopicoAvaliacao
 from .crew_outputs import AnswerCrewOutput, QuestionCrewOutput
 from .error_flags import ErrorSeverity, ErrorSource, ExecutionFlags, FlowExecutionContext, ToolError
 from .evidence import EvidenceBundle, EvidenceItem
@@ -29,6 +29,7 @@ from .reference_question import ReferenceQuestion
 __all__ = [
     # Base models
     "QuesitoCriterio",
+    "QuesitoFixo",
     "QuesitosFixos",
     "QuesitoPergunta",
     "TopicoAvaliacao",

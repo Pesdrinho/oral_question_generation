@@ -77,8 +77,10 @@ def _render_quesitos_fixos(qf: dict[str, Any] | None) -> str:
         if isinstance(valor, dict):
             criterio = valor.get("criterio") or ""
             peso = valor.get("peso")
-            conceitos = [v for k, v in valor.items() if k.startswith("conceito_")]
-            linhas.append(f"### {chave.replace('_', ' ').title()}")
+            conceitos = [v for k, v in valor.items() if k.startswith("conceito_") and v]
+            # Nome acentuado do JSON; a chave só serve de fallback para questões antigas
+            titulo = valor.get("nome") or chave.replace("_", " ").title()
+            linhas.append(f"### {titulo}")
             if criterio:
                 linhas.append(f"- Critério: {criterio}")
             if peso is not None:
